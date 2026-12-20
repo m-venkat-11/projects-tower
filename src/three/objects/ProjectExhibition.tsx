@@ -3,11 +3,13 @@ import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { computeProjectInspectCameraPose } from '../../data/defaultPortfolio';
 import { animationManager } from '../../engines/AnimationManager';
 import { ExplodedViewEngine } from '../../engines/ExplodedViewEngine';
 import { useWorldStore } from '../../store/useWorldStore';
 import type { PortfolioProject, ProjectComponentItem } from '../../types/worldport';
 
+const PROJECT_OBJECT_SCALE = 0.58;
 const projectExplodeEngine = new ExplodedViewEngine();
 
 function InteractiveProjectStructure({ project }: { project: PortfolioProject }) {
@@ -88,22 +90,25 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
     };
   }, [project.components, project.modelUrl]);
 
-  // Register component transforms into ExplodedViewEngine when active
+  // Reset stale animations & transforms immediately whenever a different project is chosen or deselected
   useEffect(() => {
-    if (!isSelectedProject) return;
-
-    projectExplodeEngine.registerParts(
-      'project',
-      project.id,
-      project.components.map((c) => ({
-        id: c.id,
-        meshName: c.meshGroupName,
-        originalTransform: c.originalTransform,
-        expandedTransform: c.expandedTransform,
-        delaySec: c.delaySec,
-        durationSec: c.durationSec,
-      }))
-    );
+    if (isSelectedProject) {
+      projectExplodeEngine.registerParts(
+        'project',
+        project.id,
+        project.components.map((c) => ({
+          id: c.id,
+          meshName: c.meshGroupName,
+          originalTransform: c.originalTransform,
+          expandedTransform: c.expandedTransform,
+          delaySec: c.delaySec,
+          durationSec: c.durationSec,
+        }))
+      );
+    } else {
+      animationManager.killChannel(`proj-explode-${project.id}`);
+      setHoveredCompId(null);
+    }
 
     for (const c of project.components) {
       const grp = compRefs.current.get(c.id);
@@ -232,7 +237,6 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
     e.stopPropagation();
     if (!isSelectedProject) {
       inspectProject(project.id);
-      setProjectExplodedState('expanding');
       return;
     }
 
@@ -244,15 +248,16 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
     if (projectExplodedState === 'expanded' || projectExplodedState === 'focusing_component') {
       projectExplodeEngine.focusPart(comp.id);
       selectComponent(comp.id);
-      const [ax, ay, az] = project.anchorPosition;
-      const [cx, cy, cz] = comp.expandedTransform.position;
-      requestCameraTransition(
-        {
-          position: [ax + cx + 3.2, ay + cy + towerShiftY + 2.0, az + cz + 4.2],
-          target: [ax + cx, ay + cy + towerShiftY, az + cz],
-        },
-        'focus_object'
+      const pose = computeProjectInspectCameraPose(
+        [project.anchorPosition[0], project.anchorPosition[1] + towerShiftY, project.anchorPosition[2]],
+        [
+          comp.expandedTransform.position[0] * PROJECT_OBJECT_SCALE,
+          comp.expandedTransform.position[1] * PROJECT_OBJECT_SCALE,
+          comp.expandedTransform.position[2] * PROJECT_OBJECT_SCALE,
+        ],
+        true
       );
+      requestCameraTransition(pose, 'focus_object');
     }
   };
 
@@ -265,6 +270,7 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
         project.anchorPosition[1] + towerShiftY,
         project.anchorPosition[2],
       ]}
+      scale={PROJECT_OBJECT_SCALE}
       name={`Project_${project.id}`}
     >
       {project.components.map((comp) => {
@@ -294,7 +300,9 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
                 subtitle:
                   isSelectedProject && projectExplodedState === 'expanded'
                     ? comp.description
-                    : `${project.category.toUpperCase()} · Click to deconstruct`,
+                    : isSelectedProject
+                      ? 'Click object to deconstruct in 3D'
+                      : `${project.categoryLabel ?? project.category.toUpperCase()} · Click to inspect`,
               });
             }}
             onPointerOut={() => {
@@ -313,7 +321,23 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
 }
 
 export function ProjectExhibition() {
+  const experienceState = useWorldStore((s) => s.experienceState);
+  const selectedFloorIndex = useWorldStore((s) => s.selectedFloorIndex);
+  const selectedProjectId = useWorldStore((s) => s.selectedProjectId);
+  const towerCutaway = useWorldStore((s) => s.towerCutaway);
+  const towerExplodedState = useWorldStore((s) => s.towerExplodedState);
   const projects = useWorldStore((s) => s.projects);
+
+  // Strictly contain project objects inside the tower interior/cutaway states — never leak outside in city/intro overview!
+  const canRevealProjectsInsideTower =
+    experienceState !== 'loading' &&
+    experienceState !== 'intro' &&
+    experienceState !== 'city' &&
+    (selectedFloorIndex === 1 || towerCutaway || towerExplodedState !== 'idle' || selectedProjectId !== null);
+
+  if (!canRevealProjectsInsideTower) {
+    return null;
+  }
 
   return (
     <group name="Floor_1_ProjectExhibition">

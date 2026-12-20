@@ -4,6 +4,7 @@ import {
   DEFAULT_PROJECTS,
   DEFAULT_WORLD_SETTINGS,
   TOWER_FLOORS,
+  computeProjectInspectCameraPose,
 } from '../data/defaultPortfolio';
 import { createWorldportRuntime, type WorldportRuntime } from '../engines';
 import type { CameraPose } from '../engines/CameraController';
@@ -179,6 +180,7 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
     worldRuntime.camera.setPose(def);
     worldRuntime.tower.selectFloor(null);
     worldRuntime.tower.setCutawayEnabled(false);
+    worldRuntime.interaction.setHovered(null);
     set((s) => ({
       experienceState: 'city',
       cameraMode: 'orbit',
@@ -187,6 +189,8 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
       selectedFloorIndex: null,
       selectedProjectId: null,
       selectedComponentId: null,
+      hoveredTarget: null,
+      projectExplodedState: 'idle',
       towerCutaway: false,
       towerApproachPromptVisible: false,
     }));
@@ -274,18 +278,16 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
 
   inspectProject: (projectId) => {
     if (!projectId) {
-      set({ selectedProjectId: null, selectedComponentId: null, projectExplodedState: 'idle' });
+      get().selectFloor(1, true);
       return;
     }
     const project = get().projects.find((p) => p.id === projectId);
     if (!project) return;
+    worldRuntime.tower.selectFloor(1);
+    worldRuntime.tower.setCutawayEnabled(true);
     worldRuntime.world.transitionTo('project_inspect');
     worldRuntime.camera.setMode('focus_object');
-    const [ax, ay, az] = project.anchorPosition;
-    const pose: CameraPose = {
-      position: [ax + 6.5, ay + 4.8, az + 8.5],
-      target: [ax, ay + 1.1, az],
-    };
+    const pose = computeProjectInspectCameraPose(project.anchorPosition);
     worldRuntime.camera.setPose(pose);
     set((s) => ({
       experienceState: 'project_inspect',
@@ -293,6 +295,7 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
       towerCutaway: true,
       selectedProjectId: projectId,
       selectedComponentId: null,
+      projectExplodedState: 'idle',
       cameraMode: 'focus_object',
       cameraPose: pose,
       cameraRevision: s.cameraRevision + 1,

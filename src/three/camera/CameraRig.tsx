@@ -67,7 +67,7 @@ export function CameraRig() {
     };
   }, []);
 
-  // Smooth GSAP camera interpolation whenever cameraPose revision changes
+  // Smooth GSAP camera interpolation scaled naturally by travel distance
   useEffect(() => {
     if (cameraRevision === 0 || !controlsRef.current) return;
 
@@ -81,7 +81,16 @@ export function CameraRig() {
       tz: controls.target.z,
     };
 
+    const travelDist = Math.hypot(
+      cameraPose.position[0] - proxy.px,
+      cameraPose.position[1] - proxy.py,
+      cameraPose.position[2] - proxy.pz
+    );
+    const smoothDur = THREE.MathUtils.clamp(0.62 + travelDist * 0.0085, 0.68, 1.28);
+
     isTransitioningRef.current = true;
+    controls.enableDamping = false;
+
     const tl = animationManager.createTimeline('camera-move', {
       onUpdate: () => {
         camera.position.set(proxy.px, proxy.py, proxy.pz);
@@ -90,6 +99,7 @@ export function CameraRig() {
       },
       onComplete: () => {
         isTransitioningRef.current = false;
+        controls.enableDamping = true;
       },
     });
 
@@ -100,7 +110,7 @@ export function CameraRig() {
       tx: cameraPose.target[0],
       ty: cameraPose.target[1],
       tz: cameraPose.target[2],
-      duration: animationManager.effectiveDuration(1.15),
+      duration: animationManager.effectiveDuration(smoothDur),
       ease: 'power3.inOut',
     });
   }, [camera, cameraPose, cameraRevision]);
@@ -210,7 +220,7 @@ export function CameraRig() {
       enablePan
       enableRotate={experienceState !== 'intro'}
       enableZoom={experienceState !== 'intro'}
-      minDistance={isInside ? 3 : 24}
+      minDistance={isInside ? 2.0 : 24}
       maxDistance={isInside ? 85 : 320}
       maxPolarAngle={isInside ? Math.PI * 0.85 : Math.PI * 0.492}
       minPolarAngle={0.08}
@@ -220,6 +230,9 @@ export function CameraRig() {
         if (isTransitioningRef.current) {
           animationManager.killChannel('camera-move');
           isTransitioningRef.current = false;
+          if (controlsRef.current) {
+            controlsRef.current.enableDamping = true;
+          }
         }
       }}
     />
