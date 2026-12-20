@@ -56,10 +56,10 @@ export function Fallback2DView() {
           </div>
         </section>
 
-        {/* Projects & Components */}
+        {/* Projects */}
         <section aria-labelledby="projects-heading" className="space-y-4">
           <h2 id="projects-heading" className="text-lg font-semibold text-white">
-            Projects & Deconstructed Components
+            Projects ({projects.length})
           </h2>
           <div className="space-y-4">
             {projects.map((project) => (
@@ -89,29 +89,8 @@ export function Fallback2DView() {
                     onClick={() => launchExternalUrl(project.primaryUrl)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-medium text-sky-200 ring-1 ring-sky-400/40 hover:bg-sky-500/30"
                   >
-                    Launch Project <ExternalLink className="h-3.5 w-3.5" />
+                    Open Project Link <ExternalLink className="h-3.5 w-3.5" />
                   </button>
-                </div>
-
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {project.components.map((comp) => (
-                    <div
-                      key={comp.id}
-                      className="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3 flex flex-col justify-between"
-                    >
-                      <div>
-                        <h4 className="text-sm font-medium text-slate-100">{comp.name}</h4>
-                        <p className="mt-1 text-xs text-slate-400">{comp.description}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => launchExternalUrl(comp.destinationUrl)}
-                        className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-sky-300 hover:text-sky-200"
-                      >
-                        Launch Module <ExternalLink className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
                 </div>
               </article>
             ))}
