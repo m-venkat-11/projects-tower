@@ -97,6 +97,7 @@ export interface PortfolioProject {
   primaryUrl: string;
   floorIndex: number;
   anchorPosition: [number, number, number];
+  anchorRotationY?: number;
   components: ProjectComponentItem[];
 }
 
