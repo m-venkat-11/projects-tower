@@ -96,17 +96,36 @@ export function FloorInspectorPanel() {
               <div className="text-[11px] text-sky-300">{profile.role}</div>
               <p className="mt-1.5 text-slate-300 leading-relaxed">{profile.bio}</p>
             </div>
-            <div>
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Education
+            <div className="space-y-1.5">
+              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Project Focus Domains
               </h3>
-              <ul className="mt-1.5 space-y-1 text-slate-300">
-                {profile.education.map((edu) => (
-                  <li key={edu} className="rounded-lg bg-slate-900/60 px-2.5 py-1.5">
-                    {edu}
-                  </li>
-                ))}
-              </ul>
+              {profile.skills.map((grp) => (
+                <div key={grp.group} className="rounded-lg bg-slate-900/60 px-2.5 py-2">
+                  <div className="text-[10px] font-semibold text-sky-300">{grp.group}</div>
+                  <div className="mt-1 text-[10px] text-slate-300">{grp.items.join(' · ')}</div>
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              {profile.contact.github && (
+                <button
+                  type="button"
+                  onClick={() => launchExternalUrl(profile.contact.github)}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg bg-sky-500/15 px-2.5 py-1.5 text-[10px] font-medium text-sky-200 ring-1 ring-sky-400/35 hover:bg-sky-500/25"
+                >
+                  GitHub <ExternalLink className="h-3 w-3" />
+                </button>
+              )}
+              {profile.contact.website && (
+                <button
+                  type="button"
+                  onClick={() => launchExternalUrl(profile.contact.website)}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1.5 text-[10px] text-slate-200 hover:border-sky-400/40"
+                >
+                  Digital Hub <ExternalLink className="h-3 w-3" />
+                </button>
+              )}
             </div>
           </>
         )}
@@ -118,7 +137,7 @@ export function FloorInspectorPanel() {
                 Tower Project Directory ({projects.length})
               </h3>
               <span className="rounded bg-sky-400/10 px-2 py-0.5 text-[10px] text-sky-300">
-                Floors GF–TF
+                Floors F1–F4
               </span>
             </div>
 
@@ -234,78 +253,32 @@ export function FloorInspectorPanel() {
           )
         )}
 
-        {floor.index === 2 && (
-          <div className="space-y-2.5">
-            {profile.skills.map((grp) => (
-              <div key={grp.group} className="rounded-xl bg-slate-900/65 p-3">
-                <div className="text-[11px] font-semibold text-sky-300">{grp.group}</div>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {grp.items.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-md border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] text-slate-200"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {floor.index === 3 && (
-          <div className="space-y-2">
-            {profile.achievements.map((ach) => (
-              <div key={ach.title} className="rounded-xl bg-slate-900/65 p-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-white">{ach.title}</span>
-                  <span className="font-mono text-[10px] text-amber-300">{ach.year}</span>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">{ach.detail}</p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {floor.index === 4 && (
-          <div className="space-y-2">
-            {profile.experience.map((exp) => (
-              <div key={exp.role} className="rounded-xl bg-slate-900/65 p-3">
-                <div className="font-semibold text-white">{exp.role}</div>
-                <div className="text-[11px] text-emerald-300">
-                  {exp.organization} · {exp.period}
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">{exp.summary}</p>
-              </div>
-            ))}
-          </div>
-        )}
-
         {floor.index === 5 && (
           <div className="space-y-2.5">
             <div className="rounded-xl bg-slate-900/65 p-3">
-              <div className="text-[11px] text-slate-400">Email</div>
-              <div className="font-medium text-white">{profile.contact.email}</div>
+              <div className="text-[11px] text-slate-400">Direct Email</div>
+              <div className="font-medium text-white select-all">{profile.contact.email}</div>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {[
                 { label: 'GitHub', url: profile.contact.github },
                 { label: 'LinkedIn', url: profile.contact.linkedin },
-                { label: 'Website', url: profile.contact.website },
+                { label: 'Digital Room', url: profile.contact.website },
                 { label: 'Resume', url: profile.contact.resumeUrl },
-              ].map((link) => (
-                <button
-                  key={link.label}
-                  type="button"
-                  onClick={() => launchExternalUrl(link.url)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500/15 px-3 py-2 text-[11px] font-medium text-sky-200 ring-1 ring-sky-400/35 hover:bg-sky-500/25"
-                >
-                  <Box className="h-3 w-3" />
-                  {link.label}
-                  <ExternalLink className="h-3 w-3" />
-                </button>
-              ))}
+              ]
+                .filter((link) => Boolean(link.url))
+                .map((link) => (
+                  <button
+                    key={link.label}
+                    type="button"
+                    onClick={() => launchExternalUrl(link.url)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500/15 px-3 py-2 text-[11px] font-medium text-sky-200 ring-1 ring-sky-400/35 hover:bg-sky-500/25"
+                  >
+                    <Box className="h-3 w-3" />
+                    {link.label}
+                    <ExternalLink className="h-3 w-3" />
+                  </button>
+                ))}
             </div>
           </div>
         )}

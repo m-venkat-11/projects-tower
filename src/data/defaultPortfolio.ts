@@ -288,7 +288,7 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Interactive 3D City', 'Avengers Tower', 'Guided Navigation', '3D Sections'],
     primaryUrl: 'https://projects-tower.vercel.app/',
     floorIndex: 4,
-    anchorPosition: [-1.2, 63.74, -4.4],
+    anchorPosition: [-1.4, 63.74, -4.0],
     anchorRotationY: Math.PI / 2 - 0.22,
     components: [
       {
@@ -712,7 +712,7 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Link Organizer', 'YouTube & Drive Vault', 'Quick Access'],
     primaryUrl: 'https://m-venkat-11.github.io/theycallhimV.github.io/',
     floorIndex: 4,
-    anchorPosition: [-1.2, 63.74, 4.4],
+    anchorPosition: [-1.4, 63.74, 4.0],
     anchorRotationY: Math.PI / 2 + 0.22,
     components: [
       {

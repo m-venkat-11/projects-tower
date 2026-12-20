@@ -68,10 +68,12 @@ export function TopBar() {
         </button>
         <button
           type="button"
-          onClick={() => launchExternalUrl(profile.contact.resumeUrl)}
+          onClick={() =>
+            launchExternalUrl(profile.contact.resumeUrl || profile.contact.github)
+          }
           className="rounded-lg bg-sky-400/15 px-2 sm:px-2.5 py-1 font-medium text-sky-200 ring-1 ring-sky-400/30 transition hover:bg-sky-400/25"
         >
-          Resume
+          {profile.contact.resumeUrl ? 'Resume' : 'GitHub'}
         </button>
 
         <span className="mx-0.5 sm:mx-1 h-4 w-px bg-slate-700/80" aria-hidden="true" />
