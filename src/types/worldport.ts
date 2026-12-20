@@ -32,12 +32,20 @@ export type ExplodedMachineState =
   | 'collapsing';
 
 export type ProjectCategory =
+  | '3d'
+  | 'mobile'
   | 'healthcare'
-  | 'ai'
+  | 'gaming'
   | 'music'
+  | 'utility'
+  | 'ai'
+  | 'analytics'
+  | 'verification'
+  | 'learning'
+  | 'navigation'
+  | 'finance'
   | 'ecommerce'
-  | 'education'
-  | 'finance';
+  | 'education';
 
 export type FloorKey =
   | 'ground_about'
@@ -79,7 +87,10 @@ export interface PortfolioProject {
   id: string;
   name: string;
   category: ProjectCategory;
+  categoryLabel?: string;
   description: string;
+  features?: string[];
+  tier?: 'lower' | 'mezzanine';
   modelUrl: string;
   previewImage: string;
   technologies: string[];
