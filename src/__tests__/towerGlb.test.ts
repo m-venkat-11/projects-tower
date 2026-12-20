@@ -56,9 +56,9 @@ describe('WORLDPORT Phase 3 Avengers Tower GLB Integrity', () => {
     expect(maxCantileverX).toBeGreaterThan(28);
   });
 
-  it('compiles all 14 project GLBs cleanly inside all 6 tower floor envelopes with valid URLs and spacing', async () => {
+  it('compiles all 14 project GLBs cleanly inside F1–F4 exhibition envelopes with valid URLs and spacing', async () => {
     expect(DEFAULT_PROJECTS).toHaveLength(14);
-    expect(new Set(DEFAULT_PROJECTS.map((p) => p.floorIndex)).size).toBe(6);
+    expect(new Set(DEFAULT_PROJECTS.map((p) => p.floorIndex))).toEqual(new Set([1, 2, 3, 4]));
 
     await MeshoptDecoder.ready;
     const io = new NodeIO()

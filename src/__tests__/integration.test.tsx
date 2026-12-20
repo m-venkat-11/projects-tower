@@ -48,20 +48,21 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(screen.getByText('SWASTHYA CONNECT')).toBeTruthy();
     expect(screen.getByText('CURRENCY CONVERTER')).toBeTruthy();
 
-    // 3. Inspect a 3D Project on GF via Project Directory -> smooth jump to GF + description, features & external link
+    // 3. Inspect a 3D Project via Project Directory -> smooth jump to F4 + description, features & external link
     const inspectButtons = screen.getAllByRole('button', { name: /view project in 3d/i });
     expect(inspectButtons).toHaveLength(14);
     fireEvent.click(inspectButtons[0]);
     expect(useWorldStore.getState().selectedProjectId).toBe('proj-worldport');
-    expect(useWorldStore.getState().selectedFloorIndex).toBe(0);
+    expect(useWorldStore.getState().selectedFloorIndex).toBe(4);
 
-    // Clicking About in TopBar (GF) surfaces GF's assigned projects inside Floor 0 too
+    // Clicking About in TopBar switches to GF (About Me) displaying real M.Venkat profile without project clutter
     fireEvent.click(screen.getByRole('button', { name: /^about$/i }));
     expect(useWorldStore.getState().selectedFloorIndex).toBe(0);
-    expect(screen.getByText('3D Project Objects on GF')).toBeTruthy();
-    expect(screen.getByText("VENKAT'S DIGITAL ROOM")).toBeTruthy();
+    expect(screen.getByText('M.Venkat')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /view project in 3d/i })).toBeNull();
 
-    // Return to inspect proj-worldport -> verify 3D Assembly Modules list is absent, link launches cleanly
+    // Return to Projects -> inspect proj-worldport -> verify 3D Assembly Modules absent, link launches cleanly
+    fireEvent.click(screen.getByRole('button', { name: /^projects$/i }));
     fireEvent.click(screen.getAllByRole('button', { name: /view project in 3d/i })[0]);
     expect(useWorldStore.getState().selectedProjectId).toBe('proj-worldport');
     expect(screen.queryByText(/3d assembly modules/i)).toBeNull();

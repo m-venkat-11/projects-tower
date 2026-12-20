@@ -107,18 +107,20 @@ export function Fallback2DView() {
             {[
               { label: 'GitHub', url: profile.contact.github },
               { label: 'LinkedIn', url: profile.contact.linkedin },
-              { label: 'Website', url: profile.contact.website },
+              { label: 'Digital Room', url: profile.contact.website },
               { label: 'Resume', url: profile.contact.resumeUrl },
-            ].map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => launchExternalUrl(item.url)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-200 hover:border-sky-400/40"
-              >
-                {item.label} <ExternalLink className="h-3 w-3" />
-              </button>
-            ))}
+            ]
+              .filter((item) => Boolean(item.url))
+              .map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => launchExternalUrl(item.url)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-200 hover:border-sky-400/40"
+                >
+                  {item.label} <ExternalLink className="h-3 w-3" />
+                </button>
+              ))}
           </div>
         </section>
       </div>
