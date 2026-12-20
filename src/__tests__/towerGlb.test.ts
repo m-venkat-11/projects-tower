@@ -9,6 +9,7 @@ import {
   FLOOR_ENVELOPE_BOUNDS,
   PROJECT_OBJECT_SCALE,
   computeProjectInspectCameraPose,
+  rotateOffsetByY,
 } from '../data/defaultPortfolio';
 import { TOWER_PART_MANIFEST } from '../data/towerManifest';
 import { URLManager } from '../engines/URLManager';
@@ -83,9 +84,13 @@ describe('WORLDPORT Phase 3 Avengers Tower GLB Integrity', () => {
         expect(URLManager.validateExternalUrl(comp.destinationUrl).valid).toBe(true);
 
         // Verify exploded component stays strictly inside its assigned floor's outer glass skin & ceiling
-        const wx = proj.anchorPosition[0] + comp.expandedTransform.position[0] * PROJECT_OBJECT_SCALE;
-        const wy = proj.anchorPosition[1] + comp.expandedTransform.position[1] * PROJECT_OBJECT_SCALE;
-        const wz = proj.anchorPosition[2] + comp.expandedTransform.position[2] * PROJECT_OBJECT_SCALE;
+        const [rx, ry, rz] = rotateOffsetByY(
+          comp.expandedTransform.position,
+          proj.anchorRotationY ?? Math.PI / 2
+        );
+        const wx = proj.anchorPosition[0] + rx * PROJECT_OBJECT_SCALE;
+        const wy = proj.anchorPosition[1] + ry * PROJECT_OBJECT_SCALE;
+        const wz = proj.anchorPosition[2] + rz * PROJECT_OBJECT_SCALE;
         const glassNorm = ((wx - env.centerX) / env.rx) ** 2 + (wz / env.rz) ** 2;
         expect(glassNorm).toBeLessThan(1.0);
         expect(wy).toBeGreaterThanOrEqual(env.minY);
@@ -93,7 +98,13 @@ describe('WORLDPORT Phase 3 Avengers Tower GLB Integrity', () => {
       }
 
       // Verify interior camera pose remains inside its assigned floor glass envelope
-      const camPose = computeProjectInspectCameraPose(proj.anchorPosition, [0, 0, 0], false, proj.floorIndex);
+      const camPose = computeProjectInspectCameraPose(
+        proj.anchorPosition,
+        [0, 0, 0],
+        false,
+        proj.floorIndex,
+        proj.anchorRotationY ?? Math.PI / 2
+      );
       const camGlassNorm = ((camPose.position[0] - env.centerX) / env.rx) ** 2 + (camPose.position[2] / env.rz) ** 2;
       expect(camGlassNorm).toBeLessThan(1.0);
     }

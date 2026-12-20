@@ -81,8 +81,8 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
     meshGroupNames: ['Tower_Entrance_Lobby', 'Tower_Floor_0_About'],
     cameraInspectPosition: [36, 10, 44],
     cameraInspectTarget: [0, 6, 0],
-    interiorCameraPosition: [13.8, 7.6, 15.2],
-    interiorCameraTarget: [0.8, 4.4, 2.0],
+    interiorCameraPosition: [11.0, 6.0, 0.7],
+    interiorCameraTarget: [2.8, 4.3, 0],
     highlights: [
       'Double-height recessed glass portal & arrival plaza',
       'Central glass elevator core & reception concierge monolith',
@@ -104,8 +104,8 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
     meshGroupNames: ['Tower_Floor_1_Projects'],
     cameraInspectPosition: [34, 24, 38],
     cameraInspectTarget: [0, 22, 0],
-    interiorCameraPosition: [16.8, 25.2, 16.2],
-    interiorCameraTarget: [0.4, 20.6, 0],
+    interiorCameraPosition: [10.2, 20.6, 0.5],
+    interiorCameraTarget: [3.0, 18.6, 0],
     highlights: [
       'Two-tier curated exhibition gallery across 14 project bays',
       'Click any 3D object inside Floor 1 for details and link launch',
@@ -127,8 +127,8 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
     meshGroupNames: ['Tower_Floor_2_Skills'],
     cameraInspectPosition: [32, 39, 34],
     cameraInspectTarget: [0, 38, 0],
-    interiorCameraPosition: [11, 38.2, 12],
-    interiorCameraTarget: [0, 37.5, 0],
+    interiorCameraPosition: [6.4, 36.6, 0.5],
+    interiorCameraTarget: [0.6, 34.6, 0],
     highlights: [
       '3D & Spatial Web graphics stack',
       'TypeScript, React 19 & State Architecture',
@@ -150,8 +150,8 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
     meshGroupNames: ['Tower_Floor_3_Achievements'],
     cameraInspectPosition: [30, 54, 32],
     cameraInspectTarget: [0, 53, 0],
-    interiorCameraPosition: [10, 53.2, 11],
-    interiorCameraTarget: [0, 52.5, 0],
+    interiorCameraPosition: [2.8, 51.5, 0.4],
+    interiorCameraTarget: [-2.0, 49.4, 0],
     highlights: [
       'Spatial Web Innovation Recognition',
       'Global Cloud Hackathon First Place',
@@ -173,8 +173,8 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
     meshGroupNames: ['Tower_Floor_4_Experience', 'Tower_Cantilever_LowerDeck'],
     cameraInspectPosition: [32, 69, 32],
     cameraInspectTarget: [2, 68, 0],
-    interiorCameraPosition: [12, 68.2, 10],
-    interiorCameraTarget: [2, 67.5, 0],
+    interiorCameraPosition: [6.8, 66.4, 0.4],
+    interiorCameraTarget: [1.0, 64.5, 0],
     highlights: [
       'Lead 3D Web Architect — Horizon Spatial Labs',
       'Senior Full-Stack Engineer — Vanguard Cloud Systems',
@@ -196,8 +196,8 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
     meshGroupNames: ['Tower_Floor_5_Contact', 'Tower_Cantilever_UpperDeck'],
     cameraInspectPosition: [46, 86, 42],
     cameraInspectTarget: [6, 81.5, 0],
-    interiorCameraPosition: [25, 82.0, 22],
-    interiorCameraTarget: [6, 79.8, 0],
+    interiorCameraPosition: [16.4, 80.0, 0.5],
+    interiorCameraTarget: [8.2, 77.2, 0],
     highlights: [
       'Projecting glass command deck & panoramic sky terrace',
       'Direct email, GitHub, LinkedIn & resume access',
@@ -234,38 +234,58 @@ export function getTowerExplodeFloorShiftY(floorIndex: number, isExpanded: boole
 }
 
 /**
- * Computes a guaranteed interior-safe camera position looking inward from the open
- * floor walkway toward a project object or exploded component, never outside glass walls.
+ * Rotates a local component offset around the Y axis by `rotationY` so exploded
+ * component callouts and camera focus align cleanly with each gallery showcase bay.
+ */
+export function rotateOffsetByY(
+  offset: [number, number, number],
+  rotationY = Math.PI / 2
+): [number, number, number] {
+  const [x, y, z] = offset;
+  const cos = Math.cos(rotationY);
+  const sin = Math.sin(rotationY);
+  return [x * cos + z * sin, y, -x * sin + z * cos];
+}
+
+/**
+ * Computes a comfortable interior-safe camera position directly facing the sculpted
+ * front (`+Z` rotated by `anchorRotationY`) of a project or component, clamped inside the glass envelope.
  */
 export function computeProjectInspectCameraPose(
   anchorPosition: [number, number, number],
   componentOffset: [number, number, number] = [0, 0, 0],
   isComponentFocus = false,
-  floorIndex = 1
+  floorIndex = 1,
+  anchorRotationY = Math.PI / 2
 ): { position: [number, number, number]; target: [number, number, number] } {
   const env = FLOOR_ENVELOPE_BOUNDS[floorIndex] ?? FLOOR_ENVELOPE_BOUNDS[1];
   const [ax, ay, az] = anchorPosition;
-  const [cx, cy, cz] = componentOffset;
+  const [cx, cy, cz] = rotateOffsetByY(componentOffset, anchorRotationY);
   const tx = ax + cx * PROJECT_OBJECT_SCALE;
-  const ty = ay + (isComponentFocus ? cy * PROJECT_OBJECT_SCALE : 0.65);
+  const ty = ay + (isComponentFocus ? cy * PROJECT_OBJECT_SCALE : 0.62);
   const tz = az + cz * PROJECT_OBJECT_SCALE;
 
-  // Bias interior viewpoint strictly inward toward open floor center
-  const dx = env.roomCenterX - ax;
-  const dz = 0 - az;
-  const dist = Math.hypot(dx, dz) || 1;
-  const ux = dx / dist;
-  const uz = dz / dist;
+  const fx = Math.sin(anchorRotationY);
+  const fz = Math.cos(anchorRotationY);
+  const sideSign = az >= 0 ? -1 : 1;
+  const sx = -fz * 0.42 * sideSign;
+  const sz = fx * 0.42 * sideSign;
 
-  const sideSign = az >= 0 ? 1 : -1;
-  const px = -uz * 0.65 * sideSign;
-  const pz = ux * 0.65 * sideSign;
+  const camDist = isComponentFocus ? 2.4 : 3.55;
+  const camLift = isComponentFocus ? 1.15 : 1.55;
 
-  const camDist = isComponentFocus ? 2.55 : 3.8;
-  const camLift = isComponentFocus ? 1.3 : 1.95;
+  let camX = tx + fx * camDist + sx;
+  let camZ = tz + fz * camDist + sz;
+
+  const normSq = ((camX - env.centerX) / (env.rx * 0.94)) ** 2 + (camZ / (env.rz * 0.94)) ** 2;
+  if (normSq > 1.0) {
+    const shrink = 1 / Math.sqrt(normSq);
+    camX = env.centerX + (camX - env.centerX) * shrink;
+    camZ = camZ * shrink;
+  }
 
   return {
-    position: [tx + ux * camDist + px, Math.min(env.maxY - 1.2, ty + camLift), tz + uz * camDist + pz],
+    position: [camX, Math.min(env.maxY - 1.1, ty + camLift), camZ],
     target: [tx, ty, tz],
   };
 }
@@ -291,7 +311,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Interactive 3D City', 'Avengers Tower', 'Guided Navigation', '3D Sections'],
     primaryUrl: 'https://projects-tower.vercel.app/',
     floorIndex: 0,
-    anchorPosition: [7.8, 3.58, 2.4],
+    anchorPosition: [4.8, 3.58, -3.2],
+    anchorRotationY: Math.PI / 2 - 0.14,
     components: [
       {
         id: 'wp-city',
@@ -375,7 +396,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Bluetooth Connectivity', 'Wireless Touchpad', 'Air Mouse', 'Gyroscope Control'],
     primaryUrl: 'https://smart-controller.vercel.app/',
     floorIndex: 1,
-    anchorPosition: [6.4, 17.78, 3.2],
+    anchorPosition: [2.8, 17.78, -4.0],
+    anchorRotationY: Math.PI / 2 - 0.18,
     components: [
       {
         id: 'gp-dock',
@@ -459,7 +481,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Healthcare Discovery', 'Emergency Assistance', 'Voice Guidance', 'Offline Ready'],
     primaryUrl: 'https://swasthya-connect-sigma.vercel.app/',
     floorIndex: 1,
-    anchorPosition: [0.6, 17.78, 6.2],
+    anchorPosition: [4.8, 17.78, 0.0],
+    anchorRotationY: Math.PI / 2,
     components: [
       {
         id: 'sc-admin',
@@ -559,7 +582,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Multiplayer Rooms', 'Friend Invitations', 'Real-Time Gameplay', 'Live Scoreboards'],
     primaryUrl: 'https://github.com/m-venkat-11/Duel-Verse',
     floorIndex: 4,
-    anchorPosition: [5.4, 63.74, -0.4],
+    anchorPosition: [0.6, 63.74, -3.2],
+    anchorRotationY: Math.PI / 2 - 0.14,
     components: [
       {
         id: 'dv-lobby',
@@ -643,7 +667,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Playback Controls', 'HUD Design', 'Interactive Dashboard', 'Visual Effects'],
     primaryUrl: 'https://v-music-player-olive.vercel.app/',
     floorIndex: 4,
-    anchorPosition: [4.0, 63.74, 4.0],
+    anchorPosition: [2.6, 63.74, 0.0],
+    anchorRotationY: Math.PI / 2,
     components: [
       {
         id: 'pad-mixer',
@@ -710,7 +735,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Link Organizer', 'YouTube & Drive Vault', 'Quick Access'],
     primaryUrl: 'https://m-venkat-11.github.io/theycallhimV.github.io/',
     floorIndex: 0,
-    anchorPosition: [-5.6, 3.58, 6.4],
+    anchorPosition: [4.8, 3.58, 3.2],
+    anchorRotationY: Math.PI / 2 + 0.14,
     components: [
       {
         id: 'dr-core',
@@ -794,7 +820,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['News Dashboard', 'Political & Regional Feed', 'AI Tools', '6-Hour Refresh'],
     primaryUrl: 'https://civix-liart.vercel.app/topic/geopolitics',
     floorIndex: 2,
-    anchorPosition: [-1.2, 33.74, 5.4],
+    anchorPosition: [0.2, 33.74, -3.6],
+    anchorRotationY: Math.PI / 2 - 0.16,
     components: [
       {
         id: 'mb-desk',
@@ -878,7 +905,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Emergency Section', 'Integrated Chat', 'Light & Dark Themes', 'Mobile UI'],
     primaryUrl: 'https://aego-emergencyhelper.netlify.app/',
     floorIndex: 1,
-    anchorPosition: [-5.8, 17.78, 4.4],
+    anchorPosition: [2.8, 17.78, 4.0],
+    anchorRotationY: Math.PI / 2 + 0.18,
     components: [
       {
         id: 'aego-base',
@@ -962,7 +990,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Resource Organization', 'Structured Storage', 'Cosmic Glassmorphism', 'Easy Navigation'],
     primaryUrl: 'https://study-vault-ebon.vercel.app/',
     floorIndex: 3,
-    anchorPosition: [0.4, 48.74, 3.8],
+    anchorPosition: [-2.2, 48.74, -2.6],
+    anchorRotationY: Math.PI / 2 - 0.12,
     components: [
       {
         id: 'sv-plaza',
@@ -1046,7 +1075,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Competitor Pricing', 'Market Insights', 'Localized Ads', 'Creator Analytics'],
     primaryUrl: 'https://omni-pulse-5xjc.vercel.app/dashboard',
     floorIndex: 2,
-    anchorPosition: [4.0, 33.74, 3.4],
+    anchorPosition: [2.4, 33.74, 0.0],
+    anchorRotationY: Math.PI / 2,
     components: [
       {
         id: 'bo-base',
@@ -1129,7 +1159,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Claim Extraction', 'Brand Sources', 'Consumer Reports', 'AI Verification'],
     primaryUrl: 'https://ad-evidence.vercel.app/',
     floorIndex: 2,
-    anchorPosition: [4.0, 33.74, -2.8],
+    anchorPosition: [0.2, 33.74, 3.6],
+    anchorRotationY: Math.PI / 2 + 0.16,
     components: [
       {
         id: 'ae-base',
@@ -1212,7 +1243,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['C Program Execution', 'Memory Visualizer', 'Pointers & Arrays', 'Data Structures'],
     primaryUrl: 'https://frontend-self-alpha-39.vercel.app/',
     floorIndex: 3,
-    anchorPosition: [-3.8, 48.74, 4.2],
+    anchorPosition: [-2.2, 48.74, 2.6],
+    anchorRotationY: Math.PI / 2 + 0.12,
     components: [
       {
         id: 'vv-term',
@@ -1295,7 +1327,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Native Android', 'GPS Tracking', 'Journey Replay', 'Memory Quizzes'],
     primaryUrl: 'https://trackmypath.vercel.app/',
     floorIndex: 4,
-    anchorPosition: [-0.6, 63.74, 4.6],
+    anchorPosition: [0.6, 63.74, 3.2],
+    anchorRotationY: Math.PI / 2 + 0.14,
     components: [
       {
         id: 'pw-map',
@@ -1377,7 +1410,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Exchange-Rate API', 'International Currencies', 'Fallback Support'],
     primaryUrl: 'https://m-venkat-11.github.io/CCV/main.html',
     floorIndex: 5,
-    anchorPosition: [11.4, 76.08, -4.5],
+    anchorPosition: [12.6, 76.08, 0.0],
+    anchorRotationY: Math.PI / 2,
     components: [
       {
         id: 'cc-base',

@@ -288,7 +288,13 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
     worldRuntime.tower.setCutawayEnabled(true);
     worldRuntime.world.transitionTo('project_inspect');
     worldRuntime.camera.setMode('focus_object');
-    const pose = computeProjectInspectCameraPose(project.anchorPosition, [0, 0, 0], false, floorIdx);
+    const pose = computeProjectInspectCameraPose(
+      project.anchorPosition,
+      [0, 0, 0],
+      false,
+      floorIdx,
+      project.anchorRotationY ?? Math.PI / 2
+    );
     worldRuntime.camera.setPose(pose);
     set((s) => ({
       experienceState: 'project_inspect',

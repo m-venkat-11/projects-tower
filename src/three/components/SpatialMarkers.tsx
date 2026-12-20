@@ -1,5 +1,10 @@
 import { Html } from '@react-three/drei';
-import { PROJECT_OBJECT_SCALE, TOWER_FLOORS, computeProjectInspectCameraPose } from '../../data/defaultPortfolio';
+import {
+  PROJECT_OBJECT_SCALE,
+  TOWER_FLOORS,
+  computeProjectInspectCameraPose,
+  rotateOffsetByY,
+} from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
 
 export function SpatialMarkers() {
@@ -98,7 +103,10 @@ export function SpatialMarkers() {
         <>
           {activeProject.components.map((comp) => {
             const [ax, ay, az] = activeProject.anchorPosition;
-            const [cx, cy, cz] = comp.expandedTransform.position;
+            const [cx, cy, cz] = rotateOffsetByY(
+              comp.expandedTransform.position,
+              activeProject.anchorRotationY ?? Math.PI / 2
+            );
             const isSelected = selectedComponentId === comp.id;
 
             return (
@@ -121,7 +129,8 @@ export function SpatialMarkers() {
                           activeProject.anchorPosition,
                           comp.expandedTransform.position,
                           true,
-                          activeProject.floorIndex
+                          activeProject.floorIndex,
+                          activeProject.anchorRotationY ?? Math.PI / 2
                         ),
                         'focus_object'
                       );
