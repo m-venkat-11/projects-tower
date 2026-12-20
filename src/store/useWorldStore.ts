@@ -278,20 +278,21 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
 
   inspectProject: (projectId) => {
     if (!projectId) {
-      get().selectFloor(1, true);
+      get().selectFloor(get().selectedFloorIndex ?? 1, true);
       return;
     }
     const project = get().projects.find((p) => p.id === projectId);
     if (!project) return;
-    worldRuntime.tower.selectFloor(1);
+    const floorIdx = project.floorIndex;
+    worldRuntime.tower.selectFloor(floorIdx);
     worldRuntime.tower.setCutawayEnabled(true);
     worldRuntime.world.transitionTo('project_inspect');
     worldRuntime.camera.setMode('focus_object');
-    const pose = computeProjectInspectCameraPose(project.anchorPosition);
+    const pose = computeProjectInspectCameraPose(project.anchorPosition, [0, 0, 0], false, floorIdx);
     worldRuntime.camera.setPose(pose);
     set((s) => ({
       experienceState: 'project_inspect',
-      selectedFloorIndex: 1,
+      selectedFloorIndex: floorIdx,
       towerCutaway: true,
       selectedProjectId: projectId,
       selectedComponentId: null,
@@ -341,7 +342,7 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
       return;
     }
     if (state.selectedProjectId) {
-      get().selectFloor(1, true);
+      get().selectFloor(state.selectedFloorIndex ?? 1, true);
       return;
     }
     if (state.towerExplodedState !== 'idle') {

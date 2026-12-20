@@ -48,10 +48,21 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(screen.getByText('SWASTHYA CONNECT')).toBeTruthy();
     expect(screen.getByText('CURRENCY CONVERTER')).toBeTruthy();
 
-    // 3. Inspect a 3D Project -> verify description, features, external link button & deconstruction
+    // 3. Inspect a 3D Project on GF via Project Directory -> smooth jump to GF + description, features & external link
     const inspectButtons = screen.getAllByRole('button', { name: /inspect & explode 3d/i });
     expect(inspectButtons).toHaveLength(14);
     fireEvent.click(inspectButtons[0]);
+    expect(useWorldStore.getState().selectedProjectId).toBe('proj-worldport');
+    expect(useWorldStore.getState().selectedFloorIndex).toBe(0);
+
+    // Clicking About in TopBar (GF) surfaces GF's assigned projects inside Floor 0 too
+    fireEvent.click(screen.getByRole('button', { name: /^about$/i }));
+    expect(useWorldStore.getState().selectedFloorIndex).toBe(0);
+    expect(screen.getByText('3D Project Objects on GF')).toBeTruthy();
+    expect(screen.getByText("VENKAT'S DIGITAL ROOM")).toBeTruthy();
+
+    // Return to inspect proj-worldport -> verify link, deconstruct, component launch & collapse
+    fireEvent.click(screen.getAllByRole('button', { name: /inspect & explode 3d/i })[0]);
     expect(useWorldStore.getState().selectedProjectId).toBe('proj-worldport');
 
     fireEvent.click(screen.getByRole('button', { name: /open project link/i }));

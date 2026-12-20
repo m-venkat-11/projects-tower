@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { DEFAULT_PROJECTS, PROJECT_OBJECT_SCALE, computeProjectInspectCameraPose } from '../data/defaultPortfolio';
+import {
+  DEFAULT_PROJECTS,
+  FLOOR_ENVELOPE_BOUNDS,
+  PROJECT_OBJECT_SCALE,
+  computeProjectInspectCameraPose,
+} from '../data/defaultPortfolio';
 import { TOWER_PART_MANIFEST } from '../data/towerManifest';
 import { URLManager } from '../engines/URLManager';
 
@@ -50,8 +55,9 @@ describe('WORLDPORT Phase 3 Avengers Tower GLB Integrity', () => {
     expect(maxCantileverX).toBeGreaterThan(28);
   });
 
-  it('compiles all 14 portfolio project GLBs cleanly inside Floor 1 envelope with valid URLs and spacing', async () => {
+  it('compiles all 14 project GLBs cleanly inside all 6 tower floor envelopes with valid URLs and spacing', async () => {
     expect(DEFAULT_PROJECTS).toHaveLength(14);
+    expect(new Set(DEFAULT_PROJECTS.map((p) => p.floorIndex)).size).toBe(6);
 
     await MeshoptDecoder.ready;
     const io = new NodeIO()
@@ -60,6 +66,8 @@ describe('WORLDPORT Phase 3 Avengers Tower GLB Integrity', () => {
 
     for (const proj of DEFAULT_PROJECTS) {
       expect(URLManager.validateExternalUrl(proj.primaryUrl).valid).toBe(true);
+      const env = FLOOR_ENVELOPE_BOUNDS[proj.floorIndex];
+      expect(env).toBeDefined();
 
       const relPath = proj.modelUrl.replace(/^\//, '');
       const fullPath = path.resolve('public', relPath);
@@ -74,28 +82,28 @@ describe('WORLDPORT Phase 3 Avengers Tower GLB Integrity', () => {
         expect(nodeNames.has(comp.meshGroupName)).toBe(true);
         expect(URLManager.validateExternalUrl(comp.destinationUrl).valid).toBe(true);
 
-        // Verify exploded component stays strictly inside Floor 1 outer glass skin & ceiling
+        // Verify exploded component stays strictly inside its assigned floor's outer glass skin & ceiling
         const wx = proj.anchorPosition[0] + comp.expandedTransform.position[0] * PROJECT_OBJECT_SCALE;
         const wy = proj.anchorPosition[1] + comp.expandedTransform.position[1] * PROJECT_OBJECT_SCALE;
         const wz = proj.anchorPosition[2] + comp.expandedTransform.position[2] * PROJECT_OBJECT_SCALE;
-        const glassNorm = ((wx - 0.5) / 10.6) ** 2 + (wz / 10.2) ** 2;
+        const glassNorm = ((wx - env.centerX) / env.rx) ** 2 + (wz / env.rz) ** 2;
         expect(glassNorm).toBeLessThan(1.0);
-        expect(wy).toBeGreaterThanOrEqual(17.1);
-        expect(wy).toBeLessThanOrEqual(30.8);
+        expect(wy).toBeGreaterThanOrEqual(env.minY);
+        expect(wy).toBeLessThanOrEqual(env.maxY);
       }
 
-      // Verify interior camera pose remains inside Floor 1 glass envelope
-      const camPose = computeProjectInspectCameraPose(proj.anchorPosition);
-      const camGlassNorm = ((camPose.position[0] - 0.5) / 10.6) ** 2 + (camPose.position[2] / 10.2) ** 2;
+      // Verify interior camera pose remains inside its assigned floor glass envelope
+      const camPose = computeProjectInspectCameraPose(proj.anchorPosition, [0, 0, 0], false, proj.floorIndex);
+      const camGlassNorm = ((camPose.position[0] - env.centerX) / env.rx) ** 2 + (camPose.position[2] / env.rz) ** 2;
       expect(camGlassNorm).toBeLessThan(1.0);
     }
 
-    // Verify zero cramped overlap between any two bays on the same gallery tier
+    // Verify zero cramped overlap between any two project bays sharing the same floor
     for (let i = 0; i < DEFAULT_PROJECTS.length; i++) {
       for (let j = i + 1; j < DEFAULT_PROJECTS.length; j++) {
         const a = DEFAULT_PROJECTS[i];
         const b = DEFAULT_PROJECTS[j];
-        if (a.tier === b.tier) {
+        if (a.floorIndex === b.floorIndex) {
           const dist = Math.hypot(
             a.anchorPosition[0] - b.anchorPosition[0],
             a.anchorPosition[2] - b.anchorPosition[2]

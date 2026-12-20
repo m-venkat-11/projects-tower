@@ -58,8 +58,8 @@ export function SpatialMarkers() {
         </>
       )}
 
-      {/* Exploded Project Component Architectural Callouts (strictly scoped inside Floor 1) */}
-      {selectedFloorIndex === 1 && activeProject && projectExplodedState === 'expanded' && (
+      {/* Exploded Project Component Architectural Callouts (strictly scoped inside active tower floor) */}
+      {selectedFloorIndex !== null && activeProject && projectExplodedState === 'expanded' && (
         <>
           {activeProject.components.map((comp) => {
             const [ax, ay, az] = activeProject.anchorPosition;
@@ -85,7 +85,8 @@ export function SpatialMarkers() {
                         computeProjectInspectCameraPose(
                           activeProject.anchorPosition,
                           comp.expandedTransform.position,
-                          true
+                          true,
+                          activeProject.floorIndex
                         ),
                         'focus_object'
                       );

@@ -1,5 +1,5 @@
 import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Layers, Minimize2, Sparkles } from 'lucide-react';
-import { computeProjectInspectCameraPose } from '../../data/defaultPortfolio';
+import { TOWER_FLOORS, computeProjectInspectCameraPose } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
 
 export function ComponentInspectorPanel() {
@@ -37,11 +37,16 @@ export function ComponentInspectorPanel() {
   const isBusy = projectExplodedState === 'expanding' || projectExplodedState === 'collapsing';
   const prevProject = projects[(projectIdx - 1 + projects.length) % projects.length];
   const nextProject = projects[(projectIdx + 1) % projects.length];
+  const floorInfo = TOWER_FLOORS.find((f) => f.index === project.floorIndex);
+  const floorCode = floorInfo?.code ?? 'F1';
   const bayCode = `BAY ${String(projectIdx + 1).padStart(2, '0')} / ${projects.length}`;
 
   const handleBackToComponents = () => {
     selectComponent(null);
-    requestCameraTransition(computeProjectInspectCameraPose(project.anchorPosition), 'focus_object');
+    requestCameraTransition(
+      computeProjectInspectCameraPose(project.anchorPosition, [0, 0, 0], false, project.floorIndex),
+      'focus_object'
+    );
   };
 
   return (
@@ -52,15 +57,15 @@ export function ComponentInspectorPanel() {
       {/* Header & Navigation Breadcrumbs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="rounded bg-sky-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300">
-          {bayCode} · {project.tier === 'mezzanine' ? 'Mezzanine' : 'Lower Hall'}
+          {bayCode} · {floorCode} ({floorInfo?.title ?? 'Tower'})
         </span>
         <div className="flex gap-1.5 text-[11px]">
           <button
             type="button"
-            onClick={() => selectFloor(1, true)}
+            onClick={() => selectFloor(project.floorIndex, true)}
             className="rounded-lg border border-slate-700 px-2 py-1 text-slate-300 hover:border-sky-400/40 hover:text-white"
           >
-            Floor 1
+            {floorCode}
           </button>
           <button
             type="button"
@@ -201,7 +206,8 @@ export function ComponentInspectorPanel() {
                     computeProjectInspectCameraPose(
                       project.anchorPosition,
                       comp.expandedTransform.position,
-                      true
+                      true,
+                      project.floorIndex
                     ),
                     'focus_object'
                   );
@@ -250,7 +256,7 @@ export function ComponentInspectorPanel() {
             onClick={() => inspectProject(null)}
             className="mt-1 w-full rounded-lg border border-slate-700 py-1.5 text-[11px] text-slate-400 hover:text-white"
           >
-            Back to Floor 1 Overview
+            Back to {floorCode} Overview
           </button>
         </div>
       )}
