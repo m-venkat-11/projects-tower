@@ -81,8 +81,8 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
     meshGroupNames: ['Tower_Entrance_Lobby', 'Tower_Floor_0_About'],
     cameraInspectPosition: [36, 10, 44],
     cameraInspectTarget: [0, 6, 0],
-    interiorCameraPosition: [0, 5.2, 22],
-    interiorCameraTarget: [0, 5.5, 0],
+    interiorCameraPosition: [13.8, 7.6, 15.2],
+    interiorCameraTarget: [0.8, 4.4, 2.0],
     highlights: [
       'Double-height recessed glass portal & arrival plaza',
       'Central glass elevator core & reception concierge monolith',
@@ -206,7 +206,7 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
   },
 ];
 
-export const PROJECT_OBJECT_SCALE = 0.58;
+export const PROJECT_OBJECT_SCALE = 0.74;
 
 export const FLOOR_ENVELOPE_BOUNDS: Record<
   number,
@@ -962,7 +962,7 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Resource Organization', 'Structured Storage', 'Cosmic Glassmorphism', 'Easy Navigation'],
     primaryUrl: 'https://study-vault-ebon.vercel.app/',
     floorIndex: 3,
-    anchorPosition: [1.0, 48.74, 4.2],
+    anchorPosition: [0.4, 48.74, 3.8],
     components: [
       {
         id: 'sv-plaza',
@@ -1377,7 +1377,7 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Exchange-Rate API', 'International Currencies', 'Fallback Support'],
     primaryUrl: 'https://m-venkat-11.github.io/CCV/main.html',
     floorIndex: 5,
-    anchorPosition: [11.4, 76.08, -5.0],
+    anchorPosition: [11.4, 76.08, -4.5],
     components: [
       {
         id: 'cc-base',
