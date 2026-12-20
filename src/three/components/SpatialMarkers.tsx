@@ -11,6 +11,7 @@ export function SpatialMarkers() {
   const towerExplodedState = useWorldStore((s) => s.towerExplodedState);
   const projects = useWorldStore((s) => s.projects);
   const selectFloor = useWorldStore((s) => s.selectFloor);
+  const inspectProject = useWorldStore((s) => s.inspectProject);
   const selectComponent = useWorldStore((s) => s.selectComponent);
   const requestCameraTransition = useWorldStore((s) => s.requestCameraTransition);
 
@@ -57,6 +58,40 @@ export function SpatialMarkers() {
           })}
         </>
       )}
+
+      {/* Clean In-Room Project Title Pins when standing inside a floor (never leaked outdoors!) */}
+      {experienceState !== 'city' &&
+        selectedFloorIndex !== null &&
+        selectedProjectId === null &&
+        towerExplodedState === 'idle' && (
+          <>
+            {projects
+              .filter((proj) => proj.floorIndex === selectedFloorIndex)
+              .map((proj) => {
+                const bayIndex = projects.findIndex((p) => p.id === proj.id) + 1;
+                const [ax, ay, az] = proj.anchorPosition;
+                return (
+                  <group key={`pin-${proj.id}`} position={[ax, ay + 1.85, az]}>
+                    <Html center distanceFactor={24} zIndexRange={[12, 0]}>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          inspectProject(proj.id);
+                        }}
+                        className="rounded-full border border-sky-300/45 bg-[#0b111c]/88 px-2.5 py-1 text-[10px] font-semibold text-white shadow-lg transition hover:border-sky-300 hover:bg-sky-500/35 whitespace-nowrap cursor-pointer"
+                      >
+                        <span className="mr-1 font-mono text-sky-300">
+                          {String(bayIndex).padStart(2, '0')}
+                        </span>
+                        {proj.name}
+                      </button>
+                    </Html>
+                  </group>
+                );
+              })}
+          </>
+        )}
 
       {/* Exploded Project Component Architectural Callouts (strictly scoped inside active tower floor) */}
       {selectedFloorIndex !== null && activeProject && projectExplodedState === 'expanded' && (

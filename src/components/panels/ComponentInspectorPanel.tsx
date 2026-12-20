@@ -102,14 +102,19 @@ export function ComponentInspectorPanel() {
 
       {/* Primary Website Launch Button + Explode / Collapse Controls */}
       <div className="mt-3.5 space-y-2">
-        <button
-          type="button"
-          onClick={() => launchExternalUrl(project.primaryUrl)}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.28)] transition hover:brightness-110"
-        >
-          Open Project Link
-          <ExternalLink className="h-3.5 w-3.5" />
-        </button>
+        <div className="rounded-xl border border-sky-400/30 bg-sky-950/35 p-2.5">
+          <div className="truncate px-1 pb-2 font-mono text-[10px] text-sky-200/85">
+            {project.primaryUrl}
+          </div>
+          <button
+            type="button"
+            onClick={() => launchExternalUrl(project.primaryUrl)}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.28)] transition hover:brightness-110"
+          >
+            Open Project Link
+            <ExternalLink className="h-3.5 w-3.5" />
+          </button>
+        </div>
 
         <div className="flex gap-2">
           {projectExplodedState === 'idle' ? (
