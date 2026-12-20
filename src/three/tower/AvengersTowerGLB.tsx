@@ -469,8 +469,8 @@ export function AvengersTowerGLB() {
   };
 
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
-    // Inside the tower, let interior project objects handle hover without interference
-    if (selectedFloorIndex !== null || towerCutaway) return;
+    // Inside the tower, or on touch taps, skip persistent hover tooltip clutter
+    if (selectedFloorIndex !== null || towerCutaway || e.pointerType === 'touch') return;
     e.stopPropagation();
     const part = resolveEventPart(e);
     if (!part) return;

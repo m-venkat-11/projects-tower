@@ -33,26 +33,36 @@ export function FloorInspectorPanel() {
   return (
     <aside
       aria-label={`${floor.title} Floor Information`}
-      className={`pointer-events-auto wp-scroll fixed bottom-[6.5rem] inset-x-2 md:inset-x-auto md:bottom-auto md:right-3 md:top-20 z-25 md:w-[274px] ${
-        collapsed ? 'max-h-24' : 'max-h-[42dvh] md:max-h-[calc(100vh-12rem)] overflow-y-auto'
-      } wp-glass-panel rounded-2xl p-3 sm:p-3.5 shadow-2xl transition-all`}
+      className={`pointer-events-auto wp-scroll fixed bottom-[5.65rem] inset-x-2 md:inset-x-auto md:bottom-auto md:right-3 md:top-20 z-25 md:w-[274px] ${
+        collapsed ? 'max-h-20' : 'max-h-[40dvh] md:max-h-[calc(100vh-12rem)] overflow-y-auto'
+      } wp-glass-panel rounded-2xl p-2.5 sm:p-3.5 shadow-2xl transition-all`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setCollapsed((v) => !v)}
+          className="flex min-w-0 flex-1 flex-col items-start text-left"
+        >
           <span className="inline-flex items-center gap-1 rounded-md bg-sky-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
             {floor.code} · {floor.title}
           </span>
-          {!collapsed && <h2 className="mt-1.5 text-sm font-semibold text-white">{floor.subtitle}</h2>}
-        </div>
+          {collapsed ? (
+            <span className="mt-0.5 truncate text-[10px] text-slate-300">
+              Tap to view details
+            </span>
+          ) : (
+            <h2 className="mt-1.5 text-sm font-semibold text-white">{floor.subtitle}</h2>
+          )}
+        </button>
 
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             title={collapsed ? 'Expand Floor Panel' : 'Minimize Floor Panel'}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-900/70 p-1 text-slate-300 hover:border-sky-400/40 hover:text-white"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-900/70 p-1.5 text-slate-300 hover:border-sky-400/40 hover:text-white"
           >
-            {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+            {collapsed ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           </button>
           <button
             type="button"

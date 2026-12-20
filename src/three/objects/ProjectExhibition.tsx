@@ -325,7 +325,7 @@ function InteractiveProjectStructure({
             position={comp.originalTransform.position}
             rotation={comp.originalTransform.rotation}
             onPointerOver={(e) => {
-              if (!isInsideTower) return;
+              if (!isInsideTower || e.pointerType === 'touch') return;
               e.stopPropagation();
               setHoveredCompId(comp.id);
               document.body.style.cursor = 'pointer';

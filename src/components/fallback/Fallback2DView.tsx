@@ -45,9 +45,9 @@ export function Fallback2DView() {
           <div className="grid gap-4 md:grid-cols-3">
             {TOWER_FLOORS.map((floor) => (
               <article key={floor.key} className="wp-glass-subtle rounded-xl p-4">
-                <div className="flex items-center justify-between text-xs text-sky-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-300">
                   <span className="font-mono font-semibold">{floor.code}</span>
-                  <span>{floor.subtitle}</span>
+                  <span className="text-right">{floor.subtitle}</span>
                 </div>
                 <h3 className="mt-1.5 text-base font-semibold text-white">{floor.title}</h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-400">{floor.summary}</p>

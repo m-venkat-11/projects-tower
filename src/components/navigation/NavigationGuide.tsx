@@ -92,9 +92,9 @@ export function MobileTouchPad() {
   };
 
   return (
-    <div className="pointer-events-auto fixed bottom-2.5 left-2 z-20 flex items-end gap-2 md:hidden">
+    <div className="pointer-events-auto fixed bottom-2 left-2 z-20 flex items-end gap-2 md:hidden">
       {padOpen ? (
-        <div className="wp-glass-panel flex flex-col items-center gap-1.5 rounded-2xl p-2">
+        <div className="wp-glass-panel mb-[3.5rem] flex flex-col items-center gap-1.5 rounded-2xl p-2 shadow-2xl">
           <div
             role="application"
             aria-label="Virtual movement joystick"
@@ -122,7 +122,7 @@ export function MobileTouchPad() {
               onClick={() => setPadOpen(false)}
               className="rounded bg-slate-800 px-2 py-0.5 text-slate-400"
             >
-              Hide
+              Close
             </button>
           </div>
         </div>
@@ -130,7 +130,7 @@ export function MobileTouchPad() {
         <button
           type="button"
           onClick={() => setPadOpen(true)}
-          className="wp-glass-panel flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-sky-200"
+          className="wp-glass-panel flex h-8 items-center gap-1 rounded-xl px-2.5 text-[11px] font-medium text-sky-200"
         >
           <HelpCircle className="h-3.5 w-3.5" />
           Move

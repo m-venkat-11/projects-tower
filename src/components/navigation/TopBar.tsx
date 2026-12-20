@@ -24,18 +24,29 @@ export function TopBar() {
   const qualityOptions: QualityPreset[] = ['ULTRA', 'BALANCED', 'LITE'];
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2 p-2 sm:p-2.5 md:px-4">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-1.5 p-2 sm:p-2.5 md:px-4">
+      {mobileMenuOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMobileMenuOpen(false)}
+          className="pointer-events-auto fixed inset-0 z-30 md:hidden"
+        />
+      )}
+
       {/* TOP LEFT: COMPACT WORLDPORT MARK */}
       <button
         type="button"
-        onClick={resetCamera}
-        className="pointer-events-auto wp-glass-panel group flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:border-sky-300/40"
+        onClick={() => {
+          setMobileMenuOpen(false);
+          resetCamera();
+        }}
+        className="pointer-events-auto relative z-40 wp-glass-panel group flex shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-2.5 py-1.5 text-left transition hover:border-sky-300/40"
         title="Return to WORLDPORT Skyline Overview"
       >
         <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400/25 to-blue-600/30 text-sky-300 ring-1 ring-sky-400/35">
           <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </span>
-        <span className="text-[11px] sm:text-xs font-semibold tracking-[0.18em] sm:tracking-[0.22em] text-slate-100">
+        <span className="text-[10px] sm:text-xs font-semibold tracking-[0.14em] sm:tracking-[0.22em] text-slate-100">
           {settings.worldName}
         </span>
       </button>
@@ -43,34 +54,44 @@ export function TopBar() {
       {/* TOP RIGHT: SINGLE-ROW RESPONSIVE NAVIGATION + ENVIRONMENT CONTROLS */}
       <nav
         aria-label="Primary portfolio navigation"
-        className="pointer-events-auto wp-glass-panel relative flex items-center gap-0.5 sm:gap-1 rounded-xl p-1 text-[11px]"
+        className="pointer-events-auto wp-glass-panel relative z-40 flex items-center gap-0.5 sm:gap-1 rounded-xl p-1 text-[11px]"
       >
         <button
           type="button"
-          onClick={() => selectFloor(0, true)}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            selectFloor(0, true);
+          }}
           className="hidden sm:inline-flex rounded-lg px-2.5 py-1 font-medium text-slate-200 transition hover:bg-sky-400/15 hover:text-sky-200"
         >
           About
         </button>
         <button
           type="button"
-          onClick={() => selectFloor(1, true)}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            selectFloor(1, true);
+          }}
           className="rounded-lg px-2 sm:px-2.5 py-1 font-medium text-slate-200 transition hover:bg-sky-400/15 hover:text-sky-200"
         >
           Projects
         </button>
         <button
           type="button"
-          onClick={() => selectFloor(5, true)}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            selectFloor(5, true);
+          }}
           className="hidden sm:inline-flex rounded-lg px-2.5 py-1 font-medium text-slate-200 transition hover:bg-sky-400/15 hover:text-sky-200"
         >
           Contact
         </button>
         <button
           type="button"
-          onClick={() =>
-            launchExternalUrl(profile.contact.resumeUrl || profile.contact.github)
-          }
+          onClick={() => {
+            setMobileMenuOpen(false);
+            launchExternalUrl(profile.contact.resumeUrl || profile.contact.github);
+          }}
           className="rounded-lg bg-sky-400/15 px-2 sm:px-2.5 py-1 font-medium text-sky-200 ring-1 ring-sky-400/30 transition hover:bg-sky-400/25"
         >
           {profile.contact.resumeUrl ? 'Resume' : 'GitHub'}
@@ -121,7 +142,10 @@ export function TopBar() {
         {/* Accessible 2D Portfolio Toggle */}
         <button
           type="button"
-          onClick={toggle2DFallback}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            toggle2DFallback();
+          }}
           aria-label={experienceState === 'fallback_2d' ? '3D World' : '2D View'}
           className={`flex items-center gap-1 rounded-lg px-2 sm:px-2.5 py-1 sm:py-1.5 font-medium transition ${
             experienceState === 'fallback_2d'

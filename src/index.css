@@ -33,6 +33,15 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .wp-glass-panel {
   background: linear-gradient(145deg, rgba(16, 22, 34, 0.84), rgba(11, 14, 20, 0.9));
   border: 1px solid rgba(125, 211, 252, 0.16);

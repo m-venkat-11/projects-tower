@@ -1,8 +1,10 @@
-import { CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Minimize2, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Minimize2, Sparkles } from 'lucide-react';
 import { TOWER_FLOORS } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
 
 export function ComponentInspectorPanel() {
+  const [collapsed, setCollapsed] = useState(false);
   const experienceState = useWorldStore((s) => s.experienceState);
   const selectedFloorIndex = useWorldStore((s) => s.selectedFloorIndex);
   const projects = useWorldStore((s) => s.projects);
@@ -41,14 +43,28 @@ export function ComponentInspectorPanel() {
   return (
     <aside
       aria-label="Project details panel"
-      className="pointer-events-auto wp-scroll fixed bottom-[6.5rem] inset-x-2 md:inset-x-auto md:bottom-auto md:right-3 md:top-20 z-25 md:w-[282px] max-h-[44dvh] md:max-h-[calc(100vh-12rem)] overflow-y-auto wp-glass-panel rounded-2xl p-3.5 sm:p-4 shadow-2xl"
+      className={`pointer-events-auto wp-scroll fixed bottom-[5.65rem] inset-x-2 md:inset-x-auto md:bottom-auto md:right-3 md:top-20 z-25 md:w-[282px] ${
+        collapsed ? 'max-h-24' : 'max-h-[40dvh] md:max-h-[calc(100vh-12rem)] overflow-y-auto'
+      } wp-glass-panel rounded-2xl p-3 sm:p-4 shadow-2xl transition-all`}
     >
       {/* Header & Navigation Breadcrumbs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded bg-sky-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+        <button
+          type="button"
+          onClick={() => setCollapsed((v) => !v)}
+          className="rounded bg-sky-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300 text-left"
+        >
           {bayCode} · {floorCode} ({floorInfo?.title ?? 'Tower'})
-        </span>
-        <div className="flex gap-1.5 text-[11px]">
+        </button>
+        <div className="flex gap-1 text-[11px]">
+          <button
+            type="button"
+            onClick={() => setCollapsed((v) => !v)}
+            title={collapsed ? 'Expand Project Details' : 'Minimize Project Details'}
+            className="inline-flex md:hidden items-center justify-center rounded-lg border border-slate-700 px-1.5 py-1 text-slate-300 hover:border-sky-400/40 hover:text-white"
+          >
+            {collapsed ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          </button>
           <button
             type="button"
             onClick={() => selectFloor(project.floorIndex, true)}
@@ -66,11 +82,27 @@ export function ComponentInspectorPanel() {
         </div>
       </div>
 
-      <div className="mt-2.5 text-[11px] font-medium text-sky-300">
-        {project.categoryLabel ?? project.category}
-      </div>
-      <h2 className="mt-0.5 text-lg font-semibold text-white">{project.name}</h2>
-      <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{project.description}</p>
+      {collapsed ? (
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-white">{project.name}</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => launchExternalUrl(project.primaryUrl)}
+            className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+          >
+            Open Link
+            <ExternalLink className="h-3 w-3" />
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="mt-2.5 text-[11px] font-medium text-sky-300">
+            {project.categoryLabel ?? project.category}
+          </div>
+          <h2 className="mt-0.5 text-lg font-semibold text-white">{project.name}</h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{project.description}</p>
 
       {/* Key Features from Project Portfolio */}
       {project.features && project.features.length > 0 && (
@@ -162,6 +194,8 @@ export function ComponentInspectorPanel() {
           Back to {floorCode} Overview
         </button>
       </div>
+        </>
+      )}
     </aside>
   );
 }

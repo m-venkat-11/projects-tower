@@ -44,18 +44,18 @@ export function SpatialMarkers() {
 
             return (
               <group key={floor.key} position={[x, y, z]}>
-                <Html center distanceFactor={145} zIndexRange={[10, 0]}>
+                <Html center zIndexRange={[10, 0]}>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       selectFloor(floor.index, true);
                     }}
-                    className="group flex items-center gap-1 rounded-full border border-sky-300/35 bg-[#0b111c]/80 px-1.5 py-0.5 text-[9px] font-medium text-sky-200 shadow transition hover:border-sky-300 hover:bg-[#0d1624] cursor-pointer whitespace-nowrap"
+                    className="group flex items-center gap-1 rounded-full border border-sky-300/40 bg-[#0b111c]/82 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-medium text-sky-200 shadow transition hover:border-sky-300 hover:bg-[#0d1624] cursor-pointer whitespace-nowrap"
                     title={`${floor.code} — ${floor.title}`}
                   >
                     <span className="font-mono font-bold text-sky-300">{floor.code}</span>
-                    <span className="hidden group-hover:inline text-slate-200">{floor.title}</span>
+                    <span className="hidden md:group-hover:inline text-slate-200">{floor.title}</span>
                   </button>
                 </Html>
               </group>
@@ -72,11 +72,12 @@ export function SpatialMarkers() {
           <>
             {projects
               .filter((proj) => proj.floorIndex === selectedFloorIndex)
-              .map((proj) => {
+              .map((proj, localIdx) => {
                 const bayIndex = projects.findIndex((p) => p.id === proj.id) + 1;
                 const [ax, ay, az] = proj.anchorPosition;
+                const pinHeight = localIdx % 2 === 0 ? 1.42 : 1.76;
                 return (
-                  <group key={`pin-${proj.id}`} position={[ax, ay + 1.52, az]}>
+                  <group key={`pin-${proj.id}`} position={[ax, ay + pinHeight, az]}>
                     <Html center zIndexRange={[12, 0]}>
                       <button
                         type="button"
@@ -84,7 +85,7 @@ export function SpatialMarkers() {
                           e.stopPropagation();
                           inspectProject(proj.id);
                         }}
-                        className="rounded-full border border-sky-300/45 bg-[#0b111c]/88 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-md backdrop-blur-sm transition hover:border-sky-300 hover:bg-sky-500/40 whitespace-nowrap cursor-pointer"
+                        className="max-w-[116px] sm:max-w-none truncate rounded-full border border-sky-300/45 bg-[#0b111c]/90 px-2 sm:px-2.5 py-0.5 text-[9.5px] sm:text-[11px] font-semibold text-white shadow-md backdrop-blur-sm transition hover:border-sky-300 hover:bg-sky-500/40 whitespace-nowrap cursor-pointer"
                       >
                         <span className="mr-1 font-mono text-sky-300">
                           {String(bayIndex).padStart(2, '0')}
@@ -135,7 +136,7 @@ export function SpatialMarkers() {
                         'focus_object'
                       );
                     }}
-                    className={`rounded-lg border px-2 py-1 text-[10px] font-medium shadow-lg transition whitespace-nowrap cursor-pointer ${
+                    className={`max-w-[132px] sm:max-w-none truncate rounded-lg border px-2 py-1 text-[9.5px] sm:text-[10px] font-medium shadow-lg transition whitespace-nowrap cursor-pointer ${
                       isSelected
                         ? 'border-sky-300 bg-sky-500/45 text-white'
                         : 'border-slate-500/50 bg-[#0b111c]/92 text-slate-200 hover:border-sky-300/70'

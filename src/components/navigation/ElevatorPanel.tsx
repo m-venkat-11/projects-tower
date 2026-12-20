@@ -89,12 +89,12 @@ export function ElevatorPanel() {
         )}
       </aside>
 
-      {/* Mobile Compact Horizontal Floor Strip */}
+      {/* Mobile Compact Horizontal Floor Strip (cleanly stacked directly above bottom action dock) */}
       <nav
         aria-label="Mobile floor selector"
-        className="pointer-events-auto fixed bottom-14 inset-x-2 z-20 flex sm:hidden items-center justify-between gap-1 wp-glass-panel rounded-xl px-1.5 py-1 overflow-x-auto"
+        className="pointer-events-auto fixed bottom-[3.15rem] inset-x-2 z-20 flex sm:hidden items-center justify-between gap-1 wp-glass-panel rounded-xl px-1.5 py-1"
       >
-        <div className="flex items-center gap-1">
+        <div className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar">
           {TOWER_FLOORS.map((floor) => {
             const active = selectedFloorIndex === floor.index;
             return (
@@ -102,7 +102,7 @@ export function ElevatorPanel() {
                 key={floor.key}
                 type="button"
                 onClick={() => selectFloor(floor.index, true)}
-                className={`flex h-7 min-w-[34px] items-center justify-center rounded-lg px-2 font-mono text-[10px] font-bold transition ${
+                className={`flex h-7 min-w-[34px] flex-1 items-center justify-center rounded-lg px-1.5 font-mono text-[10px] font-bold transition ${
                   active
                     ? 'bg-sky-400 text-slate-950 shadow'
                     : 'bg-slate-800/80 text-sky-200'

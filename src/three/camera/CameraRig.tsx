@@ -10,10 +10,16 @@ export function CameraRig() {
   const { camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null!);
 
-  // Adapt vertical FOV dynamically so portrait smartphones frame full rooms & skyline cleanly
+  // Adapt vertical FOV dynamically by viewport aspect so portrait smartphones keep wide horizontal framing
   useEffect(() => {
     if (camera instanceof THREE.PerspectiveCamera) {
-      const targetFov = size.width < 640 ? 54 : size.width < 960 ? 46 : 42;
+      const aspect = size.width / Math.max(1, size.height);
+      const targetFov =
+        aspect < 1
+          ? THREE.MathUtils.clamp((2 * Math.atan(0.51 / Math.max(aspect, 0.48)) * 180) / Math.PI, 44, 72)
+          : size.width < 960
+            ? 46
+            : 42;
       if (Math.abs(camera.fov - targetFov) > 0.1) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
@@ -98,9 +104,16 @@ export function CameraRig() {
 
     const controls = controlsRef.current;
     const startPos = new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z);
+    const endTgt = new THREE.Vector3(cameraPose.target[0], cameraPose.target[1], cameraPose.target[2]);
     const endPos = new THREE.Vector3(cameraPose.position[0], cameraPose.position[1], cameraPose.position[2]);
     const startTgt = new THREE.Vector3(controls.target.x, controls.target.y, controls.target.z);
-    const endTgt = new THREE.Vector3(cameraPose.target[0], cameraPose.target[1], cameraPose.target[2]);
+
+    // Give portrait mobile viewports a bit more breathing room along the camera look ray so bays/objects don't clip edges
+    if (size.width < 640 && size.height > size.width) {
+      const ray = new THREE.Vector3().subVectors(endPos, endTgt);
+      const pullFactor = cameraMode === 'focus_object' ? 1.24 : 1.12;
+      endPos.copy(endTgt).addScaledVector(ray, pullFactor);
+    }
 
     const travelDist = startPos.distanceTo(endPos);
     const dy = Math.abs(endPos.y - startPos.y);
