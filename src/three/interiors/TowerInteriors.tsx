@@ -527,18 +527,31 @@ export function TowerInteriors() {
 
   const displayTextures = useMemo(() => {
     const identity = createIdentityWallTexture(profile.name, profile.role, profile.location);
-    const education = profile.education.map((deg, idx) =>
-      createDisplayCardTexture({
-        eyebrow: idx === 0 ? 'Graduate Thesis' : 'Undergraduate',
-        title: deg.split('—')[0]?.trim() ?? 'Academic Track',
-        lines: [deg.split('—')[1]?.trim() ?? '', profile.location, 'WORLDPORT Architect'],
-        accentHex: '#7dd3fc',
-      })
-    );
+    const domainSource =
+      profile.education.length > 0
+        ? profile.education.map((deg, idx) =>
+            createDisplayCardTexture({
+              eyebrow: idx === 0 ? 'Background' : 'Academic Track',
+              title: deg.split('—')[0]?.trim() ?? 'Education',
+              lines: [deg.split('—')[1]?.trim() ?? '', profile.location],
+              accentHex: '#7dd3fc',
+            })
+          )
+        : profile.skills.slice(0, 2).map((grp, idx) =>
+            createDisplayCardTexture({
+              eyebrow: idx === 0 ? 'Focus Area I' : 'Focus Area II',
+              title: grp.group,
+              lines: grp.items,
+              accentHex: '#7dd3fc',
+            })
+          );
     const galleryHeader = createDisplayCardTexture({
-      eyebrow: 'All 6 Floors · Interactive Portfolio',
-      title: `${projects.length} Project Objects Across GF–TF`,
-      lines: ['Each floor holds bespoke themed 3D project models', 'Click any project object inside a floor for details & links'],
+      eyebrow: 'F1–F4 · Project Galleries',
+      title: `${projects.length} Interactive 3D Projects`,
+      lines: [
+        'F1 Mobile & Healthcare · F2 AI & Commerce',
+        'F3 Dev Labs · F4 Interactive Web & 3D',
+      ],
       accentHex: '#38bdf8',
     });
     const projectPlaques = projects.map((proj, idx) =>
@@ -546,36 +559,51 @@ export function TowerInteriors() {
     );
     const skills = profile.skills.map((grp) =>
       createDisplayCardTexture({
-        eyebrow: 'Technical Domain',
+        eyebrow: 'Project Gallery Domain',
         title: grp.group,
         lines: grp.items,
         accentHex: '#60a5fa',
       })
     );
-    const achievements = profile.achievements.map((ach) =>
+    const f3Projects = projects.filter((p) => p.floorIndex === 3);
+    const achievements = (f3Projects.length > 0 ? f3Projects : projects.slice(0, 2)).map((proj, idx) =>
       createDisplayCardTexture({
-        eyebrow: `Award · ${ach.year}`,
-        title: ach.title.slice(0, 26),
-        lines: [ach.detail.slice(0, 38), ach.detail.slice(38, 76)].filter(Boolean),
+        eyebrow: `Gallery F3 · Lab ${String(idx + 1).padStart(2, '0')}`,
+        title: proj.name.slice(0, 24),
+        lines: [proj.categoryLabel ?? proj.category, ...((proj.features ?? []).slice(0, 2))],
         accentHex: '#fbbf24',
       })
     );
-    const experience = profile.experience.map((exp) =>
+    const f4Projects = projects.filter((p) => p.floorIndex === 4).slice(0, 3);
+    const experience = (f4Projects.length > 0 ? f4Projects : projects.slice(0, 3)).map((proj, idx) =>
       createDisplayCardTexture({
-        eyebrow: exp.period,
-        title: exp.role.slice(0, 26),
-        lines: [exp.organization, exp.summary.slice(0, 38)],
+        eyebrow: `Gallery F4 · Bay ${String(idx + 1).padStart(2, '0')}`,
+        title: proj.name.slice(0, 24),
+        lines: [proj.categoryLabel ?? proj.category, ...((proj.features ?? []).slice(0, 2))],
         accentHex: '#34d399',
       })
     );
     const contactHub = createDisplayCardTexture({
-      eyebrow: 'Penthouse Command Console',
-      title: 'Direct Connect',
-      lines: [profile.contact.email, 'GitHub · LinkedIn · Resume', profile.location],
+      eyebrow: `${profile.name} · Penthouse Hub`,
+      title: 'Direct Contact & Links',
+      lines: [
+        profile.contact.email,
+        'GitHub · github.com/m-venkat-11',
+        "Venkat's Digital Room",
+      ],
       accentHex: '#7dd3fc',
     });
 
-    return { identity, education, galleryHeader, projectPlaques, skills, achievements, experience, contactHub };
+    return {
+      identity,
+      education: domainSource,
+      galleryHeader,
+      projectPlaques,
+      skills,
+      achievements,
+      experience,
+      contactHub,
+    };
   }, [profile, projects]);
 
   useEffect(() => {
@@ -724,30 +752,22 @@ export function TowerInteriors() {
         </group>
         <ErgonomicChair position={[0.5, 0.1, 7.1]} rotationY={0} />
 
-        <AreaRug position={[-1.5, 0.132, 4.9]} width={4.8} depth={3.0} color="#263140" borderColor="#9a7d56" />
+        <AreaRug position={[0.8, 0.132, 3.6]} width={6.8} depth={3.4} color="#263140" borderColor="#9a7d56" />
         <DesignerSofa position={[-5.4, 0.1, 10.6]} rotationY={0.35} width={2.8} />
         <DesignerSofa position={[5.8, 0.1, 10.6]} rotationY={-0.35} width={2.8} />
-        <LoungeArmchair position={[-3.1, 0.1, 4.8]} rotationY={0.55} />
-        <LoungeArmchair position={[0.2, 0.1, 4.8]} rotationY={-0.55} />
-        <BrassArcFloorLamp position={[-4.4, 0.1, 5.2]} rotationY={0.8} />
-        <mesh position={[-1.5, 0.42, 4.8]}>
-          <cylinderGeometry args={[1.05, 1.05, 0.08, 24]} />
+        <LoungeArmchair position={[-3.2, 0.1, 3.6]} rotationY={0.55} />
+        <LoungeArmchair position={[4.8, 0.1, 3.6]} rotationY={-0.55} />
+        <BrassArcFloorLamp position={[-5.1, 0.1, 4.6]} rotationY={0.8} />
+        <mesh position={[0.8, 0.42, 3.4]}>
+          <cylinderGeometry args={[1.1, 1.1, 0.08, 24]} />
           <meshStandardMaterial color="#1f2937" roughness={0.12} metalness={0.65} />
         </mesh>
         <RectangularPendantChandelier position={[0.8, 6.2, 4.2]} width={5.2} depth={3.4} dropY={1.4} />
 
         <IndoorPlanterTree position={[-8.6, 0.1, 5.2]} scale={1.2} />
-        <IndoorPlanterTree position={[8.6, 0.1, 6.2]} scale={1.2} />
-        <FloorProjectStations
-          floorIndex={0}
-          floorBaseY={2.88}
-          projects={projects}
-          plaques={displayTextures.projectPlaques}
-          revealFloorProjects={isFloorRevealed(0)}
-          inspectProject={inspectProject}
-        />
+        <IndoorPlanterTree position={[8.6, 0.1, 5.2]} scale={1.2} />
         {(selectedFloorIndex === 0 || towerExplodedState !== 'idle') && (
-          <pointLight position={[5.6, 8.2, 0]} color="#fff7ed" intensity={28 * nightBoost} distance={36} decay={2} />
+          <pointLight position={[2.2, 8.2, 2.2]} color="#fff7ed" intensity={28 * nightBoost} distance={36} decay={2} />
         )}
       </group>
 
@@ -976,7 +996,7 @@ export function TowerInteriors() {
         <ElevatorVestibuleFrame />
 
         {displayTextures.achievements.map((tex, idx) => {
-          const x = -3.4 + idx * 3.1;
+          const x = -2.2 + idx * 3.8;
           const z = -5.4;
           return (
             <group key={idx} position={[x, 0.1, z]}>
@@ -987,18 +1007,6 @@ export function TowerInteriors() {
               <mesh position={[0, 2.8, -1.3]}>
                 <planeGeometry args={[2.9, 1.8]} />
                 <meshStandardMaterial map={tex} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={0.4} />
-              </mesh>
-              <mesh position={[0, 0.65, 1.1]} castShadow>
-                <cylinderGeometry args={[0.62, 0.72, 1.3, 16]} />
-                <meshStandardMaterial color="#2f3847" metalness={0.76} roughness={0.28} />
-              </mesh>
-              <mesh position={[0, 1.62, 1.1]} rotation={[0.22, idx * 0.7, 0.15]}>
-                <octahedronGeometry args={[0.42, 0]} />
-                <meshStandardMaterial color="#fde68a" metalness={0.94} roughness={0.14} />
-              </mesh>
-              <mesh position={[0, 1.72, 1.1]}>
-                <boxGeometry args={[1.05, 0.88, 1.05]} />
-                <meshStandardMaterial color="#e0f2fe" transparent opacity={0.2} roughness={0.08} metalness={0.55} />
               </mesh>
             </group>
           );
@@ -1218,28 +1226,24 @@ export function TowerInteriors() {
           })}
         </group>
 
-        {/* East Panoramic Sky Lounge framing Project 14 Centerpiece cleanly along center corridor */}
-        <AreaRug position={[8.6, 0.166, 0]} width={4.8} depth={9.8} color="#222a38" borderColor="#9e8259" />
-        <DesignerSofa position={[9.8, 0.16, -4.2]} rotationY={0} width={3.0} />
-        <DesignerSofa position={[9.8, 0.16, 4.2]} rotationY={Math.PI} width={3.0} />
-        <LoungeArmchair position={[7.0, 0.16, -4.4]} rotationY={0.45} />
-        <LoungeArmchair position={[7.0, 0.16, 4.4]} rotationY={2.65} />
-        <BrassArcFloorLamp position={[11.8, 0.16, -4.6]} rotationY={-2.3} />
-        <BrassArcFloorLamp position={[11.8, 0.16, 4.6]} rotationY={2.3} />
+        {/* East Panoramic Sky Lounge */}
+        <AreaRug position={[9.8, 0.166, 0]} width={5.4} depth={8.6} color="#222a38" borderColor="#9e8259" />
+        <DesignerSofa position={[11.2, 0.16, -3.5]} rotationY={-Math.PI / 2} width={3.0} />
+        <DesignerSofa position={[11.2, 0.16, 3.5]} rotationY={-Math.PI / 2} width={3.0} />
+        <LoungeArmchair position={[8.4, 0.16, -4.4]} rotationY={0.55} />
+        <LoungeArmchair position={[8.4, 0.16, 4.4]} rotationY={2.55} />
+        <LoungeArmchair position={[11.8, 0.16, 0]} rotationY={-Math.PI / 2} />
+        <BrassArcFloorLamp position={[12.5, 0.16, -4.6]} rotationY={-2.3} />
+        <BrassArcFloorLamp position={[12.5, 0.16, 4.6]} rotationY={2.3} />
+        <mesh position={[9.4, 0.42, 0]}>
+          <boxGeometry args={[1.35, 0.08, 2.6]} />
+          <meshStandardMaterial color="#1f2937" roughness={0.12} metalness={0.65} />
+        </mesh>
         <IndoorPlanterTree position={[12.4, 0.16, -5.8]} scale={1.15} />
         <IndoorPlanterTree position={[12.4, 0.16, 5.8]} scale={1.15} />
         {(selectedFloorIndex === 5 || towerExplodedState !== 'idle') && (
           <pointLight position={[8.2, 6.2, 0]} color="#f8fafc" intensity={24 * nightBoost} distance={28} decay={2} />
         )}
-        <FloorProjectStations
-          floorIndex={5}
-          groupOffsetX={4.5}
-          floorBaseY={75.3}
-          projects={projects}
-          plaques={displayTextures.projectPlaques}
-          revealFloorProjects={isFloorRevealed(5)}
-          inspectProject={inspectProject}
-        />
 
         {/* Rear Left High-Tech Contact Command Console & Illuminated Equipment Bays (Ref 83ab5c97) */}
         <group position={[-4.4, 0.16, 0]}>
