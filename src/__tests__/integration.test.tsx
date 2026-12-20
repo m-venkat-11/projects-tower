@@ -48,12 +48,12 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(screen.getByText('SWASTHYA CONNECT')).toBeTruthy();
     expect(screen.getByText('CURRENCY CONVERTER')).toBeTruthy();
 
-    // 3. Inspect a 3D Project via Project Directory -> smooth jump to F4 + description, features & external link
+    // 3. Inspect first 3D Project on F1 (GylphPad) via Project Directory -> focus_object on F1 + description & external link
     const inspectButtons = screen.getAllByRole('button', { name: /view project in 3d/i });
     expect(inspectButtons).toHaveLength(14);
     fireEvent.click(inspectButtons[0]);
-    expect(useWorldStore.getState().selectedProjectId).toBe('proj-worldport');
-    expect(useWorldStore.getState().selectedFloorIndex).toBe(4);
+    expect(useWorldStore.getState().selectedProjectId).toBe('proj-gylphpad');
+    expect(useWorldStore.getState().selectedFloorIndex).toBe(1);
 
     // Clicking About in TopBar switches to GF (About Me) displaying real M.Venkat profile without project clutter
     fireEvent.click(screen.getByRole('button', { name: /^about$/i }));
@@ -61,16 +61,16 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(screen.getByText('M.Venkat')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /view project in 3d/i })).toBeNull();
 
-    // Return to Projects -> inspect proj-worldport -> verify 3D Assembly Modules absent, link launches cleanly
+    // Return to Projects -> inspect proj-gylphpad -> verify 3D Assembly Modules absent, link launches cleanly
     fireEvent.click(screen.getByRole('button', { name: /^projects$/i }));
     fireEvent.click(screen.getAllByRole('button', { name: /view project in 3d/i })[0]);
-    expect(useWorldStore.getState().selectedProjectId).toBe('proj-worldport');
+    expect(useWorldStore.getState().selectedProjectId).toBe('proj-gylphpad');
     expect(screen.queryByText(/3d assembly modules/i)).toBeNull();
-    expect(screen.getByText(/immersive 3d portfolio website/i)).toBeTruthy();
+    expect(screen.getByText(/transforms a smartphone into a wireless touchpad/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /open project link/i }));
     expect(openSpy).toHaveBeenCalledWith(
-      'https://projects-tower.vercel.app/',
+      'https://smart-controller.vercel.app/',
       '_blank',
       'noopener,noreferrer'
     );
