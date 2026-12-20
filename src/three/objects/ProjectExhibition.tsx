@@ -330,6 +330,16 @@ export function ProjectExhibition() {
     experienceState !== 'city' &&
     (selectedFloorIndex === 1 || towerCutaway || towerExplodedState !== 'idle' || selectedProjectId !== null);
 
+  useEffect(() => {
+    if (!canRevealProjectsInsideTower) {
+      document.body.style.cursor = 'auto';
+      const hovered = useWorldStore.getState().hoveredTarget;
+      if (hovered?.kind === 'project' || hovered?.kind === 'component') {
+        useWorldStore.getState().setHoveredTarget(null);
+      }
+    }
+  }, [canRevealProjectsInsideTower]);
+
   if (!canRevealProjectsInsideTower) {
     return null;
   }

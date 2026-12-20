@@ -34,21 +34,32 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
       </>
     );
 
-    // 1. Intro Screen visible
+    // 1. Intro Screen visible -> Enter World -> zero project details leaked outside in City overview
     expect(screen.getByRole('heading', { name: 'WORLDPORT' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /enter world/i }));
     expect(useWorldStore.getState().experienceState).toBe('city');
+    expect(screen.queryByRole('button', { name: /inspect & explode 3d/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /open project link/i })).toBeNull();
 
-    // 2. Navigate to Floor 1 (Projects) via TopBar
+    // 2. Navigate to Floor 1 (Projects) via TopBar -> all 14 portfolio projects accessible inside tower
     fireEvent.click(screen.getByRole('button', { name: /^projects$/i }));
     expect(useWorldStore.getState().selectedFloorIndex).toBe(1);
     expect(useWorldStore.getState().towerCutaway).toBe(true);
-    expect(screen.getByText('MedPulse Clinical Grid')).toBeTruthy();
+    expect(screen.getByText('SWASTHYA CONNECT')).toBeTruthy();
+    expect(screen.getByText('CURRENCY CONVERTER')).toBeTruthy();
 
-    // 3. Inspect & Deconstruct a 3D Project
+    // 3. Inspect a 3D Project -> verify description, features, external link button & deconstruction
     const inspectButtons = screen.getAllByRole('button', { name: /inspect & explode 3d/i });
+    expect(inspectButtons).toHaveLength(14);
     fireEvent.click(inspectButtons[0]);
-    expect(useWorldStore.getState().selectedProjectId).toBe('proj-medpulse-hospital');
+    expect(useWorldStore.getState().selectedProjectId).toBe('proj-worldport');
+
+    fireEvent.click(screen.getByRole('button', { name: /open project link/i }));
+    expect(openSpy).toHaveBeenCalledWith(
+      'https://projects-tower.vercel.app/',
+      '_blank',
+      'noopener,noreferrer'
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /deconstruct object/i }));
     expect(useWorldStore.getState().projectExplodedState).toBe('expanding');
@@ -57,12 +68,12 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     act(() => {
       useWorldStore.getState().setProjectExplodedState('expanded');
     });
-    fireEvent.click(screen.getByText('Emergency Department'));
-    expect(useWorldStore.getState().selectedComponentId).toBe('med-emergency');
+    fireEvent.click(screen.getByText('Interactive 3D City Environment'));
+    expect(useWorldStore.getState().selectedComponentId).toBe('wp-city');
 
     fireEvent.click(screen.getByRole('button', { name: /launch website/i }));
     expect(openSpy).toHaveBeenCalledWith(
-      'https://react.dev/learn',
+      'https://projects-tower.vercel.app/',
       '_blank',
       'noopener,noreferrer'
     );
