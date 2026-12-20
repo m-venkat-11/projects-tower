@@ -308,8 +308,9 @@ export function AvengersTowerGLB() {
     const step = Math.min(1, delta * 9);
     const upperGroup = partGroupsRef.current.get('tower-upper-glass');
     const lowerGlassGroup = partGroupsRef.current.get('tower-lower-glass');
+    const entranceGroup = partGroupsRef.current.get('tower-entrance');
 
-    for (const group of [upperGroup, lowerGlassGroup]) {
+    for (const group of [upperGroup, lowerGlassGroup, entranceGroup]) {
       if (!group) continue;
       group.traverse((child) => {
         if (child instanceof THREE.Mesh) {
@@ -468,6 +469,8 @@ export function AvengersTowerGLB() {
   };
 
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
+    // Inside the tower, let interior project objects handle hover without interference
+    if (selectedFloorIndex !== null || towerCutaway) return;
     e.stopPropagation();
     const part = resolveEventPart(e);
     if (!part) return;
@@ -490,6 +493,8 @@ export function AvengersTowerGLB() {
   };
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    // Never swallow clicks intended for project objects inside the open tower floors
+    if (selectedFloorIndex !== null || towerCutaway) return;
     e.stopPropagation();
     const part = resolveEventPart(e);
     if (!part) return;

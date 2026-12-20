@@ -515,14 +515,17 @@ export function TowerInteriors() {
   const inspectProject = useWorldStore((s) => s.inspectProject);
 
   // Never expose project details/plaques outside the tower during intro or city exterior views
-  const isFloorRevealed = (idx: number) =>
+  const isInsideTowerView =
     experienceState !== 'loading' &&
     experienceState !== 'intro' &&
-    experienceState !== 'city' &&
+    experienceState !== 'city';
+
+  const isFloorRevealed = (idx: number) =>
+    isInsideTowerView &&
     (selectedFloorIndex === idx ||
-      (selectedProjectId !== null && projects.some((p) => p.id === selectedProjectId && p.floorIndex === idx)) ||
+      towerCutaway ||
       towerExplodedState !== 'idle' ||
-      (towerCutaway && selectedFloorIndex === null));
+      (selectedProjectId !== null && projects.some((p) => p.id === selectedProjectId && p.floorIndex === idx)));
 
   const theme = LIGHTING_THEMES[settings.timeOfDay];
   const nightBoost = settings.timeOfDay === 'twilight' ? 2.45 : settings.timeOfDay === 'golden_hour' ? 1.35 : 0.9;

@@ -11,7 +11,13 @@ import type { PortfolioProject, ProjectComponentItem } from '../../types/worldpo
 
 const projectExplodeEngine = new ExplodedViewEngine();
 
-function InteractiveProjectStructure({ project }: { project: PortfolioProject }) {
+function InteractiveProjectStructure({
+  project,
+  isInsideTower,
+}: {
+  project: PortfolioProject;
+  isInsideTower: boolean;
+}) {
   const selectedProjectId = useWorldStore((s) => s.selectedProjectId);
   const selectedComponentId = useWorldStore((s) => s.selectedComponentId);
   const projectExplodedState = useWorldStore((s) => s.projectExplodedState);
@@ -25,6 +31,7 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
   const isSelectedProject = selectedProjectId === project.id;
   const [hoveredCompId, setHoveredCompId] = useState<string | null>(null);
   const [loadedGroups, setLoadedGroups] = useState<Map<string, THREE.Object3D> | null>(null);
+  const spinGroupRef = useRef<THREE.Group>(null!);
   const compRefs = useRef<Map<string, THREE.Group>>(new Map());
   const originalEmissiveRef = useRef<Map<THREE.Material, THREE.Color>>(new Map());
 
@@ -58,7 +65,10 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
                 cloned.envMapIntensity = 1.8;
                 cloned.side = THREE.DoubleSide;
               } else {
-                cloned.envMapIntensity = 1.35;
+                cloned.envMapIntensity = 1.45;
+                if (cloned.emissive.getHex() !== 0) {
+                  cloned.emissiveIntensity = Math.max(cloned.emissiveIntensity, 1.15);
+                }
               }
               obj.material = cloned;
               emissives.set(cloned, cloned.emissive.clone());
@@ -219,6 +229,20 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
   }, [isSelectedProject, project, projectExplodedState, setProjectExplodedState]);
 
   useFrame((_, delta) => {
+    if (!isInsideTower) return;
+
+    // Gentle museum turntable showcase spin while assembled inside floors
+    if (spinGroupRef.current) {
+      if (!isSelectedProject && hoveredCompId === null) {
+        spinGroupRef.current.rotation.y += Math.min(delta, 0.05) * 0.28;
+      } else if (isSelectedProject && Math.abs(spinGroupRef.current.rotation.y) > 0.004) {
+        const twoPi = Math.PI * 2;
+        const wrapped = ((spinGroupRef.current.rotation.y % twoPi) + twoPi) % twoPi;
+        const shortest = wrapped > Math.PI ? wrapped - twoPi : wrapped;
+        spinGroupRef.current.rotation.y = THREE.MathUtils.lerp(shortest, 0, Math.min(1, delta * 8));
+      }
+    }
+
     if (!isSelectedProject || projectExplodedState !== 'expanded') return;
     const step = Math.min(1, delta * 9);
     for (const c of project.components) {
@@ -233,6 +257,7 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
   });
 
   const handleComponentClick = (e: ThreeEvent<MouseEvent>, comp: ProjectComponentItem) => {
+    if (!isInsideTower) return;
     e.stopPropagation();
     if (!isSelectedProject) {
       inspectProject(project.id);
@@ -261,6 +286,7 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
 
   return (
     <group
+      ref={spinGroupRef}
       position={[
         project.anchorPosition[0],
         project.anchorPosition[1] + towerShiftY,
@@ -283,6 +309,7 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
             position={comp.originalTransform.position}
             rotation={comp.originalTransform.rotation}
             onPointerOver={(e) => {
+              if (!isInsideTower) return;
               e.stopPropagation();
               setHoveredCompId(comp.id);
               document.body.style.cursor = 'pointer';
@@ -324,39 +351,34 @@ export function ProjectExhibition() {
   const towerExplodedState = useWorldStore((s) => s.towerExplodedState);
   const projects = useWorldStore((s) => s.projects);
 
-  // Strictly contain project objects inside the tower — zero exterior leaks in city/intro views!
-  const isOutsideTower =
-    experienceState === 'loading' ||
-    experienceState === 'intro' ||
-    experienceState === 'city';
-
-  const visibleProjects = isOutsideTower
-    ? []
-    : projects.filter((proj) => {
-        if (selectedProjectId === proj.id) return true;
-        if (towerExplodedState === 'expanded' || towerExplodedState === 'expanding') return true;
-        if (selectedFloorIndex !== null) return selectedFloorIndex === proj.floorIndex;
-        return towerCutaway;
-      });
+  // Keep all 14 project GLBs preloaded seamlessly across GF..TF; reveal & enable inside the open tower
+  const isInsideTower =
+    experienceState !== 'loading' &&
+    experienceState !== 'intro' &&
+    experienceState !== 'city' &&
+    (selectedFloorIndex !== null ||
+      towerCutaway ||
+      towerExplodedState !== 'idle' ||
+      selectedProjectId !== null);
 
   useEffect(() => {
-    if (visibleProjects.length === 0) {
+    if (!isInsideTower) {
       document.body.style.cursor = 'auto';
       const hovered = useWorldStore.getState().hoveredTarget;
       if (hovered?.kind === 'project' || hovered?.kind === 'component') {
         useWorldStore.getState().setHoveredTarget(null);
       }
     }
-  }, [visibleProjects.length]);
-
-  if (visibleProjects.length === 0) {
-    return null;
-  }
+  }, [isInsideTower]);
 
   return (
-    <group name="MultiFloor_ProjectExhibition">
-      {visibleProjects.map((project) => (
-        <InteractiveProjectStructure key={project.id} project={project} />
+    <group name="MultiFloor_ProjectExhibition" visible={isInsideTower}>
+      {projects.map((project) => (
+        <InteractiveProjectStructure
+          key={project.id}
+          project={project}
+          isInsideTower={isInsideTower}
+        />
       ))}
     </group>
   );
