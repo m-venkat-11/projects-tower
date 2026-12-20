@@ -208,39 +208,64 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
 
 export const PROJECT_OBJECT_SCALE = 0.58;
 
+export const FLOOR_ENVELOPE_BOUNDS: Record<
+  number,
+  {
+    centerX: number;
+    rx: number;
+    rz: number;
+    minY: number;
+    maxY: number;
+    floorSurfaceY: number;
+    roomCenterX: number;
+  }
+> = {
+  0: { centerX: 1.2, rx: 11.2, rz: 10.6, minY: 2.8, maxY: 14.2, floorSurfaceY: 2.88, roomCenterX: 1.0 },
+  1: { centerX: 0.6, rx: 10.2, rz: 9.8, minY: 17.0, maxY: 29.8, floorSurfaceY: 17.08, roomCenterX: 1.0 },
+  2: { centerX: -1.7, rx: 8.4, rz: 8.8, minY: 33.0, maxY: 45.0, floorSurfaceY: 33.04, roomCenterX: 0.4 },
+  3: { centerX: -3.5, rx: 6.6, rz: 7.8, minY: 48.0, maxY: 60.0, floorSurfaceY: 48.04, roomCenterX: -0.6 },
+  4: { centerX: -1.5, rx: 9.0, rz: 7.5, minY: 63.0, maxY: 72.6, floorSurfaceY: 63.04, roomCenterX: 0.6 },
+  5: { centerX: 6.8, rx: 10.2, rz: 6.8, minY: 75.4, maxY: 86.0, floorSurfaceY: 75.46, roomCenterX: 8.2 },
+};
+
+export function getTowerExplodeFloorShiftY(floorIndex: number, isExpanded: boolean): number {
+  if (!isExpanded) return 0;
+  return floorIndex === 0 ? -4 : floorIndex === 1 ? 5 : floorIndex === 2 ? 14 : floorIndex === 3 ? 23 : floorIndex === 4 ? 32 : 42;
+}
+
 /**
  * Computes a guaranteed interior-safe camera position looking inward from the open
- * Floor 1 atrium walkway toward a project pedestal or exploded component, so the camera
- * never clips behind exterior glass walls or collides with the elevator shaft.
+ * floor walkway toward a project object or exploded component, never outside glass walls.
  */
 export function computeProjectInspectCameraPose(
   anchorPosition: [number, number, number],
   componentOffset: [number, number, number] = [0, 0, 0],
-  isComponentFocus = false
+  isComponentFocus = false,
+  floorIndex = 1
 ): { position: [number, number, number]; target: [number, number, number] } {
+  const env = FLOOR_ENVELOPE_BOUNDS[floorIndex] ?? FLOOR_ENVELOPE_BOUNDS[1];
   const [ax, ay, az] = anchorPosition;
   const [cx, cy, cz] = componentOffset;
   const tx = ax + cx * PROJECT_OBJECT_SCALE;
   const ty = ay + (isComponentFocus ? cy * PROJECT_OBJECT_SCALE : 0.65);
   const tz = az + cz * PROJECT_OBJECT_SCALE;
 
-  // Bias interior viewpoint strictly toward open East-Center atrium room (1.2, 0)
-  const dx = 1.2 - ax;
+  // Bias interior viewpoint strictly inward toward open floor center
+  const dx = env.roomCenterX - ax;
   const dz = 0 - az;
   const dist = Math.hypot(dx, dz) || 1;
   const ux = dx / dist;
   const uz = dz / dist;
 
-  // Tangential nudge keeps camera clearly outside the elevator cab footprint
   const sideSign = az >= 0 ? 1 : -1;
-  const px = -uz * 0.75 * sideSign;
-  const pz = ux * 0.75 * sideSign;
+  const px = -uz * 0.65 * sideSign;
+  const pz = ux * 0.65 * sideSign;
 
-  const camDist = isComponentFocus ? 2.65 : 3.9;
-  const camLift = isComponentFocus ? 1.35 : 2.05;
+  const camDist = isComponentFocus ? 2.55 : 3.8;
+  const camLift = isComponentFocus ? 1.3 : 1.95;
 
   return {
-    position: [tx + ux * camDist + px, Math.min(29.2, ty + camLift), tz + uz * camDist + pz],
+    position: [tx + ux * camDist + px, Math.min(env.maxY - 1.2, ty + camLift), tz + uz * camDist + pz],
     target: [tx, ty, tz],
   };
 }
@@ -265,8 +290,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     previewImage: '',
     technologies: ['Interactive 3D City', 'Avengers Tower', 'Guided Navigation', '3D Sections'],
     primaryUrl: 'https://projects-tower.vercel.app/',
-    floorIndex: 1,
-    anchorPosition: [7.2, 17.78, 0.0],
+    floorIndex: 0,
+    anchorPosition: [7.8, 3.58, 2.4],
     components: [
       {
         id: 'wp-city',
@@ -350,7 +375,7 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Bluetooth Connectivity', 'Wireless Touchpad', 'Air Mouse', 'Gyroscope Control'],
     primaryUrl: 'https://smart-controller.vercel.app/',
     floorIndex: 1,
-    anchorPosition: [5.0, 17.78, 4.4],
+    anchorPosition: [6.4, 17.78, 3.2],
     components: [
       {
         id: 'gp-dock',
@@ -434,7 +459,7 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Healthcare Discovery', 'Emergency Assistance', 'Voice Guidance', 'Offline Ready'],
     primaryUrl: 'https://swasthya-connect-sigma.vercel.app/',
     floorIndex: 1,
-    anchorPosition: [0.8, 17.78, 6.4],
+    anchorPosition: [0.6, 17.78, 6.2],
     components: [
       {
         id: 'sc-admin',
@@ -533,8 +558,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     previewImage: '',
     technologies: ['Multiplayer Rooms', 'Friend Invitations', 'Real-Time Gameplay', 'Live Scoreboards'],
     primaryUrl: 'https://github.com/m-venkat-11/Duel-Verse',
-    floorIndex: 1,
-    anchorPosition: [-3.6, 17.78, 6.1],
+    floorIndex: 4,
+    anchorPosition: [5.4, 63.74, -0.4],
     components: [
       {
         id: 'dv-lobby',
@@ -617,8 +642,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     previewImage: '',
     technologies: ['Playback Controls', 'HUD Design', 'Interactive Dashboard', 'Visual Effects'],
     primaryUrl: 'https://v-music-player-olive.vercel.app/',
-    floorIndex: 1,
-    anchorPosition: [-6.8, 17.78, 4.2],
+    floorIndex: 4,
+    anchorPosition: [4.0, 63.74, 4.0],
     components: [
       {
         id: 'pad-mixer',
@@ -684,8 +709,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     previewImage: '',
     technologies: ['Link Organizer', 'YouTube & Drive Vault', 'Quick Access'],
     primaryUrl: 'https://m-venkat-11.github.io/theycallhimV.github.io/',
-    floorIndex: 1,
-    anchorPosition: [-6.6, 17.78, -4.6],
+    floorIndex: 0,
+    anchorPosition: [-5.6, 3.58, 6.4],
     components: [
       {
         id: 'dr-core',
@@ -768,8 +793,8 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     previewImage: '',
     technologies: ['News Dashboard', 'Political & Regional Feed', 'AI Tools', '6-Hour Refresh'],
     primaryUrl: 'https://civix-liart.vercel.app/topic/geopolitics',
-    floorIndex: 1,
-    anchorPosition: [-2.6, 17.78, -6.3],
+    floorIndex: 2,
+    anchorPosition: [-1.2, 33.74, 5.4],
     components: [
       {
         id: 'mb-desk',
@@ -853,7 +878,7 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
     technologies: ['Emergency Section', 'Integrated Chat', 'Light & Dark Themes', 'Mobile UI'],
     primaryUrl: 'https://aego-emergencyhelper.netlify.app/',
     floorIndex: 1,
-    anchorPosition: [2.8, 17.78, -5.6],
+    anchorPosition: [-5.8, 17.78, 4.4],
     components: [
       {
         id: 'aego-base',
@@ -931,13 +956,13 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
       'Cosmic-inspired visual design',
       'Modern glassmorphism interface',
     ],
-    tier: 'mezzanine',
+    tier: 'lower',
     modelUrl: '/models/projects/library-center.glb',
     previewImage: '',
     technologies: ['Resource Organization', 'Structured Storage', 'Cosmic Glassmorphism', 'Easy Navigation'],
     primaryUrl: 'https://study-vault-ebon.vercel.app/',
-    floorIndex: 1,
-    anchorPosition: [6.2, 24.08, 0.0],
+    floorIndex: 3,
+    anchorPosition: [1.0, 48.74, 4.2],
     components: [
       {
         id: 'sv-plaza',
@@ -1015,13 +1040,13 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
       'Localized advertisement generation',
       'Performance-based creator recommendations',
     ],
-    tier: 'mezzanine',
+    tier: 'lower',
     modelUrl: '/models/projects/commerce-hub.glb',
     previewImage: '',
     technologies: ['Competitor Pricing', 'Market Insights', 'Localized Ads', 'Creator Analytics'],
     primaryUrl: 'https://omni-pulse-5xjc.vercel.app/dashboard',
-    floorIndex: 1,
-    anchorPosition: [4.4, 24.08, 4.3],
+    floorIndex: 2,
+    anchorPosition: [4.0, 33.74, 3.4],
     components: [
       {
         id: 'bo-base',
@@ -1098,13 +1123,13 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
       'Retailer specification matching',
       'Independent & consumer report evidence checking',
     ],
-    tier: 'mezzanine',
+    tier: 'lower',
     modelUrl: '/models/projects/ad-evidence.glb',
     previewImage: '',
     technologies: ['Claim Extraction', 'Brand Sources', 'Consumer Reports', 'AI Verification'],
     primaryUrl: 'https://ad-evidence.vercel.app/',
-    floorIndex: 1,
-    anchorPosition: [-0.2, 24.08, 6.1],
+    floorIndex: 2,
+    anchorPosition: [4.0, 33.74, -2.8],
     components: [
       {
         id: 'ae-base',
@@ -1181,13 +1206,13 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
       'Pointer and array change inspection',
       'Function calls and data structure tracing',
     ],
-    tier: 'mezzanine',
+    tier: 'lower',
     modelUrl: '/models/projects/v-vision-engine.glb',
     previewImage: '',
     technologies: ['C Program Execution', 'Memory Visualizer', 'Pointers & Arrays', 'Data Structures'],
     primaryUrl: 'https://frontend-self-alpha-39.vercel.app/',
-    floorIndex: 1,
-    anchorPosition: [-4.6, 24.08, 4.1],
+    floorIndex: 3,
+    anchorPosition: [-3.8, 48.74, 4.2],
     components: [
       {
         id: 'vv-term',
@@ -1264,13 +1289,13 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
       'Landmark and road memory awareness',
       'Journey replay & interactive memory quizzes',
     ],
-    tier: 'mezzanine',
+    tier: 'lower',
     modelUrl: '/models/projects/pathwise-gps.glb',
     previewImage: '',
     technologies: ['Native Android', 'GPS Tracking', 'Journey Replay', 'Memory Quizzes'],
     primaryUrl: 'https://trackmypath.vercel.app/',
-    floorIndex: 1,
-    anchorPosition: [-4.6, 24.08, -4.1],
+    floorIndex: 4,
+    anchorPosition: [-0.6, 63.74, 4.6],
     components: [
       {
         id: 'pw-map',
@@ -1346,13 +1371,13 @@ export const DEFAULT_PROJECTS: PortfolioProject[] = [
       'Clean currency and amount selection',
       'Automatic fallback rate support',
     ],
-    tier: 'mezzanine',
+    tier: 'lower',
     modelUrl: '/models/projects/finance-vault.glb',
     previewImage: '',
     technologies: ['Exchange-Rate API', 'International Currencies', 'Fallback Support'],
     primaryUrl: 'https://m-venkat-11.github.io/CCV/main.html',
-    floorIndex: 1,
-    anchorPosition: [2.2, 24.08, -5.5],
+    floorIndex: 5,
+    anchorPosition: [11.4, 76.08, -5.0],
     components: [
       {
         id: 'cc-base',
