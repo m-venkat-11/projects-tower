@@ -473,6 +473,320 @@ async function buildFinanceVaultGLB() {
   await writeOptimizedGLB(doc, 'finance-vault.glb');
 }
 
+// =========================================================================
+// 7. worldport-tower.glb — Futuristic 3D Portfolio City & Skyscraper Model
+// =========================================================================
+async function buildWorldportTowerGLB() {
+  const { doc, buffer, mats, addGroup } = createProjectDoc();
+
+  {
+    const m = addGroup('Comp_CityPlinth');
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.45, 1.56, 0.18, 28), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.32, 1.38, 0.06, 28), mats.glassBlue, makeMatrix(0, 0.21, 0));
+    for (const [bx, bz, h] of [[-0.85, 0.52, 0.42], [0.88, 0.46, 0.36], [-0.74, -0.68, 0.5], [0.78, -0.62, 0.44]]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.32, h, 0.32), mats.limestone, makeMatrix(bx, 0.24 + h * 0.5, bz));
+    }
+  }
+  {
+    const m = addGroup('Comp_TowerSpine');
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.36, 0.52, 1.35, 16), mats.glassBlue, makeMatrix(-0.08, 0.68, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.18, 1.48, 0.52), mats.titanium, makeMatrix(-0.34, 0.74, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.12, 0.16, 0.65, 12), mats.darkSteel, makeMatrix(-0.22, 1.55, 0));
+  }
+  {
+    const m = addGroup('Comp_SkyDeck');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.95, 0.12, 0.58), mats.titanium, makeMatrix(0.24, 0.1, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.88, 0.24, 0.5), mats.glassBlue, makeMatrix(0.24, 0.26, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.96, 0.08, 0.58), mats.titanium, makeMatrix(0.24, 0.4, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.18, 0.028, 8, 20), mats.iceGlow, makeMatrix(-0.18, 0.26, 0.32));
+  }
+  {
+    const m = addGroup('Comp_NavRing');
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.74, 0.028, 8, 32), mats.iceGlow, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.08, 0.06, 0.14), mats.titanium, makeMatrix(Math.cos(a) * 0.74, 0, Math.sin(a) * 0.74, 0, -a, 0));
+    }
+  }
+
+  await writeOptimizedGLB(doc, 'worldport-tower.glb');
+}
+
+// =========================================================================
+// 8. gylphpad-controller.glb — Smartphone Wireless Touchpad & Air Mouse
+// =========================================================================
+async function buildGylphPadGLB() {
+  const { doc, buffer, mats, addGroup } = createProjectDoc();
+
+  {
+    const m = addGroup('Comp_ChargerDock');
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.22, 1.34, 0.16, 24), mats.darkSteel, makeMatrix(0, 0.08, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.36, 0.14, 0.88), mats.titanium, makeMatrix(0, 0.22, -0.18, -0.25, 0, 0));
+  }
+  {
+    const m = addGroup('Comp_PhoneBody');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.86, 0.1, 1.62), mats.titanium, makeMatrix(0, 0.05, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.78, 0.04, 1.54), mats.darkSteel, makeMatrix(0, 0.11, 0));
+  }
+  {
+    const m = addGroup('Comp_TouchGlass');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.74, 0.04, 1.44), mats.glassBlue, makeMatrix(0, 0.02, 0));
+    appendGeo(doc, buffer, m, new THREE.RingGeometry(0.18, 0.23, 24), mats.iceGlow, makeMatrix(0, 0.05, -0.12, -Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.62, 0.02, 0.28), mats.iceGlow, makeMatrix(0, 0.045, 0.45));
+  }
+  {
+    const m = addGroup('Comp_GyroGimbal');
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.78, 0.032, 8, 28), mats.iceGlow, makeMatrix(0, 0, 0, 0.45, 0.2, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.64, 0.026, 8, 24), mats.titanium, makeMatrix(0, 0, 0, -0.35, 0, 0.5));
+    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.18, 0), mats.iceGlow);
+  }
+
+  await writeOptimizedGLB(doc, 'gylphpad-controller.glb');
+}
+
+// =========================================================================
+// 9. duelverse-arena.glb — Multiplayer Room & Mini-Game Platform
+// =========================================================================
+async function buildDuelVerseArenaGLB() {
+  const { doc, buffer, mats, addGroup } = createProjectDoc();
+
+  {
+    const m = addGroup('Comp_LobbyHub');
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.42, 1.52, 0.18, 8), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.2, 1.24, 0.05, 8), mats.titanium, makeMatrix(0, 0.2, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(1.24, 0.03, 8, 8), mats.iceGlow, makeMatrix(0, 0.24, 0, Math.PI / 2, 0, 0));
+  }
+  {
+    const m = addGroup('Comp_PlayerPods');
+    for (const px of [-0.74, 0.74]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.44, 0.72), mats.darkSteel, makeMatrix(px, 0.22, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.48, 0.34, 0.06), mats.glassBlue, makeMatrix(px, 0.56, -0.22, -0.28, 0, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.36, 0.04, 0.12), mats.iceGlow, makeMatrix(px, 0.46, 0.14));
+    }
+  }
+  {
+    const m = addGroup('Comp_ScoreboardArch');
+    for (const ax of [-0.92, 0.92]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.14, 1.15, 0.2), mats.titanium, makeMatrix(ax, 0.57, 0));
+    }
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.92, 0.44, 0.16), mats.darkSteel, makeMatrix(0, 1.12, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.72, 0.3, 0.06), mats.glassBlue, makeMatrix(0, 1.12, 0.09));
+  }
+  {
+    const m = addGroup('Comp_MiniGameHolo');
+    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.38, 0), mats.iceGlow);
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.52, 0.025, 8, 24), mats.titanium, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+  }
+
+  await writeOptimizedGLB(doc, 'duelverse-arena.glb');
+}
+
+// =========================================================================
+// 10. digital-room.glb — Utility Organizer Desk & Multi-Link Vault
+// =========================================================================
+async function buildDigitalRoomGLB() {
+  const { doc, buffer, mats, addGroup } = createProjectDoc();
+
+  {
+    const m = addGroup('Comp_IndexCore');
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.36, 1.46, 0.18, 24), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.16, 1.22, 0.06, 24), mats.oakWood, makeMatrix(0, 0.21, 0));
+  }
+  {
+    const m = addGroup('Comp_RoomDesk');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.95, 0.1, 0.96), mats.oakWood, makeMatrix(0, 0.54, 0.08));
+    for (const lx of [-0.84, 0.84]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.1, 0.54, 0.84), mats.titanium, makeMatrix(lx, 0.27, 0.08));
+    }
+  }
+  {
+    const m = addGroup('Comp_LinkVault');
+    for (let i = 0; i < 3; i++) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.48, 0.34, 0.42), mats.darkSteel, makeMatrix(-0.56 + i * 0.56, 0.18, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.36, 0.05, 0.04), mats.iceGlow, makeMatrix(-0.56 + i * 0.56, 0.22, 0.22));
+    }
+  }
+  {
+    const m = addGroup('Comp_MediaWall');
+    for (const [mx, ry] of [[-0.64, 0.28], [0, 0], [0.64, -0.28]]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.56, 0.62, 0.06), mats.darkSteel, makeMatrix(mx, 0.34, -0.1, 0, ry, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.48, 0.5, 0.04), mats.glassBlue, makeMatrix(mx, 0.34, -0.06, 0, ry, 0));
+    }
+  }
+
+  await writeOptimizedGLB(doc, 'digital-room.glb');
+}
+
+// =========================================================================
+// 11. meridian-news.glb — AI News Aggregation & Political Dashboard
+// =========================================================================
+async function buildMeridianNewsGLB() {
+  const { doc, buffer, mats, addGroup } = createProjectDoc();
+
+  {
+    const m = addGroup('Comp_BroadcastDesk');
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.42, 1.54, 0.18, 24), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.95, 1.05, 0.36, 18, 1, false, -0.9, 1.8), mats.titanium, makeMatrix(0, 0.36, 0.12));
+  }
+  {
+    const m = addGroup('Comp_TickerWall');
+    for (const [wx, ry] of [[-0.68, 0.35], [0, 0], [0.68, -0.35]]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.62, 0.78, 0.07), mats.darkSteel, makeMatrix(wx, 0.42, 0, 0, ry, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.66, 0.05), mats.glassBlue, makeMatrix(wx, 0.42, 0.03, 0, ry, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.46, 0.06, 0.04), mats.iceGlow, makeMatrix(wx, 0.64, 0.04, 0, ry, 0));
+    }
+  }
+  {
+    const m = addGroup('Comp_AIRadarTools');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.62, 0.72, 0.48), mats.darkSteel, makeMatrix(0, 0.36, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.52, 0.08, 0.5), mats.iceGlow, makeMatrix(0, 0.56, 0));
+  }
+  {
+    const m = addGroup('Comp_RefreshBeacon');
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.05, 0.08, 0.52, 8), mats.titanium, makeMatrix(0, 0.26, 0));
+    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.36, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), mats.glassBlue, makeMatrix(0, 0.58, 0, -Math.PI * 0.75, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.38, 0.025, 8, 24), mats.iceGlow, makeMatrix(0, 0.62, 0, Math.PI / 2, 0, 0));
+  }
+
+  await writeOptimizedGLB(doc, 'meridian-news.glb');
+}
+
+// =========================================================================
+// 12. aego-emergency.glb — Healthcare Mobile Emergency Companion
+// =========================================================================
+async function buildAegoEmergencyGLB() {
+  const { doc, buffer, mats, addGroup } = createProjectDoc();
+
+  {
+    const m = addGroup('Comp_EmergencyBase');
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.36, 1.48, 0.18, 28), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.18, 1.24, 0.08, 28), mats.ivory, makeMatrix(0, 0.22, 0));
+  }
+  {
+    const m = addGroup('Comp_EmergencyBeacon');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.58, 1.15, 0.42), mats.ivory, makeMatrix(0, 0.58, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.34, 0.1, 0.08), mats.medBeacon, makeMatrix(0, 0.9, 0.22));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.1, 0.34, 0.08), mats.medBeacon, makeMatrix(0, 0.9, 0.22));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.16, 0.22, 0.16, 16), mats.medBeacon, makeMatrix(0, 1.22, 0));
+  }
+  {
+    const m = addGroup('Comp_ChatGlass');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.82, 0.98, 0.08), mats.glassBlue, makeMatrix(0, 0.5, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.12, 0.05), mats.iceGlow, makeMatrix(-0.08, 0.68, 0.05));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.12, 0.05), mats.ivory, makeMatrix(0.08, 0.44, 0.05));
+  }
+  {
+    const m = addGroup('Comp_ThemeFrame');
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.76, 0.04, 8, 28), mats.titanium, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.52, 0.08, 0.52), mats.darkSteel, makeMatrix(-0.36, 0.05, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.52, 0.08, 0.52), mats.ivory, makeMatrix(0.36, 0.05, 0));
+  }
+
+  await writeOptimizedGLB(doc, 'aego-emergency.glb');
+}
+
+// =========================================================================
+// 13. ad-evidence.glb — AI Advertising Claim Verification Platform
+// =========================================================================
+async function buildAdEvidenceGLB() {
+  const { doc, buffer, mats, addGroup } = createProjectDoc();
+
+  {
+    const m = addGroup('Comp_VerifyBase');
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.4, 1.52, 0.18, 6), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.2, 1.28, 0.08, 6), mats.limestone, makeMatrix(0, 0.22, 0));
+  }
+  {
+    const m = addGroup('Comp_SourcePillars');
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.24, 0.78, 0.24), mats.titanium, makeMatrix(Math.cos(a) * 0.85, 0.4, Math.sin(a) * 0.85, 0, -a, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.16, 0.12, 0.16), mats.iceGlow, makeMatrix(Math.cos(a) * 0.85, 0.84, Math.sin(a) * 0.85, 0, -a, 0));
+    }
+  }
+  {
+    const m = addGroup('Comp_ClaimPrism');
+    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.46, 0), mats.glassBlue);
+    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.24, 0), mats.iceGlow);
+  }
+  {
+    const m = addGroup('Comp_AuditLens');
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.54, 0.05, 8, 28), mats.titanium);
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.48, 0.48, 0.04, 24), mats.glassBlue, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+  }
+
+  await writeOptimizedGLB(doc, 'ad-evidence.glb');
+}
+
+// =========================================================================
+// 14. v-vision-engine.glb — Interactive C Execution & Memory Visualizer
+// =========================================================================
+async function buildVVisionEngineGLB() {
+  const { doc, buffer, mats, addGroup } = createProjectDoc();
+
+  {
+    const m = addGroup('Comp_TerminalBase');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.4, 0.2, 1.8), mats.darkSteel, makeMatrix(0, 0.1, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.15, 0.08, 1.55), mats.titanium, makeMatrix(0, 0.24, 0));
+  }
+  {
+    const m = addGroup('Comp_MemoryStack');
+    for (let lvl = 0; lvl < 4; lvl++) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.74, 0.22, 0.74), lvl % 2 === 0 ? mats.glassBlue : mats.titanium, makeMatrix(0, 0.14 + lvl * 0.28, 0));
+    }
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.52, 0.08, 0.52), mats.iceGlow, makeMatrix(0, 1.24, 0));
+  }
+  {
+    const m = addGroup('Comp_PointerGraph');
+    for (const px of [-0.66, 0.66]) {
+      appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.2, 14, 14), mats.iceGlow, makeMatrix(px, 0.3, 0));
+    }
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.04, 0.04, 1.32, 8), mats.titanium, makeMatrix(0, 0.3, 0, 0, 0, Math.PI / 2));
+  }
+  {
+    const m = addGroup('Comp_ExecutionHalo');
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.86, 0.036, 8, 28), mats.iceGlow, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.12, 0.38, 0.08), mats.darkSteel, makeMatrix(0, 0.15, -0.78));
+  }
+
+  await writeOptimizedGLB(doc, 'v-vision-engine.glb');
+}
+
+// =========================================================================
+// 15. pathwise-gps.glb — GPS Journey Recorder & Memory Replay Map
+// =========================================================================
+async function buildPathWiseGpsGLB() {
+  const { doc, buffer, mats, addGroup } = createProjectDoc();
+
+  {
+    const m = addGroup('Comp_TerrainMap');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.55, 0.18, 1.95), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.3, 0.08, 1.72), mats.limestone, makeMatrix(0, 0.22, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.05, 0.1, 0.8), mats.emeraldGreenery, makeMatrix(-0.45, 0.26, -0.3));
+  }
+  {
+    const m = addGroup('Comp_RoutePath');
+    for (const [rx, rz, ry, len] of [[-0.55, 0.32, 0.3, 0.9], [0.05, 0.0, -0.45, 0.95], [0.58, -0.28, 0.2, 0.85]]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(len, 0.07, 0.12), mats.iceGlow, makeMatrix(rx, 0.05, rz, 0, ry, 0));
+    }
+  }
+  {
+    const m = addGroup('Comp_LandmarkPins');
+    for (const [px, pz] of [[-0.78, 0.42], [0.0, 0.05], [0.76, -0.38]]) {
+      appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.03, 0.03, 0.36, 8), mats.titanium, makeMatrix(px, 0.18, pz));
+      appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.14, 0.26, 10), mats.medBeacon, makeMatrix(px, 0.45, pz, Math.PI, 0, 0));
+    }
+  }
+  {
+    const m = addGroup('Comp_GpsTracker');
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.88, 0.1), mats.titanium, makeMatrix(0, 0.44, 0, -0.22, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.44, 0.72, 0.06), mats.glassBlue, makeMatrix(0, 0.45, 0.04, -0.22, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.32, 0.024, 8, 24), mats.iceGlow, makeMatrix(0, 0.96, 0, Math.PI / 2, 0, 0));
+  }
+
+  await writeOptimizedGLB(doc, 'pathwise-gps.glb');
+}
+
 async function main() {
   await MeshoptEncoder.ready;
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -482,6 +796,15 @@ async function main() {
   await buildCommerceHubGLB();
   await buildLibraryCenterGLB();
   await buildFinanceVaultGLB();
+  await buildWorldportTowerGLB();
+  await buildGylphPadGLB();
+  await buildDuelVerseArenaGLB();
+  await buildDigitalRoomGLB();
+  await buildMeridianNewsGLB();
+  await buildAegoEmergencyGLB();
+  await buildAdEvidenceGLB();
+  await buildVVisionEngineGLB();
+  await buildPathWiseGpsGLB();
 }
 
 main().catch((err) => {
