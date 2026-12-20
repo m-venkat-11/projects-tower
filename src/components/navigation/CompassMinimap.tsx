@@ -32,6 +32,7 @@ export function CompassMinimap() {
 
   const toggleExplodeTower = () => {
     if (towerExplodedState === 'idle') {
+      useWorldStore.getState().selectFloor(null, false);
       requestCameraTransition(
         {
           position: [135, 92, 145],
@@ -48,7 +49,7 @@ export function CompassMinimap() {
   return (
     <aside
       aria-label="Camera controls and minimap"
-      className="pointer-events-auto fixed bottom-3 right-3 z-20 flex items-center gap-2"
+      className="pointer-events-auto fixed bottom-2.5 right-2 sm:bottom-3 sm:right-3 z-20 flex items-center gap-1.5 sm:gap-2"
     >
       {/* Compact Camera & Structure Actions */}
       <div className="wp-glass-panel flex items-center gap-1 rounded-xl p-1 text-[11px]">

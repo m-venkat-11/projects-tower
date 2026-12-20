@@ -181,6 +181,7 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
     worldRuntime.tower.selectFloor(null);
     worldRuntime.tower.setCutawayEnabled(false);
     worldRuntime.interaction.setHovered(null);
+    if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
     set((s) => ({
       experienceState: 'city',
       cameraMode: 'orbit',
@@ -190,7 +191,9 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
       selectedProjectId: null,
       selectedComponentId: null,
       hoveredTarget: null,
+      towerHoveredPartId: null,
       projectExplodedState: 'idle',
+      towerExplodedState: 'idle',
       towerCutaway: false,
       towerApproachPromptVisible: false,
     }));
@@ -239,17 +242,21 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
 
     worldRuntime.camera.setMode(mode);
     worldRuntime.camera.setPose(pose);
+    worldRuntime.interaction.setHovered(null);
+    if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
     worldRuntime.world.transitionTo(enterInterior ? 'tower_interior' : 'floor_focus');
 
     set((s) => ({
       experienceState: enterInterior ? 'tower_interior' : 'floor_focus',
       selectedFloorIndex: floorIndex,
       towerCutaway: true,
+      towerExplodedState: 'idle',
       cameraMode: mode,
       cameraPose: pose,
       cameraRevision: s.cameraRevision + 1,
       selectedProjectId: null,
       selectedComponentId: null,
+      hoveredTarget: null,
       projectExplodedState: 'idle',
       towerApproachPromptVisible: false,
     }));
@@ -296,12 +303,16 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
       project.anchorRotationY ?? Math.PI / 2
     );
     worldRuntime.camera.setPose(pose);
+    worldRuntime.interaction.setHovered(null);
+    if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
     set((s) => ({
       experienceState: 'project_inspect',
       selectedFloorIndex: floorIdx,
       towerCutaway: true,
+      towerExplodedState: 'idle',
       selectedProjectId: projectId,
       selectedComponentId: null,
+      hoveredTarget: null,
       projectExplodedState: 'idle',
       cameraMode: 'focus_object',
       cameraPose: pose,
@@ -329,7 +340,9 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
     const current = get().experienceState;
     const next: WorldExperienceState = current === 'fallback_2d' ? 'city' : 'fallback_2d';
     worldRuntime.world.transitionTo(next);
-    set({ experienceState: next });
+    worldRuntime.interaction.setHovered(null);
+    if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
+    set({ experienceState: next, hoveredTarget: null });
   },
 
   setReducedMotion: (enabled) => {

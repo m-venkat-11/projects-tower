@@ -64,29 +64,37 @@ export function NavigationGuide() {
 export function MobileTouchPad() {
   const experienceState = useWorldStore((s) => s.experienceState);
   const resetCamera = useWorldStore((s) => s.resetCamera);
-  const [padOpen, setPadOpen] = useState(true);
+  const [padOpen, setPadOpen] = useState(false);
+  const [thumbOffset, setThumbOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   if (experienceState === 'loading' || experienceState === 'intro' || experienceState === 'fallback_2d') {
     return null;
   }
 
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
     const touch = e.touches[0];
     if (!touch) return;
-    const nx = ((touch.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = -(((touch.clientY - rect.top) / rect.height) * 2 - 1);
-    worldRuntime.navigation.setVirtualJoystick(nx, ny);
+    const rawX = ((touch.clientX - rect.left) / rect.width) * 2 - 1;
+    const rawY = -(((touch.clientY - rect.top) / rect.height) * 2 - 1);
+    const len = Math.hypot(rawX, rawY);
+    const clampedX = len > 1 ? rawX / len : rawX;
+    const clampedY = len > 1 ? rawY / len : rawY;
+    setThumbOffset({ x: clampedX * 22, y: -clampedY * 22 });
+    worldRuntime.navigation.setVirtualJoystick(clampedX, clampedY);
   };
 
-  const handleTouchEnd = () => {
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    setThumbOffset({ x: 0, y: 0 });
     worldRuntime.navigation.setVirtualJoystick(0, 0);
   };
 
   return (
-    <div className="pointer-events-auto fixed bottom-4 left-4 z-20 flex items-end gap-2 md:hidden">
+    <div className="pointer-events-auto fixed bottom-2.5 left-2 z-20 flex items-end gap-2 md:hidden">
       {padOpen ? (
-        <div className="wp-glass-panel flex flex-col items-center gap-1.5 rounded-2xl p-2.5">
+        <div className="wp-glass-panel flex flex-col items-center gap-1.5 rounded-2xl p-2">
           <div
             role="application"
             aria-label="Virtual movement joystick"
@@ -96,7 +104,10 @@ export function MobileTouchPad() {
             onTouchCancel={handleTouchEnd}
             className="relative flex h-20 w-20 touch-none items-center justify-center rounded-full border border-sky-400/35 bg-slate-900/80"
           >
-            <div className="h-7 w-7 rounded-full bg-sky-400/35 ring-1 ring-sky-300" />
+            <div
+              className="h-7 w-7 rounded-full bg-sky-400/45 ring-1 ring-sky-300 shadow"
+              style={{ transform: `translate(${thumbOffset.x}px, ${thumbOffset.y}px)` }}
+            />
           </div>
           <div className="flex gap-1.5 text-[10px]">
             <button
@@ -119,10 +130,10 @@ export function MobileTouchPad() {
         <button
           type="button"
           onClick={() => setPadOpen(true)}
-          className="wp-glass-panel flex items-center gap-1 rounded-xl px-3 py-2 text-xs text-sky-200"
+          className="wp-glass-panel flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-sky-200"
         >
           <HelpCircle className="h-3.5 w-3.5" />
-          Move Pad
+          Move
         </button>
       )}
     </div>
