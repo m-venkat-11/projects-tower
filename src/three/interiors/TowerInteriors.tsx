@@ -155,6 +155,110 @@ function IndoorPlanterTree({ position, scale = 1 }: { position: [number, number,
 }
 
 /**
+ * Tailored low-profile woven architectural rug with contrasting mitered trim band.
+ */
+function AreaRug({
+  position,
+  width = 6.2,
+  depth = 3.8,
+  color = '#242d3b',
+  borderColor = '#8d7453',
+  rotationY = 0,
+}: {
+  position: [number, number, number];
+  width?: number;
+  depth?: number;
+  color?: string;
+  borderColor?: string;
+  rotationY?: number;
+}) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh receiveShadow>
+        <boxGeometry args={[width, 0.014, depth]} />
+        <meshStandardMaterial color={borderColor} roughness={0.9} metalness={0.04} />
+      </mesh>
+      <mesh position={[0, 0.004, 0]} receiveShadow>
+        <boxGeometry args={[width - 0.36, 0.012, depth - 0.36]} />
+        <meshStandardMaterial color={color} roughness={0.94} metalness={0.02} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * Sculpted brushed-brass cantilevered floor lamp with warm linen drum shade.
+ */
+function BrassArcFloorLamp({
+  position,
+  rotationY = 0,
+  shadeColor = '#f5ecd9',
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  shadeColor?: string;
+}) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh position={[0, 0.03, 0]}>
+        <cylinderGeometry args={[0.28, 0.3, 0.06, 16]} />
+        <meshStandardMaterial color="#272e3a" roughness={0.35} metalness={0.6} />
+      </mesh>
+      <mesh position={[0, 1.15, 0]}>
+        <cylinderGeometry args={[0.024, 0.028, 2.25, 8]} />
+        <meshStandardMaterial color="#c9a56b" metalness={0.86} roughness={0.26} />
+      </mesh>
+      <mesh position={[0.36, 2.28, 0]} rotation={[0, 0, Math.PI / 2 - 0.14]}>
+        <cylinderGeometry args={[0.02, 0.02, 0.78, 8]} />
+        <meshStandardMaterial color="#c9a56b" metalness={0.86} roughness={0.26} />
+      </mesh>
+      <mesh position={[0.7, 2.18, 0]}>
+        <cylinderGeometry args={[0.24, 0.3, 0.32, 16, 1, true]} />
+        <meshStandardMaterial
+          color={shadeColor}
+          emissive="#ffdca6"
+          emissiveIntensity={0.48}
+          roughness={0.78}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      <mesh position={[0.7, 2.15, 0]}>
+        <sphereGeometry args={[0.08, 8, 8]} />
+        <meshBasicMaterial color="#fff3d6" />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * Miniature anodized gallery track spotlight mounted cleanly along an overhead rail ring.
+ */
+function GallerySpotBarrel({
+  position,
+  rotationY = 0,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+}) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh position={[0, -0.09, 0]}>
+        <boxGeometry args={[0.07, 0.14, 0.07]} />
+        <meshStandardMaterial color="#334155" metalness={0.85} roughness={0.28} />
+      </mesh>
+      <mesh position={[0, -0.22, 0.07]} rotation={[0.52, 0, 0]}>
+        <cylinderGeometry args={[0.085, 0.095, 0.24, 10]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.84} roughness={0.26} />
+      </mesh>
+      <mesh position={[0, -0.32, 0.13]} rotation={[0.52, 0, 0]}>
+        <cylinderGeometry args={[0.068, 0.068, 0.02, 10]} />
+        <meshBasicMaterial color="#fef08a" />
+      </mesh>
+    </group>
+  );
+}
+
+/**
  * Suspended architectural rectangular LED luminaire chandelier matching the Stark penthouse ceiling frame.
  */
 function RectangularPendantChandelier({
@@ -532,10 +636,12 @@ export function TowerInteriors() {
         </group>
         <ErgonomicChair position={[0.5, 0.1, 7.1]} rotationY={0} />
 
+        <AreaRug position={[0.8, 0.132, 3.6]} width={6.8} depth={3.4} color="#263140" borderColor="#9a7d56" />
         <DesignerSofa position={[-5.4, 0.1, 10.6]} rotationY={0.35} width={2.8} />
         <DesignerSofa position={[5.8, 0.1, 10.6]} rotationY={-0.35} width={2.8} />
         <LoungeArmchair position={[-3.2, 0.1, 3.6]} rotationY={0.55} />
         <LoungeArmchair position={[4.8, 0.1, 3.6]} rotationY={-0.55} />
+        <BrassArcFloorLamp position={[-5.1, 0.1, 4.6]} rotationY={0.8} />
         <mesh position={[0.8, 0.42, 3.4]}>
           <cylinderGeometry args={[1.1, 1.1, 0.08, 24]} />
           <meshStandardMaterial color="#1f2937" roughness={0.12} metalness={0.65} />
@@ -581,7 +687,7 @@ export function TowerInteriors() {
           </mesh>
         </group>
 
-        {/* Dual Overhead Concentric Gallery Track Lighting Halo */}
+        {/* Dual Overhead Concentric Gallery Track Lighting Halo + 8 Aimed Track Barrels */}
         <mesh position={[0, 7.9, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[7.0, 0.12, 8, 48]} />
           <meshStandardMaterial color="#475569" metalness={0.86} roughness={0.24} />
@@ -590,6 +696,16 @@ export function TowerInteriors() {
           <torusGeometry args={[3.6, 0.09, 8, 36]} />
           <meshStandardMaterial color="#64748b" metalness={0.86} roughness={0.24} />
         </mesh>
+        {projectPlinths.map(([px, pz], idx) => {
+          const spotAngle = Math.atan2(px, pz);
+          return (
+            <GallerySpotBarrel
+              key={`spot-${idx}`}
+              position={[Math.sin(spotAngle) * 7.0, 7.82, Math.cos(spotAngle) * 7.0]}
+              rotationY={spotAngle}
+            />
+          );
+        })}
 
         {/* 8 Cleanly Organized Museum Exhibition Plinths + Illuminated Conduit Spokes + Info Plaques */}
         {projectPlinths.map(([px, pz], idx) => {
@@ -660,6 +776,7 @@ export function TowerInteriors() {
 
         {/* Central Exhibition Viewing Lounges */}
         <DesignerSofa position={[0, 0.1, -2.1]} rotationY={0} width={3.0} />
+        <BrassArcFloorLamp position={[-2.25, 0.09, -2.1]} rotationY={0.75} />
         {(selectedFloorIndex === 1 || towerExplodedState !== 'idle') && (
           <pointLight position={[0, 7.8, 0]} color="#e6f2ff" intensity={26 * nightBoost} distance={38} decay={2} />
         )}
@@ -697,6 +814,7 @@ export function TowerInteriors() {
         ))}
 
         {/* Central Holographic Engineering Table + Suspended Chandelier + 4 Chairs */}
+        <AreaRug position={[1.6, 0.116, 0.5]} width={6.0} depth={6.0} color="#1f2937" borderColor="#64748b" />
         <group position={[1.6, 0.86, 0.5]}>
           <mesh>
             <cylinderGeometry args={[2.2, 2.0, 0.12, 28]} />
@@ -753,6 +871,15 @@ export function TowerInteriors() {
                 <boxGeometry args={[0.32, 0.62, 0.56]} />
                 <meshStandardMaterial color="#1f2937" metalness={0.7} roughness={0.32} />
               </mesh>
+              {/* Frosted acoustic glass divider panel + brushed aluminum cap rail */}
+              <mesh position={[0, 1.04, -0.48]}>
+                <boxGeometry args={[2.72, 0.48, 0.04]} />
+                <meshStandardMaterial color="#bae6fd" transparent opacity={0.24} roughness={0.18} metalness={0.45} />
+              </mesh>
+              <mesh position={[0, 1.29, -0.48]}>
+                <boxGeometry args={[2.74, 0.035, 0.055]} />
+                <meshStandardMaterial color="#94a3b8" metalness={0.86} roughness={0.24} />
+              </mesh>
               {/* Dual Widescreen Domain Dashboards */}
               <mesh position={[0, 1.75, -0.3]}>
                 <boxGeometry args={[2.6, 1.62, 0.08]} />
@@ -768,6 +895,7 @@ export function TowerInteriors() {
         })}
 
         <IndoorPlanterTree position={[7.4, 0.1, -1.8]} scale={0.95} />
+        <BrassArcFloorLamp position={[7.2, 0.11, -3.5]} rotationY={-2.2} />
         {(selectedFloorIndex === 2 || towerExplodedState !== 'idle') && (
           <pointLight position={[2, 7.2, 1]} color="#dbeafe" intensity={24 * nightBoost} distance={32} decay={2} />
         )}
@@ -813,12 +941,14 @@ export function TowerInteriors() {
           );
         })}
 
+        <AreaRug position={[0.4, 0.088, 3.2]} width={7.2} depth={3.2} color="#2c2420" borderColor="#a88c5d" />
         <mesh position={[0.4, 0.42, 2.8]} castShadow>
           <boxGeometry args={[4.4, 0.42, 1.1]} />
           <meshStandardMaterial color="#3c4452" roughness={0.72} />
         </mesh>
         <LoungeArmchair position={[-3.2, 0.1, 3.8]} rotationY={0.5} />
         <LoungeArmchair position={[4.0, 0.1, 3.8]} rotationY={-0.5} />
+        <BrassArcFloorLamp position={[-4.2, 0.08, 2.5]} rotationY={0.85} />
         <RectangularPendantChandelier position={[0.4, 5.8, 0.4]} width={5.6} depth={2.4} dropY={1.1} />
         <IndoorPlanterTree position={[6.0, 0.1, 1.5]} scale={0.9} />
         {(selectedFloorIndex === 3 || towerExplodedState !== 'idle') && (
@@ -868,8 +998,10 @@ export function TowerInteriors() {
         })}
 
         {/* Luxury Break Lounge with Architectural Billiards/Model Table (Ref Image 83ab5c97) */}
+        <AreaRug position={[0.8, 0.116, 3.6]} width={8.4} depth={3.0} color="#1f2d2b" borderColor="#8f7a56" />
         <DesignerSofa position={[0.4, 0.1, 3.8]} rotationY={Math.PI} width={3.4} />
         <LoungeArmchair position={[-2.6, 0.1, 3.4]} rotationY={0.75} />
+        <BrassArcFloorLamp position={[-3.9, 0.11, 4.2]} rotationY={1.1} />
         <group position={[4.0, 0.56, 3.4]}>
           <mesh castShadow>
             <boxGeometry args={[2.2, 0.14, 1.25]} />
@@ -904,12 +1036,18 @@ export function TowerInteriors() {
             <boxGeometry args={[9.6, 0.28, 8.2]} />
             <meshStandardMaterial color="#3c4654" metalness={0.82} roughness={0.26} />
           </mesh>
-          {/* Steel underside support columns cleanly anchored into rear mezzanine wall */}
+          {/* Steel underside support columns & angled cantilever fascia struts cleanly anchored to rear mezzanine wall */}
           {[-3.8, 3.8].map((sx) => (
-            <mesh key={sx} position={[sx, -2.3, -3.5]} castShadow>
-              <boxGeometry args={[0.42, 4.5, 0.42]} />
-              <meshStandardMaterial color="#586375" metalness={0.85} roughness={0.26} />
-            </mesh>
+            <group key={sx}>
+              <mesh position={[sx, -2.3, -3.5]} castShadow>
+                <boxGeometry args={[0.42, 4.5, 0.42]} />
+                <meshStandardMaterial color="#586375" metalness={0.85} roughness={0.26} />
+              </mesh>
+              <mesh position={[sx, -1.25, -0.95]} rotation={[0.58, 0, 0]}>
+                <boxGeometry args={[0.24, 0.24, 4.6]} />
+                <meshStandardMaterial color="#475569" metalness={0.86} roughness={0.26} />
+              </mesh>
+            </group>
           ))}
           {[4.05, -4.05].map((rz) => (
             <group key={rz} position={[0, 0.64, rz]}>
@@ -1002,11 +1140,14 @@ export function TowerInteriors() {
         </group>
 
         {/* East Panoramic Sky Lounge: Twin Sofas + 3 Cognac Leather Chairs + Coffee Table */}
+        <AreaRug position={[10.4, 0.166, 0]} width={5.4} depth={8.2} color="#222a38" borderColor="#9e8259" />
         <DesignerSofa position={[11.2, 0.16, -3.5]} rotationY={-Math.PI / 2} width={3.0} />
         <DesignerSofa position={[11.2, 0.16, 3.5]} rotationY={-Math.PI / 2} width={3.0} />
         <LoungeArmchair position={[8.6, 0.16, -4.6]} rotationY={0.55} />
         <LoungeArmchair position={[8.6, 0.16, 4.6]} rotationY={2.55} />
-        <LoungeArmchair position={[12.8, 0.16, 0]} rotationY={-Math.PI / 2} />
+        <LoungeArmchair position={[11.9, 0.16, 0]} rotationY={-Math.PI / 2} />
+        <BrassArcFloorLamp position={[12.7, 0.16, -4.8]} rotationY={-2.3} />
+        <BrassArcFloorLamp position={[12.7, 0.16, 4.8]} rotationY={2.3} />
         <mesh position={[9.6, 0.42, 0]}>
           <boxGeometry args={[1.45, 0.08, 2.8]} />
           <meshStandardMaterial color="#1f2937" roughness={0.12} metalness={0.65} />
