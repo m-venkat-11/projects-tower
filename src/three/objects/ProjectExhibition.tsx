@@ -228,18 +228,28 @@ function InteractiveProjectStructure({
     }
   }, [isSelectedProject, project, projectExplodedState, setProjectExplodedState]);
 
+  const anchorRotY = project.anchorRotationY ?? Math.PI / 2;
+  const baseWorldY = project.anchorPosition[1] + towerShiftY;
+
   useFrame((_, delta) => {
     if (!isInsideTower) return;
 
-    // Gentle museum turntable showcase spin while assembled inside floors
+    // Stationary museum exhibition poise with gentle hover lift (no dizzying turntable spin)
     if (spinGroupRef.current) {
-      if (!isSelectedProject && hoveredCompId === null) {
-        spinGroupRef.current.rotation.y += Math.min(delta, 0.05) * 0.28;
-      } else if (isSelectedProject && Math.abs(spinGroupRef.current.rotation.y) > 0.004) {
-        const twoPi = Math.PI * 2;
-        const wrapped = ((spinGroupRef.current.rotation.y % twoPi) + twoPi) % twoPi;
-        const shortest = wrapped > Math.PI ? wrapped - twoPi : wrapped;
-        spinGroupRef.current.rotation.y = THREE.MathUtils.lerp(shortest, 0, Math.min(1, delta * 8));
+      const targetHoverY = baseWorldY + (!isSelectedProject && hoveredCompId !== null ? 0.07 : 0);
+      if (Math.abs(spinGroupRef.current.position.y - targetHoverY) > 0.001) {
+        spinGroupRef.current.position.y = THREE.MathUtils.lerp(
+          spinGroupRef.current.position.y,
+          targetHoverY,
+          Math.min(1, delta * 10)
+        );
+      }
+      if (Math.abs(spinGroupRef.current.rotation.y - anchorRotY) > 0.002) {
+        spinGroupRef.current.rotation.y = THREE.MathUtils.lerp(
+          spinGroupRef.current.rotation.y,
+          anchorRotY,
+          Math.min(1, delta * 10)
+        );
       }
     }
 
@@ -276,7 +286,8 @@ function InteractiveProjectStructure({
         [project.anchorPosition[0], project.anchorPosition[1] + towerShiftY, project.anchorPosition[2]],
         comp.expandedTransform.position,
         true,
-        project.floorIndex
+        project.floorIndex,
+        anchorRotY
       );
       requestCameraTransition(pose, 'focus_object');
     }
@@ -289,9 +300,10 @@ function InteractiveProjectStructure({
       ref={spinGroupRef}
       position={[
         project.anchorPosition[0],
-        project.anchorPosition[1] + towerShiftY,
+        baseWorldY,
         project.anchorPosition[2],
       ]}
+      rotation={[0, anchorRotY, 0]}
       scale={PROJECT_OBJECT_SCALE}
       name={`Project_${project.id}`}
     >

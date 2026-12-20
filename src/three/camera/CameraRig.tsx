@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -18,6 +18,7 @@ export function CameraRig() {
   const setCompassHeadingDeg = useWorldStore((s) => s.setCompassHeadingDeg);
 
   const isTransitioningRef = useRef(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const introAngleRef = useRef(0.68);
   const lastApproachRef = useRef(false);
   const lastHeadingRef = useRef(0);
@@ -67,51 +68,71 @@ export function CameraRig() {
     };
   }, []);
 
-  // Smooth GSAP camera interpolation scaled naturally by travel distance
+  // Smooth Bezier-arc GSAP camera interpolation without OrbitControls constraint snapping
   useEffect(() => {
     if (cameraRevision === 0 || !controlsRef.current) return;
 
     const controls = controlsRef.current;
-    const proxy = {
-      px: camera.position.x,
-      py: camera.position.y,
-      pz: camera.position.z,
-      tx: controls.target.x,
-      ty: controls.target.y,
-      tz: controls.target.z,
-    };
+    const startPos = new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z);
+    const endPos = new THREE.Vector3(cameraPose.position[0], cameraPose.position[1], cameraPose.position[2]);
+    const startTgt = new THREE.Vector3(controls.target.x, controls.target.y, controls.target.z);
+    const endTgt = new THREE.Vector3(cameraPose.target[0], cameraPose.target[1], cameraPose.target[2]);
 
-    const travelDist = Math.hypot(
-      cameraPose.position[0] - proxy.px,
-      cameraPose.position[1] - proxy.py,
-      cameraPose.position[2] - proxy.pz
-    );
-    const smoothDur = THREE.MathUtils.clamp(0.62 + travelDist * 0.0085, 0.68, 1.28);
+    const travelDist = startPos.distanceTo(endPos);
+    const dy = Math.abs(endPos.y - startPos.y);
+    const midPos = new THREE.Vector3().addVectors(startPos, endPos).multiplyScalar(0.5);
+    const midTgt = new THREE.Vector3().addVectors(startTgt, endTgt).multiplyScalar(0.5);
+
+    // When changing floors or moving between City and Tower, swing softly outside East facade to avoid slicing slabs
+    if (dy > 8 || (travelDist > 18 && (startPos.length() < 32 || endPos.length() < 32))) {
+      midPos.x = Math.max(midPos.x, Math.max(startPos.x, endPos.x) + 12);
+      midPos.y += 3.5;
+    } else if (travelDist > 2) {
+      midPos.y += 0.45;
+    }
+
+    const smoothDur = THREE.MathUtils.clamp(0.58 + travelDist * 0.0085, 0.65, 1.25);
+    const progress = { t: 0 };
+    const workPos = new THREE.Vector3();
+    const workTgt = new THREE.Vector3();
 
     isTransitioningRef.current = true;
+    setIsTransitioning(true);
+    controls.minDistance = 0.5;
+    controls.maxDistance = 420;
+    controls.minPolarAngle = 0.02;
+    controls.maxPolarAngle = Math.PI * 0.96;
     controls.enableDamping = false;
+
+    const evalQuad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, u: number, out: THREE.Vector3) => {
+      const inv = 1 - u;
+      out.set(
+        inv * inv * a.x + 2 * inv * u * b.x + u * u * c.x,
+        inv * inv * a.y + 2 * inv * u * b.y + u * u * c.y,
+        inv * inv * a.z + 2 * inv * u * b.z + u * u * c.z
+      );
+    };
 
     const tl = animationManager.createTimeline('camera-move', {
       onUpdate: () => {
-        camera.position.set(proxy.px, proxy.py, proxy.pz);
-        controls.target.set(proxy.tx, proxy.ty, proxy.tz);
+        evalQuad(startPos, midPos, endPos, progress.t, workPos);
+        evalQuad(startTgt, midTgt, endTgt, progress.t, workTgt);
+        camera.position.copy(workPos);
+        controls.target.copy(workTgt);
         controls.update();
       },
       onComplete: () => {
         isTransitioningRef.current = false;
+        setIsTransitioning(false);
         controls.enableDamping = true;
+        controls.update();
       },
     });
 
-    tl.to(proxy, {
-      px: cameraPose.position[0],
-      py: cameraPose.position[1],
-      pz: cameraPose.position[2],
-      tx: cameraPose.target[0],
-      ty: cameraPose.target[1],
-      tz: cameraPose.target[2],
+    tl.to(progress, {
+      t: 1,
       duration: animationManager.effectiveDuration(smoothDur),
-      ease: 'power3.inOut',
+      ease: 'power2.inOut',
     });
   }, [camera, cameraPose, cameraRevision]);
 
@@ -210,6 +231,7 @@ export function CameraRig() {
     cameraMode === 'interior_navigation' ||
     cameraMode === 'floor_inspection' ||
     cameraMode === 'focus_object';
+  const isObjectFocus = cameraMode === 'focus_object';
 
   return (
     <OrbitControls
@@ -220,16 +242,17 @@ export function CameraRig() {
       enablePan
       enableRotate={experienceState !== 'intro'}
       enableZoom={experienceState !== 'intro'}
-      minDistance={isInside ? 2.0 : 24}
-      maxDistance={isInside ? 85 : 320}
-      maxPolarAngle={isInside ? Math.PI * 0.85 : Math.PI * 0.492}
-      minPolarAngle={0.08}
+      minDistance={isTransitioning ? 0.5 : isObjectFocus ? 1.8 : isInside ? 2.0 : 24}
+      maxDistance={isTransitioning ? 420 : isObjectFocus ? 14 : isInside ? 85 : 320}
+      maxPolarAngle={isTransitioning ? Math.PI * 0.96 : isObjectFocus ? Math.PI * 0.49 : isInside ? Math.PI * 0.65 : Math.PI * 0.492}
+      minPolarAngle={isTransitioning ? 0.02 : 0.08}
       rotateSpeed={cameraMode === 'first_person' ? 0.55 : 0.78}
       zoomSpeed={0.95}
       onStart={() => {
         if (isTransitioningRef.current) {
           animationManager.killChannel('camera-move');
           isTransitioningRef.current = false;
+          setIsTransitioning(false);
           if (controlsRef.current) {
             controlsRef.current.enableDamping = true;
           }

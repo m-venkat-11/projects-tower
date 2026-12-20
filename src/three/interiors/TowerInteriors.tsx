@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { FLOOR_ENVELOPE_BOUNDS, getTowerExplodeFloorShiftY } from '../../data/defaultPortfolio';
+import { getTowerExplodeFloorShiftY } from '../../data/defaultPortfolio';
 import { LIGHTING_THEMES } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
 import type { PortfolioProject } from '../../types/worldport';
@@ -416,7 +416,6 @@ function FloorProjectStations({
   floorIndex,
   groupOffsetX = 0,
   floorBaseY,
-  roomCenterX,
   projects,
   plaques,
   revealFloorProjects,
@@ -425,7 +424,6 @@ function FloorProjectStations({
   floorIndex: number;
   groupOffsetX?: number;
   floorBaseY: number;
-  roomCenterX: number;
   projects: PortfolioProject[];
   plaques: THREE.CanvasTexture[];
   revealFloorProjects: boolean;
@@ -440,8 +438,9 @@ function FloorProjectStations({
         const topY = wy - floorBaseY;
         const pedestalHeight = 0.62;
         const pedestalCenterY = topY - pedestalHeight * 0.5;
-        const inwardAngle = Math.atan2(roomCenterX - wx, -wz);
-        const plaqueDist = 1.22;
+        const facingAngle = proj.anchorRotationY ?? Math.PI / 2;
+        const plaqueAngle = facingAngle - 0.52;
+        const plaqueDist = 1.24;
         const plaqueTex = plaques[globalIdx];
 
         return (
@@ -455,22 +454,22 @@ function FloorProjectStations({
             }}
           >
             <mesh castShadow receiveShadow>
-              <cylinderGeometry args={[1.05, 1.16, pedestalHeight, 12]} />
-              <meshStandardMaterial color="#343f52" metalness={0.74} roughness={0.3} />
+              <cylinderGeometry args={[1.05, 1.16, pedestalHeight, 24]} />
+              <meshStandardMaterial color="#b4c0cf" metalness={0.68} roughness={0.26} />
             </mesh>
             <mesh position={[0, pedestalHeight * 0.5 - 0.03, 0]}>
-              <cylinderGeometry args={[0.98, 1.02, 0.06, 20]} />
-              <meshStandardMaterial color="#18202c" metalness={0.82} roughness={0.22} />
+              <cylinderGeometry args={[0.98, 1.02, 0.06, 24]} />
+              <meshStandardMaterial color="#eef3f8" metalness={0.18} roughness={0.22} />
             </mesh>
             <mesh position={[0, pedestalHeight * 0.5 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.98, 1.04, 28]} />
-              <meshBasicMaterial color={revealFloorProjects ? '#7dd3fc' : '#475569'} />
+              <ringGeometry args={[0.98, 1.04, 32]} />
+              <meshBasicMaterial color={revealFloorProjects ? '#7dd3fc' : '#64748b'} />
             </mesh>
 
             {revealFloorProjects && plaqueTex && (
               <group
-                position={[Math.sin(inwardAngle) * plaqueDist, 0.04, Math.cos(inwardAngle) * plaqueDist]}
-                rotation={[0, inwardAngle, 0]}
+                position={[Math.sin(plaqueAngle) * plaqueDist, 0.04, Math.cos(plaqueAngle) * plaqueDist]}
+                rotation={[0, facingAngle, 0]}
                 onClick={(e) => {
                   e.stopPropagation();
                   inspectProject(proj.id);
@@ -731,31 +730,30 @@ export function TowerInteriors() {
         </group>
         <ErgonomicChair position={[0.5, 0.1, 7.1]} rotationY={0} />
 
-        <AreaRug position={[0.8, 0.132, 3.6]} width={6.8} depth={3.4} color="#263140" borderColor="#9a7d56" />
+        <AreaRug position={[-1.5, 0.132, 4.9]} width={4.8} depth={3.0} color="#263140" borderColor="#9a7d56" />
         <DesignerSofa position={[-5.4, 0.1, 10.6]} rotationY={0.35} width={2.8} />
         <DesignerSofa position={[5.8, 0.1, 10.6]} rotationY={-0.35} width={2.8} />
-        <LoungeArmchair position={[-3.2, 0.1, 3.6]} rotationY={0.55} />
-        <LoungeArmchair position={[4.8, 0.1, 3.6]} rotationY={-0.55} />
-        <BrassArcFloorLamp position={[-5.1, 0.1, 4.6]} rotationY={0.8} />
-        <mesh position={[0.8, 0.42, 3.4]}>
-          <cylinderGeometry args={[1.1, 1.1, 0.08, 24]} />
+        <LoungeArmchair position={[-3.1, 0.1, 4.8]} rotationY={0.55} />
+        <LoungeArmchair position={[0.2, 0.1, 4.8]} rotationY={-0.55} />
+        <BrassArcFloorLamp position={[-4.4, 0.1, 5.2]} rotationY={0.8} />
+        <mesh position={[-1.5, 0.42, 4.8]}>
+          <cylinderGeometry args={[1.05, 1.05, 0.08, 24]} />
           <meshStandardMaterial color="#1f2937" roughness={0.12} metalness={0.65} />
         </mesh>
         <RectangularPendantChandelier position={[0.8, 6.2, 4.2]} width={5.2} depth={3.4} dropY={1.4} />
 
         <IndoorPlanterTree position={[-8.6, 0.1, 5.2]} scale={1.2} />
-        <IndoorPlanterTree position={[9.2, 0.1, 5.2]} scale={1.2} />
+        <IndoorPlanterTree position={[8.6, 0.1, 6.2]} scale={1.2} />
         <FloorProjectStations
           floorIndex={0}
           floorBaseY={2.88}
-          roomCenterX={FLOOR_ENVELOPE_BOUNDS[0].roomCenterX}
           projects={projects}
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(0)}
           inspectProject={inspectProject}
         />
         {(selectedFloorIndex === 0 || towerExplodedState !== 'idle') && (
-          <pointLight position={[1, 8.2, 6]} color="#ffe9cc" intensity={22 * nightBoost} distance={34} decay={2} />
+          <pointLight position={[5.6, 8.2, 0]} color="#fff7ed" intensity={28 * nightBoost} distance={36} decay={2} />
         )}
       </group>
 
@@ -819,18 +817,19 @@ export function TowerInteriors() {
         <FloorProjectStations
           floorIndex={1}
           floorBaseY={17.08}
-          roomCenterX={FLOOR_ENVELOPE_BOUNDS[1].roomCenterX}
           projects={projects}
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(1)}
           inspectProject={inspectProject}
         />
 
-        {/* Central Exhibition Viewing Lounge */}
-        <DesignerSofa position={[0.4, 0.1, -1.6]} rotationY={0} width={3.0} />
-        <BrassArcFloorLamp position={[-1.85, 0.09, -1.6]} rotationY={0.75} />
+        {/* Central Exhibition Viewing Lounge positioned cleanly behind East Triad */}
+        <DesignerSofa position={[-1.8, 0.1, 0]} rotationY={Math.PI / 2} width={3.2} />
+        <BrassArcFloorLamp position={[-2.2, 0.09, -2.2]} rotationY={0.75} />
+        <IndoorPlanterTree position={[-3.2, 0.1, -6.2]} scale={1.0} />
+        <IndoorPlanterTree position={[-3.2, 0.1, 6.2]} scale={1.0} />
         {(selectedFloorIndex === 1 || towerExplodedState !== 'idle') && (
-          <pointLight position={[0, 7.8, 0]} color="#e6f2ff" intensity={26 * nightBoost} distance={38} decay={2} />
+          <pointLight position={[5.2, 7.8, 0]} color="#f0f9ff" intensity={30 * nightBoost} distance={38} decay={2} />
         )}
       </group>
 
@@ -866,19 +865,19 @@ export function TowerInteriors() {
         ))}
 
         {/* Central Holographic Engineering Table + Suspended Chandelier + 4 Chairs */}
-        <AreaRug position={[1.6, 0.116, 0.5]} width={6.0} depth={6.0} color="#1f2937" borderColor="#64748b" />
-        <group position={[1.6, 0.86, 0.5]}>
+        <AreaRug position={[-2.6, 0.116, 0]} width={4.8} depth={4.8} color="#1f2937" borderColor="#64748b" />
+        <group position={[-2.6, 0.86, 0]}>
           <mesh>
-            <cylinderGeometry args={[2.2, 2.0, 0.12, 28]} />
+            <cylinderGeometry args={[1.65, 1.5, 0.12, 28]} />
             <meshStandardMaterial color="#3c526b" transparent opacity={0.65} roughness={0.1} metalness={0.7} />
           </mesh>
           <mesh position={[0, -0.38, 0]}>
-            <cylinderGeometry args={[0.75, 0.95, 0.72, 16]} />
+            <cylinderGeometry args={[0.68, 0.86, 0.72, 16]} />
             <meshStandardMaterial color="#475569" metalness={0.82} roughness={0.26} />
           </mesh>
           {/* Floating Geometric Hologram Core above collaboration table */}
           <mesh position={[0, 0.68, 0]} rotation={[0.4, 0.6, 0]}>
-            <icosahedronGeometry args={[0.48, 0]} />
+            <icosahedronGeometry args={[0.45, 0]} />
             <meshStandardMaterial color="#7dd3fc" emissive="#38bdf8" emissiveIntensity={0.85} wireframe />
           </mesh>
           {[0, 1, 2, 3].map((ci) => {
@@ -886,19 +885,19 @@ export function TowerInteriors() {
             return (
               <ErgonomicChair
                 key={ci}
-                position={[Math.cos(ca) * 2.65, -0.78, Math.sin(ca) * 2.65]}
+                position={[Math.cos(ca) * 2.1, -0.78, Math.sin(ca) * 2.1]}
                 rotationY={-ca - Math.PI / 2}
               />
             );
           })}
         </group>
-        <RectangularPendantChandelier position={[1.6, 6.1, 0.5]} width={4.2} depth={4.2} dropY={1.1} />
+        <RectangularPendantChandelier position={[-2.6, 6.1, 0]} width={3.6} depth={3.6} dropY={1.1} />
 
-        {/* 2 Dedicated North Workstation Pods + 2 Wall Telemetry Panels (clears all 3 AI/Analytics stations!) */}
+        {/* 2 Dedicated North Workstation Pods + 2 Wall Telemetry Panels (clears all 3 East stations!) */}
         {displayTextures.skills.slice(0, 2).map((tex, i) => {
           const positions: Array<[number, number, number]> = [
-            [-3.8, 0.1, -4.4],
-            [-0.2, 0.1, -5.6],
+            [-4.2, 0.1, -5.6],
+            [-0.4, 0.1, -5.8],
           ];
           const rots = [0.35, -0.15];
           const [px, py, pz] = positions[i] ?? [0, 0.1, 0];
@@ -959,16 +958,15 @@ export function TowerInteriors() {
         <FloorProjectStations
           floorIndex={2}
           floorBaseY={33.04}
-          roomCenterX={FLOOR_ENVELOPE_BOUNDS[2].roomCenterX}
           projects={projects}
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(2)}
           inspectProject={inspectProject}
         />
-        <IndoorPlanterTree position={[-4.8, 0.1, 4.6]} scale={0.95} />
-        <BrassArcFloorLamp position={[-5.8, 0.11, 3.4]} rotationY={0.75} />
+        <IndoorPlanterTree position={[-5.2, 0.1, 4.6]} scale={0.95} />
+        <BrassArcFloorLamp position={[-5.6, 0.11, 3.2]} rotationY={0.75} />
         {(selectedFloorIndex === 2 || towerExplodedState !== 'idle') && (
-          <pointLight position={[2, 7.2, 1]} color="#dbeafe" intensity={24 * nightBoost} distance={32} decay={2} />
+          <pointLight position={[3.6, 6.8, 0]} color="#eff6ff" intensity={28 * nightBoost} distance={34} decay={2} />
         )}
       </group>
 
@@ -984,8 +982,8 @@ export function TowerInteriors() {
         <ElevatorVestibuleFrame />
 
         {displayTextures.achievements.map((tex, idx) => {
-          const x = -3.4 + idx * 3.6;
-          const z = -3.8;
+          const x = -3.4 + idx * 3.1;
+          const z = -5.4;
           return (
             <group key={idx} position={[x, 0.1, z]}>
               <mesh position={[0, 2.8, -1.4]} castShadow>
@@ -1012,27 +1010,26 @@ export function TowerInteriors() {
           );
         })}
 
-        <AreaRug position={[0.2, 0.088, 0.4]} width={5.2} depth={2.4} color="#2c2420" borderColor="#a88c5d" />
-        <mesh position={[0.2, 0.42, 0.2]} castShadow>
-          <boxGeometry args={[3.8, 0.42, 1.0]} />
+        <AreaRug position={[-1.2, 0.088, 5.2]} width={5.2} depth={2.4} color="#2c2420" borderColor="#a88c5d" />
+        <mesh position={[-1.2, 0.42, 5.2]} castShadow>
+          <boxGeometry args={[3.6, 0.42, 1.0]} />
           <meshStandardMaterial color="#3c4452" roughness={0.72} />
         </mesh>
-        <LoungeArmchair position={[-2.9, 0.1, 0.8]} rotationY={0.5} />
-        <LoungeArmchair position={[3.3, 0.1, 0.8]} rotationY={-0.5} />
-        <BrassArcFloorLamp position={[-3.7, 0.08, -0.4]} rotationY={0.85} />
+        <LoungeArmchair position={[-3.8, 0.1, 4.8]} rotationY={2.4} />
+        <LoungeArmchair position={[1.4, 0.1, 4.8]} rotationY={-2.4} />
+        <BrassArcFloorLamp position={[-4.3, 0.08, 3.8]} rotationY={0.85} />
         <RectangularPendantChandelier position={[0.4, 5.8, 0.4]} width={5.6} depth={2.4} dropY={1.1} />
-        <IndoorPlanterTree position={[4.8, 0.1, -0.6]} scale={0.9} />
+        <IndoorPlanterTree position={[2.2, 0.1, 4.8]} scale={0.9} />
         <FloorProjectStations
           floorIndex={3}
           floorBaseY={48.04}
-          roomCenterX={FLOOR_ENVELOPE_BOUNDS[3].roomCenterX}
           projects={projects}
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(3)}
           inspectProject={inspectProject}
         />
         {(selectedFloorIndex === 3 || towerExplodedState !== 'idle') && (
-          <pointLight position={[0, 7.2, 2]} color="#ffe9c7" intensity={22 * nightBoost} distance={30} decay={2} />
+          <pointLight position={[0.6, 6.8, 0]} color="#fff7ed" intensity={28 * nightBoost} distance={32} decay={2} />
         )}
       </group>
 
@@ -1044,23 +1041,23 @@ export function TowerInteriors() {
           <cylinderGeometry args={[8.4, 8.4, 0.08, 32]} />
           <meshStandardMaterial color="#28313f" roughness={0.42} metalness={0.26} />
         </mesh>
-        <mesh position={[0.8, 0.09, 0]} receiveShadow>
-          <boxGeometry args={[11.2, 0.04, 9.2]} />
+        <mesh position={[0.6, 0.09, 0]} receiveShadow>
+          <boxGeometry args={[11.6, 0.04, 11.4]} />
           <meshStandardMaterial map={woodTex} roughness={0.46} />
         </mesh>
         <InteriorRoomShell radius={8.0} wallHeight={7.0} coveColor="#6ee7b7" pilasterCount={5} />
         <ElevatorVestibuleFrame />
 
         {/* Continuous Chronoline Rail Beam Linking All 3 Career Monoliths along rear wall */}
-        <mesh position={[1.4, 0.24, -4.0]}>
-          <boxGeometry args={[9.0, 0.08, 0.2]} />
+        <mesh position={[0.4, 0.24, -5.2]}>
+          <boxGeometry args={[8.6, 0.08, 0.2]} />
           <meshStandardMaterial color="#34d399" emissive="#10b981" emissiveIntensity={0.62} />
         </mesh>
 
         {displayTextures.experience.map((tex, idx) => {
-          const x = -2.0 + idx * 3.4;
+          const x = -2.6 + idx * 3.0;
           return (
-            <group key={idx} position={[x, 0.1, -4.0]}>
+            <group key={idx} position={[x, 0.1, -5.2]}>
               <mesh position={[0, 0.18, 0]} castShadow>
                 <boxGeometry args={[3.1, 0.36, 0.7]} />
                 <meshStandardMaterial color="#3c4654" metalness={0.82} roughness={0.26} />
@@ -1077,34 +1074,33 @@ export function TowerInteriors() {
           );
         })}
 
-        {/* Luxury Break Lounge positioned cleanly in atrium center clear of perimeter project stations */}
-        <AreaRug position={[0.8, 0.116, -0.4]} width={4.4} depth={3.0} color="#1f2d2b" borderColor="#8f7a56" />
-        <DesignerSofa position={[-0.2, 0.1, -0.4]} rotationY={Math.PI / 2} width={2.8} />
-        <LoungeArmchair position={[-1.4, 0.1, -1.6]} rotationY={0.65} />
-        <BrassArcFloorLamp position={[-1.2, 0.11, -1.9]} rotationY={0.9} />
-        <group position={[1.8, 0.56, -0.4]}>
+        {/* Luxury Break Lounge positioned cleanly behind East Exhibition Triad */}
+        <AreaRug position={[-2.0, 0.116, 0]} width={3.6} depth={4.0} color="#1f2d2b" borderColor="#8f7a56" />
+        <DesignerSofa position={[-2.7, 0.1, 0]} rotationY={Math.PI / 2} width={2.8} />
+        <LoungeArmchair position={[-1.6, 0.1, 1.8]} rotationY={2.15} />
+        <BrassArcFloorLamp position={[-2.8, 0.11, -1.7]} rotationY={0.9} />
+        <group position={[-1.2, 0.56, 0]}>
           <mesh castShadow>
-            <boxGeometry args={[1.6, 0.14, 1.1]} />
+            <boxGeometry args={[1.1, 0.14, 1.4]} />
             <meshStandardMaterial color="#2d3748" metalness={0.8} roughness={0.25} />
           </mesh>
           <mesh position={[0, 0.08, 0]}>
-            <boxGeometry args={[1.35, 0.02, 0.85]} />
+            <boxGeometry args={[0.85, 0.02, 1.15]} />
             <meshStandardMaterial color="#1f513b" roughness={0.88} />
           </mesh>
         </group>
         <RectangularPendantChandelier position={[1.0, 5.8, 0.2]} width={5.0} depth={3.0} dropY={1.1} />
-        <IndoorPlanterTree position={[-4.6, 0.1, -3.4]} scale={0.9} />
+        <IndoorPlanterTree position={[-4.6, 0.1, -3.6]} scale={0.9} />
         <FloorProjectStations
           floorIndex={4}
           floorBaseY={63.04}
-          roomCenterX={FLOOR_ENVELOPE_BOUNDS[4].roomCenterX}
           projects={projects}
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(4)}
           inspectProject={inspectProject}
         />
         {(selectedFloorIndex === 4 || towerExplodedState !== 'idle') && (
-          <pointLight position={[1, 7.2, 1]} color="#dcfce7" intensity={22 * nightBoost} distance={30} decay={2} />
+          <pointLight position={[3.6, 7.0, 0]} color="#ecfdf5" intensity={28 * nightBoost} distance={32} decay={2} />
         )}
       </group>
 
@@ -1196,12 +1192,12 @@ export function TowerInteriors() {
         </group>
 
         {/* Iconic Suspended Rectangular Penthouse Pendant Frame over Briefing Table */}
-        <RectangularPendantChandelier position={[3.8, 7.6, 1.6]} width={6.2} depth={4.4} dropY={2.4} />
+        <RectangularPendantChandelier position={[2.4, 7.6, 0]} width={5.4} depth={4.4} dropY={2.4} />
 
         {/* Central Executive Glass Briefing Table + Holo Core + 6 Chairs */}
-        <group position={[3.8, 0.86, 1.6]}>
+        <group position={[2.4, 0.86, 0]}>
           <mesh castShadow>
-            <cylinderGeometry args={[3.0, 2.85, 0.14, 32]} />
+            <cylinderGeometry args={[2.5, 2.35, 0.14, 32]} />
             <meshStandardMaterial color="#2c3542" metalness={0.76} roughness={0.24} />
           </mesh>
           <mesh position={[0, -0.38, 0]}>
@@ -1221,33 +1217,30 @@ export function TowerInteriors() {
             return (
               <ErgonomicChair
                 key={ci}
-                position={[Math.cos(a) * 3.55, -0.7, Math.sin(a) * 3.55]}
+                position={[Math.cos(a) * 3.05, -0.7, Math.sin(a) * 3.05]}
                 rotationY={-a - Math.PI / 2}
               />
             );
           })}
         </group>
 
-        {/* East Panoramic Sky Lounge: Twin Sofas + 3 Cognac Leather Chairs + Coffee Table */}
-        <AreaRug position={[10.4, 0.166, 0]} width={5.4} depth={8.2} color="#222a38" borderColor="#9e8259" />
-        <DesignerSofa position={[11.2, 0.16, -3.5]} rotationY={-Math.PI / 2} width={3.0} />
-        <DesignerSofa position={[11.2, 0.16, 3.5]} rotationY={-Math.PI / 2} width={3.0} />
-        <LoungeArmchair position={[8.6, 0.16, -4.6]} rotationY={0.55} />
-        <LoungeArmchair position={[8.6, 0.16, 4.6]} rotationY={2.55} />
-        <LoungeArmchair position={[11.9, 0.16, 0]} rotationY={-Math.PI / 2} />
-        <BrassArcFloorLamp position={[12.7, 0.16, -4.8]} rotationY={-2.3} />
-        <BrassArcFloorLamp position={[12.7, 0.16, 4.8]} rotationY={2.3} />
-        <mesh position={[9.6, 0.42, 0]}>
-          <boxGeometry args={[1.45, 0.08, 2.8]} />
-          <meshStandardMaterial color="#1f2937" roughness={0.12} metalness={0.65} />
-        </mesh>
-        <IndoorPlanterTree position={[12.4, 0.16, -6.2]} scale={1.15} />
-        <IndoorPlanterTree position={[12.4, 0.16, 6.2]} scale={1.15} />
+        {/* East Panoramic Sky Lounge framing Project 14 Centerpiece cleanly along center corridor */}
+        <AreaRug position={[8.6, 0.166, 0]} width={4.8} depth={9.8} color="#222a38" borderColor="#9e8259" />
+        <DesignerSofa position={[9.8, 0.16, -4.2]} rotationY={0} width={3.0} />
+        <DesignerSofa position={[9.8, 0.16, 4.2]} rotationY={Math.PI} width={3.0} />
+        <LoungeArmchair position={[7.0, 0.16, -4.4]} rotationY={0.45} />
+        <LoungeArmchair position={[7.0, 0.16, 4.4]} rotationY={2.65} />
+        <BrassArcFloorLamp position={[11.8, 0.16, -4.6]} rotationY={-2.3} />
+        <BrassArcFloorLamp position={[11.8, 0.16, 4.6]} rotationY={2.3} />
+        <IndoorPlanterTree position={[12.4, 0.16, -5.8]} scale={1.15} />
+        <IndoorPlanterTree position={[12.4, 0.16, 5.8]} scale={1.15} />
+        {(selectedFloorIndex === 5 || towerExplodedState !== 'idle') && (
+          <pointLight position={[8.2, 6.2, 0]} color="#f8fafc" intensity={24 * nightBoost} distance={28} decay={2} />
+        )}
         <FloorProjectStations
           floorIndex={5}
           groupOffsetX={4.5}
           floorBaseY={75.3}
-          roomCenterX={FLOOR_ENVELOPE_BOUNDS[5].roomCenterX}
           projects={projects}
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(5)}
