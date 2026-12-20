@@ -130,14 +130,16 @@ export function TopBar() {
           {experienceState === 'fallback_2d' ? (
             <>
               <Compass className="h-3.5 w-3.5" />
-              <span className="hidden xs:inline sm:inline">3D</span>
-              <span className="hidden md:inline"> World</span>
+              <span>
+                3D<span className="hidden md:inline"> World</span>
+              </span>
             </>
           ) : (
             <>
               <Accessibility className="h-3.5 w-3.5" />
-              <span>2D</span>
-              <span className="hidden md:inline"> View</span>
+              <span>
+                2D<span className="hidden md:inline"> View</span>
+              </span>
             </>
           )}
         </button>
