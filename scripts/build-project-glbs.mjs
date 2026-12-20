@@ -298,18 +298,18 @@ const DIORAMAS = {
   'gylphpad-controller.glb': {
     accent: [0.36, 0.76, 0.98, 1],
     groups: {
-      Comp_TouchPadSurface: [
-        { model: 'smartphone', size: 0.62, offset: [-0.28, 0.16, 0.34], rot: [-0.62, 0.12, 0] },
-        { model: 'desk-mouse', size: 0.34, offset: [0.44, 0.075, 0.38], rot: [0, -0.18, 0] },
-      ],
-      Comp_MotionButtons: [
+      Comp_ChargerDock: [
         { model: 'laptop-pf', size: 0.85, offset: [0, 0.075, -0.36], rot: [0, 0, 0] },
       ],
-      Comp_GyroSensor: [
-        { model: 'camera-gizmo', size: 0.46, offset: [-0.64, 0.32, 0.02], rot: [0.15, 0.4, 0] },
-      ],
-      Comp_BluetoothAntenna: [
+      Comp_PhoneBody: [
+        { model: 'desk-mouse', size: 0.36, offset: [0.44, 0.075, 0.38], rot: [0, -0.18, 0] },
         { model: 'radar-aerial', size: 0.58, offset: [0.64, 0.075, -0.18], rot: [0, -0.35, 0] },
+      ],
+      Comp_TouchGlass: [
+        { model: 'smartphone', size: 0.64, offset: [-0.28, 0.16, 0.34], rot: [-0.62, 0.12, 0] },
+      ],
+      Comp_GyroGimbal: [
+        { model: 'camera-gizmo', size: 0.48, offset: [-0.64, 0.32, 0.02], rot: [0.15, 0.4, 0] },
       ],
     },
   },
@@ -317,17 +317,19 @@ const DIORAMAS = {
   'hospital.glb': {
     accent: [0.28, 0.82, 0.78, 1],
     groups: {
-      Comp_HospitalStructure: [
-        { model: 'hospital-building', size: 1.28, offset: [-0.14, 0.075, -0.18], rot: [0, 0.12, 0] },
+      Comp_AdminBase: [
+        { model: 'hospital-building', size: 1.24, offset: [-0.14, 0.075, -0.18], rot: [0, 0.12, 0] },
       ],
-      Comp_MedicalWing: [
-        { model: 'ct-scanner', size: 0.52, offset: [0.68, 0.075, -0.12], rot: [0, -0.55, 0] },
-        { model: 'vital-signs', size: 0.44, offset: [0.65, 0.075, 0.48], rot: [0, -0.4, 0] },
-      ],
-      Comp_PatientPortal: [
+      Comp_EmergencyWing: [
         { model: 'ambulance', size: 0.72, offset: [-0.32, 0.075, 0.62], rot: [0, 1.15, 0] },
       ],
-      Comp_HealthDome: [
+      Comp_MainAtrium: [
+        { model: 'ct-scanner', size: 0.52, offset: [0.68, 0.075, -0.12], rot: [0, -0.55, 0] },
+      ],
+      Comp_PatientTower: [
+        { model: 'vital-signs', size: 0.44, offset: [0.65, 0.075, 0.48], rot: [0, -0.4, 0] },
+      ],
+      Comp_HelipadRoof: [
         { model: 'air-ambulance', size: 0.78, offset: [-0.14, 1.04, -0.12], rot: [0.06, 0.68, 0] },
       ],
     },
@@ -336,18 +338,18 @@ const DIORAMAS = {
   'duelverse-arena.glb': {
     accent: [0.96, 0.68, 0.24, 1],
     groups: {
-      Comp_ArenaBase: [
+      Comp_LobbyHub: [
         { model: 'arena-floor', size: 1.72, offset: [0, 0.075, 0], rot: [0, 0, 0] },
       ],
-      Comp_DuelTower: [
+      Comp_PlayerPods: [
         { model: 'combat-robot', size: 0.88, offset: [-0.42, 0.095, 0.1], rot: [0, 0.78, 0] },
         { model: 'arcade-machine', size: 0.82, offset: [0.48, 0.095, 0.02], rot: [0, -0.65, 0] },
       ],
-      Comp_MatchmakingHud: [
+      Comp_ScoreboardArch: [
         { model: 'heater-shield', size: 0.56, offset: [0, 0.42, -0.48], rot: [-0.18, 0, 0] },
         { model: 'sword', size: 0.68, offset: [0, 0.46, -0.44], rot: [0, 0, 0.42] },
       ],
-      Comp_LeaderboardCrown: [
+      Comp_MiniGameHolo: [
         { model: 'trophy', size: 0.62, offset: [0, 0.095, 0.48], rot: [0, 0, 0] },
       ],
     },
@@ -374,17 +376,19 @@ const DIORAMAS = {
   'digital-room.glb': {
     accent: [0.45, 0.82, 0.96, 1],
     groups: {
-      Comp_RoomShell: [
+      Comp_IndexCore: [
         { model: 'bed-single', size: 1.05, offset: [-0.46, 0.075, 0.08], rot: [0, Math.PI / 2, 0] },
         { model: 'potted-plant', size: 0.55, offset: [-0.74, 0.075, -0.52], rot: [0, 0.2, 0] },
       ],
-      Comp_StudySetup: [
+      Comp_RoomDesk: [
         { model: 'desk', size: 0.88, offset: [0.46, 0.075, -0.22], rot: [0, -0.25, 0] },
         { model: 'computer-screen', size: 0.42, offset: [0.46, 0.52, -0.26], rot: [0, -0.25, 0] },
-        { model: 'chair-desk', size: 0.58, offset: [0.38, 0.075, 0.34], rot: [0, -2.9, 0] },
       ],
-      Comp_InteractiveWall: [
+      Comp_LinkVault: [
+        { model: 'chair-desk', size: 0.58, offset: [0.38, 0.075, 0.34], rot: [0, -2.9, 0] },
         { model: 'bookcase-open', size: 0.88, offset: [-0.15, 0.075, -0.68], rot: [0, 0, 0] },
+      ],
+      Comp_MediaWall: [
         { model: 'tv-modern', size: 0.62, offset: [0.38, 0.92, -0.68], rot: [0, -0.1, 0] },
       ],
     },
@@ -393,16 +397,18 @@ const DIORAMAS = {
   'meridian-news.glb': {
     accent: [0.95, 0.62, 0.32, 1],
     groups: {
-      Comp_NewsDesk: [
+      Comp_BroadcastDesk: [
         { model: 'newspaper-box', size: 0.64, offset: [-0.58, 0.075, 0.26], rot: [0, 0.38, 0] },
         { model: 'lit-monitors', size: 0.95, offset: [0.36, 0.075, -0.28], rot: [0, -0.24, 0] },
       ],
-      Comp_GlobeRelay: [
-        { model: 'classroom-globe', size: 0.72, offset: [-0.08, 0.075, 0.32], rot: [0, 0.25, 0] },
-        { model: 'comm-satellite', size: 0.56, offset: [-0.1, 1.15, 0.1], rot: [0.22, -0.35, 0.15] },
-      ],
-      Comp_BriefingFeed: [
+      Comp_TickerWall: [
         { model: 'flat-screen-tv', size: 0.92, offset: [0.48, 0.18, 0.36], rot: [0, -0.35, 0] },
+      ],
+      Comp_AIRadarTools: [
+        { model: 'classroom-globe', size: 0.72, offset: [-0.08, 0.075, 0.32], rot: [0, 0.25, 0] },
+      ],
+      Comp_RefreshBeacon: [
+        { model: 'comm-satellite', size: 0.56, offset: [-0.1, 1.15, 0.1], rot: [0.22, -0.35, 0.15] },
       ],
     },
   },
@@ -410,15 +416,17 @@ const DIORAMAS = {
   'aego-emergency.glb': {
     accent: [0.96, 0.35, 0.32, 1],
     groups: {
-      Comp_ResponseHub: [
+      Comp_EmergencyBase: [
         { model: 'fire-station', size: 1.15, offset: [-0.18, 0.075, -0.24], rot: [0, 0.15, 0] },
       ],
-      Comp_TriageBeacon: [
+      Comp_EmergencyBeacon: [
         { model: 'fire-engine', size: 0.85, offset: [0.38, 0.075, 0.45], rot: [0, 0.85, 0] },
-        { model: 'fire-alarm-box', size: 0.58, offset: [-0.68, 0.075, 0.36], rot: [0, 0.35, 0] },
       ],
-      Comp_SOSBeacon: [
+      Comp_ChatGlass: [
+        { model: 'fire-alarm-box', size: 0.58, offset: [-0.68, 0.075, 0.36], rot: [0, 0.35, 0] },
         { model: 'landing-beacon', size: 0.45, offset: [-0.66, 0.075, -0.24], rot: [0, 0, 0] },
+      ],
+      Comp_ThemeFrame: [
         { model: 'companion-drone', size: 0.58, offset: [0.28, 1.05, 0.05], rot: [0.1, -0.4, 0] },
       ],
     },
@@ -427,15 +435,17 @@ const DIORAMAS = {
   'library-center.glb': {
     accent: [0.92, 0.74, 0.36, 1],
     groups: {
-      Comp_ReadingAtrium: [
+      Comp_KnowledgePlaza: [
         { model: 'library-building', size: 1.1, offset: [-0.22, 0.075, -0.18], rot: [0, 0.18, 0] },
       ],
-      Comp_ArchiveVault: [
+      Comp_LibraryAtrium: [
+        { model: 'faculty-desk', size: 0.72, offset: [-0.35, 0.075, 0.52], rot: [0, 0.28, 0] },
+      ],
+      Comp_ArchiveStacks: [
         { model: 'library-shelf', size: 0.78, offset: [0.58, 0.075, -0.28], rot: [0, -0.42, 0] },
         { model: 'book-stack', size: 0.52, offset: [0.56, 0.075, 0.36], rot: [0, -0.2, 0] },
       ],
-      Comp_CatalogTerminal: [
-        { model: 'faculty-desk', size: 0.72, offset: [-0.35, 0.075, 0.52], rot: [0, 0.28, 0] },
+      Comp_LectureTheater: [
         { model: 'book-trolley', size: 0.52, offset: [0.12, 0.075, 0.56], rot: [0, -0.48, 0] },
       ],
     },
@@ -446,14 +456,16 @@ const DIORAMAS = {
     groups: {
       Comp_FulfillmentHub: [
         { model: 'department-store', size: 1.15, offset: [-0.22, 0.075, -0.22], rot: [0, 0.18, 0] },
-        { model: 'mobile-robot', size: 0.48, offset: [0.58, 0.075, 0.46], rot: [0, -0.55, 0] },
       ],
       Comp_CatalogDome: [
+        { model: 'mobile-robot', size: 0.48, offset: [0.58, 0.075, 0.46], rot: [0, -0.55, 0] },
+      ],
+      Comp_StorefrontPavilion: [
+        { model: 'display-wall', size: 0.88, offset: [0.56, 0.075, -0.15], rot: [0, -0.45, 0] },
+      ],
+      Comp_CheckoutAtrium: [
         { model: 'shopping-cart', size: 0.55, offset: [-0.52, 0.075, 0.52], rot: [0, 0.72, 0] },
         { model: 'cash-register', size: 0.48, offset: [0.06, 0.075, 0.55], rot: [0, 0.05, 0] },
-      ],
-      Comp_StorefrontArch: [
-        { model: 'display-wall', size: 0.88, offset: [0.56, 0.075, -0.15], rot: [0, -0.45, 0] },
       ],
     },
   },
@@ -461,16 +473,18 @@ const DIORAMAS = {
   'ad-evidence.glb': {
     accent: [0.52, 0.74, 0.98, 1],
     groups: {
-      Comp_EvidenceBoard: [
+      Comp_VerifyBase: [
         { model: 'billboard', size: 1.25, offset: [0, 0.075, -0.32], rot: [0, 0, 0] },
       ],
-      Comp_AuditScanner: [
-        { model: 'reflex-camera', size: 0.85, offset: [-0.46, 0.075, 0.42], rot: [0, 2.55, 0] },
+      Comp_SourcePillars: [
         { model: 'microscope', size: 0.58, offset: [0.54, 0.075, 0.42], rot: [0, -0.45, 0] },
       ],
-      Comp_TimelineLog: [
+      Comp_ClaimPrism: [
         { model: 'projector', size: 0.68, offset: [0.08, 0.075, 0.46], rot: [0, 2.8, 0] },
         { model: 'bench-tablet', size: 0.34, offset: [0.52, 0.075, -0.02], rot: [0, -0.4, 0] },
+      ],
+      Comp_AuditLens: [
+        { model: 'reflex-camera', size: 0.85, offset: [-0.46, 0.075, 0.42], rot: [0, 2.55, 0] },
       ],
     },
   },
@@ -478,15 +492,17 @@ const DIORAMAS = {
   'v-vision-engine.glb': {
     accent: [0.42, 0.82, 0.98, 1],
     groups: {
-      Comp_OpticLens: [
+      Comp_TerminalBase: [
+        { model: 'server-rack', size: 0.72, offset: [-0.36, 0.075, -0.36], rot: [0, 0.24, 0] },
+      ],
+      Comp_MemoryStack: [
+        { model: 'service-robot', size: 0.92, offset: [0.36, 0.075, 0.22], rot: [0, -0.35, 0] },
+      ],
+      Comp_PointerGraph: [
         { model: 'studio-camera', size: 0.92, offset: [-0.44, 0.075, 0.25], rot: [0, 0.52, 0] },
         { model: 'radar-head', size: 0.65, offset: [0.45, 0.62, -0.35], rot: [0, -0.38, 0] },
       ],
-      Comp_InferenceCore: [
-        { model: 'service-robot', size: 0.92, offset: [0.36, 0.075, 0.22], rot: [0, -0.35, 0] },
-        { model: 'server-rack', size: 0.72, offset: [-0.36, 0.075, -0.36], rot: [0, 0.24, 0] },
-      ],
-      Comp_SensorArray: [
+      Comp_ExecutionHalo: [
         { model: 'camera-dome', size: 0.48, offset: [0, 0.075, 0.58], rot: [0, 0, 0] },
         { model: 'companion-drone', size: 0.55, offset: [0, 1.15, 0.08], rot: [0.08, 0.2, 0] },
       ],
@@ -496,14 +512,16 @@ const DIORAMAS = {
   'pathwise-gps.glb': {
     accent: [0.22, 0.86, 0.66, 1],
     groups: {
-      Comp_RouteGrid: [
+      Comp_TerrainMap: [
         { model: 'hatchback', size: 0.96, offset: [-0.18, 0.075, 0.36], rot: [0, 0.92, 0] },
+      ],
+      Comp_RoutePath: [
         { model: 'route-sign', size: 0.82, offset: [0.56, 0.075, -0.18], rot: [0, -0.36, 0] },
       ],
-      Comp_LocationPin: [
+      Comp_LandmarkPins: [
         { model: 'compass', size: 0.74, offset: [-0.48, 0.075, -0.12], rot: [-0.35, 0.25, 0] },
       ],
-      Comp_BeaconRelay: [
+      Comp_GpsTracker: [
         { model: 'radar-mast', size: 1.05, offset: [0.04, 0.075, -0.46], rot: [0, 0.15, 0] },
         { model: 'comm-satellite', size: 0.54, offset: [0.08, 1.24, 0.05], rot: [0.25, -0.25, 0] },
       ],
@@ -513,16 +531,18 @@ const DIORAMAS = {
   'finance-vault.glb': {
     accent: [0.96, 0.76, 0.28, 1],
     groups: {
-      Comp_ExchangeTerminal: [
+      Comp_TreasuryBase: [
         { model: 'atm-terminal', size: 1.18, offset: [-0.46, 0.075, -0.1], rot: [0, 0.28, 0] },
-        { model: 'cash-counter', size: 0.48, offset: [0.44, 0.075, 0.44], rot: [0, -0.32, 0] },
       ],
-      Comp_VaultSafe: [
+      Comp_VaultCore: [
         { model: 'gold-coin-stack', size: 0.42, offset: [-0.02, 0.075, 0.48], rot: [0, 0, 0] },
         { model: 'gold-ingot', size: 0.46, offset: [-0.42, 0.075, 0.5], rot: [0, 0.55, 0] },
         { model: 'cash-bundle', size: 0.36, offset: [0.16, 0.075, 0.22], rot: [0, -0.3, 0] },
       ],
-      Comp_FxOrb: [
+      Comp_TradingFloor: [
+        { model: 'cash-counter', size: 0.48, offset: [0.44, 0.075, 0.44], rot: [0, -0.32, 0] },
+      ],
+      Comp_ClearingTower: [
         { model: 'gold-scale', size: 0.74, offset: [0.46, 0.075, -0.16], rot: [0, -0.32, 0] },
         { model: 'classroom-globe', size: 0.64, offset: [0.02, 0.075, -0.44], rot: [0, 0.15, 0] },
       ],
