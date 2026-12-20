@@ -15,6 +15,47 @@ function makeMatrix(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
   return m;
 }
 
+/**
+ * Generates a cleanly beveled, rounded-corner architectural body so hardware, screens,
+ * billboards, and podiums read like finished industrial design instead of sharp boxes.
+ */
+function createRoundedBoxGeo(width, height, depth, cornerRadius = 0.06, bevel = 0.02) {
+  const hw = Math.max(0.05, width * 0.5 - bevel);
+  const hh = Math.max(0.05, height * 0.5 - bevel);
+  const r = Math.min(cornerRadius, hw * 0.45, hh * 0.45);
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hh);
+  shape.lineTo(hw - r, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  shape.lineTo(hw, hh - r);
+  shape.quadraticCurveTo(hw, hh, hw - r, hh);
+  shape.lineTo(-hw + r, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  shape.lineTo(-hw, -hh + r);
+  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+
+  const d = Math.max(0.02, depth - bevel * 2);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: d,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 8,
+  });
+  geo.translate(0, 0, -d * 0.5);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Generates a smooth continuous 3D tube along control points (GPS paths, cables, arcs).
+ */
+function createCurveTubeGeo(points, radius = 0.04, tubularSegments = 28) {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  return new THREE.TubeGeometry(curve, tubularSegments, radius, 10, false);
+}
+
 function appendGeo(doc, buffer, mesh, geo, material, matrix = null) {
   const working = geo.clone();
   if (matrix) working.applyMatrix4(matrix);
@@ -56,68 +97,68 @@ function createMaterialLibrary(doc) {
   return {
     glassBlue: doc
       .createMaterial('Proj_GlassBlue')
-      .setBaseColorFactor([0.16, 0.45, 0.72, 0.72])
-      .setMetallicFactor(0.32)
+      .setBaseColorFactor([0.24, 0.58, 0.88, 0.72])
+      .setMetallicFactor(0.24)
       .setRoughnessFactor(0.08)
       .setAlphaMode('BLEND')
       .setDoubleSided(true),
     titanium: doc
       .createMaterial('Proj_Titanium')
-      .setBaseColorFactor([0.74, 0.79, 0.85, 1.0])
-      .setMetallicFactor(0.86)
-      .setRoughnessFactor(0.24),
+      .setBaseColorFactor([0.82, 0.86, 0.91, 1.0])
+      .setMetallicFactor(0.76)
+      .setRoughnessFactor(0.22),
     darkSteel: doc
       .createMaterial('Proj_DarkSteel')
-      .setBaseColorFactor([0.18, 0.23, 0.31, 1.0])
-      .setMetallicFactor(0.82)
+      .setBaseColorFactor([0.28, 0.34, 0.43, 1.0])
+      .setMetallicFactor(0.68)
       .setRoughnessFactor(0.32),
     limestone: doc
       .createMaterial('Proj_Limestone')
-      .setBaseColorFactor([0.78, 0.74, 0.69, 1.0])
-      .setMetallicFactor(0.08)
-      .setRoughnessFactor(0.62),
-    oakWood: doc
-      .createMaterial('Proj_OakWood')
-      .setBaseColorFactor([0.48, 0.32, 0.2, 1.0])
+      .setBaseColorFactor([0.88, 0.85, 0.8, 1.0])
       .setMetallicFactor(0.06)
       .setRoughnessFactor(0.55),
+    oakWood: doc
+      .createMaterial('Proj_OakWood')
+      .setBaseColorFactor([0.58, 0.41, 0.27, 1.0])
+      .setMetallicFactor(0.05)
+      .setRoughnessFactor(0.52),
     iceGlow: doc
       .createMaterial('Proj_IceGlow')
-      .setBaseColorFactor([0.55, 0.88, 1.0, 1.0])
-      .setEmissiveFactor([0.38, 0.8, 0.98])
-      .setMetallicFactor(0.2)
+      .setBaseColorFactor([0.62, 0.92, 1.0, 1.0])
+      .setEmissiveFactor([0.36, 0.78, 0.96])
+      .setMetallicFactor(0.15)
       .setRoughnessFactor(0.2),
     medBeacon: doc
       .createMaterial('Proj_MedBeacon')
-      .setBaseColorFactor([0.96, 0.32, 0.42, 1.0])
-      .setEmissiveFactor([0.9, 0.24, 0.34])
-      .setRoughnessFactor(0.25),
+      .setBaseColorFactor([0.98, 0.36, 0.44, 1.0])
+      .setEmissiveFactor([0.82, 0.22, 0.32])
+      .setRoughnessFactor(0.24),
     ivory: doc
       .createMaterial('Proj_Ivory')
-      .setBaseColorFactor([0.92, 0.93, 0.96, 1.0])
-      .setRoughnessFactor(0.35),
+      .setBaseColorFactor([0.95, 0.96, 0.98, 1.0])
+      .setRoughnessFactor(0.3),
     emeraldGreenery: doc
       .createMaterial('Proj_Greenery')
-      .setBaseColorFactor([0.22, 0.46, 0.29, 1.0])
-      .setRoughnessFactor(0.78),
+      .setBaseColorFactor([0.26, 0.56, 0.36, 1.0])
+      .setRoughnessFactor(0.72),
     goldAccent: doc
       .createMaterial('Proj_GoldAccent')
-      .setBaseColorFactor([0.95, 0.74, 0.26, 1.0])
+      .setBaseColorFactor([0.96, 0.78, 0.32, 1.0])
       .setEmissiveFactor([0.32, 0.22, 0.04])
-      .setMetallicFactor(0.9)
-      .setRoughnessFactor(0.22),
+      .setMetallicFactor(0.86)
+      .setRoughnessFactor(0.2),
     violetGlow: doc
       .createMaterial('Proj_VioletGlow')
-      .setBaseColorFactor([0.7, 0.52, 0.98, 1.0])
-      .setEmissiveFactor([0.48, 0.28, 0.88])
-      .setMetallicFactor(0.22)
-      .setRoughnessFactor(0.24),
+      .setBaseColorFactor([0.74, 0.58, 0.99, 1.0])
+      .setEmissiveFactor([0.46, 0.28, 0.85])
+      .setMetallicFactor(0.18)
+      .setRoughnessFactor(0.22),
     emeraldGlow: doc
       .createMaterial('Proj_EmeraldGlow')
-      .setBaseColorFactor([0.14, 0.86, 0.56, 1.0])
-      .setEmissiveFactor([0.08, 0.65, 0.38])
-      .setMetallicFactor(0.2)
-      .setRoughnessFactor(0.24),
+      .setBaseColorFactor([0.18, 0.88, 0.58, 1.0])
+      .setEmissiveFactor([0.08, 0.58, 0.34])
+      .setMetallicFactor(0.16)
+      .setRoughnessFactor(0.22),
   };
 }
 
