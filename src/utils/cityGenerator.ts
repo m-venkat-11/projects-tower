@@ -110,10 +110,10 @@ export interface CityLayout {
 }
 
 const STYLE_TINTS: Record<RealFacadeStyle, string[]> = {
-  limestone_artdeco: ['#cfc7b8', '#c3b9a8', '#b7aea0'],
-  silver_curtain: ['#9ab2c9', '#88a2bd', '#acc1d4'],
-  bronze_corporate: ['#6b727d', '#5c636e', '#78808c'],
-  brick_midrise: ['#9c786a', '#8c6a5d', '#ab8778'],
+  limestone_artdeco: ['#d9d2c7', '#ccc4b7', '#e0d9ce'],
+  silver_curtain: ['#cbd8e6', '#b8cae0', '#dae4ef'],
+  bronze_corporate: ['#b8c1cc', '#a4aebc', '#c8d0db'],
+  brick_midrise: ['#b0887a', '#9e776a', '#bd9587'],
 };
 
 function createPrng(seed: number): () => number {
@@ -155,11 +155,11 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
     '4,-9',  // One WTC-inspired distant glass antiprism
   ]);
 
-  // Open landscaped Midtown Esplanade & pocket parks keeping the ENTIRE front & SE vista clear!
-  const parkKeys = new Set<string>([
-    '-2,1', '-2,2',
-    '-1,2', '0,2', '1,2', '2,2',
-    '2,0', '2,1',
+  // Select authentic urban pocket parks (avoid repeating identical stamps across the city!)
+  const parkKeys = new Set<string>(['-2,1', '-2,2', '-1,2', '0,2']);
+  // Low-rise SoHo/Fifth Ave flagship & brownstone zone keeping the entire front sightline unobstructed
+  const lowRiseVistaKeys = new Set<string>([
+    '1,2', '2,2', '2,0', '2,1',
     '-1,3', '0,3', '1,3', '2,3',
     '3,0', '3,1', '3,2', '3,3',
     '0,4', '1,4', '2,4', '3,4',
@@ -201,12 +201,12 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
           trafficSignals.push({ position: [blockX + cornerX, sidewalkHeight, blockZ + cornerZ], rotationY: 0 });
         }
 
-        // Avenue street trees neatly inset along raised sidewalks
+        // Avenue street trees scaled realistically under lower building cornices
         if (quality !== 'LITE' && Math.abs(gx) <= 3 && Math.abs(gz) <= 5) {
           for (const tz of [-5.2, 5.2]) {
             trees.push({
               position: [blockX + blockW / 2 - 1.15, sidewalkHeight, blockZ + tz],
-              scale: 0.78 + rand() * 0.25,
+              scale: 0.56 + rand() * 0.16,
               variant: Math.floor(rand() * 3),
             });
           }
@@ -214,7 +214,7 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
             for (const tx of [-6.0, 6.0]) {
               trees.push({
                 position: [blockX + tx, sidewalkHeight, blockZ + blockD / 2 - 1.15],
-                scale: 0.72 + rand() * 0.22,
+                scale: 0.52 + rand() * 0.16,
                 variant: Math.floor(rand() * 3),
               });
             }
@@ -224,17 +224,16 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
 
       if (isPark) {
         parkBlockCenters.push([blockX, blockZ]);
-        // Keep central arrival corridor parks visually airy so Ground Floor lobby shines clearly
-        const isFrontAxis = gx >= 0 && gx <= 2 && gz >= 2 && gz <= 3;
-        const treeCount = isFrontAxis ? (quality === 'LITE' ? 2 : 4) : (quality === 'LITE' ? 4 : 8);
+        const isFrontAxis = gx === 0 && gz === 2;
+        const treeCount = isFrontAxis ? (quality === 'LITE' ? 4 : 6) : (quality === 'LITE' ? 4 : 8);
         for (let t = 0; t < treeCount; t++) {
           const px = isFrontAxis
-            ? blockX + (t % 2 === 0 ? -1 : 1) * (blockW / 2 - 2.6)
+            ? blockX + (t % 2 === 0 ? -1 : 1) * (blockW / 2 - 2.8)
             : blockX + (rand() - 0.5) * (blockW - 7.5);
           const pz = blockZ + (rand() - 0.5) * (blockD - 6.5);
           trees.push({
             position: [px, sidewalkHeight + 0.05, pz],
-            scale: isFrontAxis ? 0.75 + rand() * 0.2 : 1.05 + rand() * 0.45,
+            scale: isFrontAxis ? 0.62 + rand() * 0.18 : 0.72 + rand() * 0.24,
             variant: Math.floor(rand() * 3),
           });
         }
@@ -288,7 +287,19 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
         let style: RealFacadeStyle;
         let height: number;
 
-        if (lot.w > 16) {
+        const isFrontLowRise = lowRiseVistaKeys.has(key);
+
+        if (isFrontLowRise) {
+          // Authentic 2-4 story SoHo / Fifth Ave flagship retail & brownstone buildings (stays cleanly below hero Tower sightline!)
+          typology = roll < 0.45 ? 'park_ave_glass' : roll < 0.78 ? 'prewar_brick_loft' : 'luxury_limestone';
+          style =
+            typology === 'park_ave_glass'
+              ? (rand() > 0.45 ? 'silver_curtain' : 'bronze_corporate')
+              : typology === 'prewar_brick_loft'
+                ? 'brick_midrise'
+                : 'limestone_artdeco';
+          height = 7.5 + rand() * 7.5;
+        } else if (lot.w > 16) {
           // Full-block lot -> dominant modern glass curtain-wall skyscrapers mixed with Art Deco
           typology = roll < 0.62 ? 'park_ave_glass' : roll < 0.84 ? 'corporate_slab' : 'artdeco_stepped';
           style =
@@ -372,44 +383,45 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
     }
   }
 
-  // 2. Exact Street Road Markings (Double Yellow Center Lines, White Lane Dashes, Stop Bars & Crosswalks!)
+  // 2. Exact Street Road Markings (Clean segmented yellow lines + intersection-free dashes + crisp zebra bars)
   for (let gx = -gridX; gx < gridX; gx++) {
     const aveCenterX = (gx + 0.5) * pitchX;
-    // Continuous double-yellow center divider along every North-South avenue
-    for (const offX of [-0.22, 0.22]) {
-      roadMarkings.push({
-        position: [aveCenterX + offX, 0.03, 0],
-        scale: [0.16, 0.02, MANHATTAN_GRID.islandD - 24],
-        kind: 'yellow_line',
-      });
-    }
-    // Dashed white lane dividers flanking center lines
-    for (let z = -310; z <= 310; z += 10) {
-      if (Math.abs((z % pitchZ) - 15) < 6) continue; // Leave intersections clear
-      for (const laneX of [-3.1, 3.1]) {
+    // Double-yellow center lines segmented neatly per block (zero stripes inside intersections or Plaza!)
+    for (let gz = -gridZ; gz <= gridZ; gz++) {
+      const bz = gz * pitchZ;
+      if (Math.abs(aveCenterX) < 51 && Math.abs(bz) < 42) continue;
+      for (const offX of [-0.2, 0.2]) {
         roadMarkings.push({
-          position: [aveCenterX + laneX, 0.03, z],
-          scale: [0.14, 0.02, 3.8],
-          kind: 'white_dash',
+          position: [aveCenterX + offX, 0.03, bz],
+          scale: [0.13, 0.02, blockD - 1.2],
+          kind: 'yellow_line',
         });
+      }
+      for (const laneX of [-3.1, 3.1]) {
+        for (const zSub of [-6.0, 0.0, 6.0]) {
+          roadMarkings.push({
+            position: [aveCenterX + laneX, 0.03, bz + zSub],
+            scale: [0.11, 0.02, 2.5],
+            kind: 'white_dash',
+          });
+        }
       }
     }
 
-    // Zebra crosswalks at key intersections around Midtown
+    // Crisp NYC crosswalk zebra bars along intersection approaches
     if (Math.abs(gx) <= 4) {
       for (let gz = -7; gz <= 7; gz++) {
         const stCenterZ = (gz + 0.5) * pitchZ;
-        if (Math.abs(gx) <= 1 && Math.abs(gz) <= 1) continue;
-        // 5 crisp white zebra bars on north & south sides of intersection
-        for (let b = -2; b <= 2; b++) {
+        if (Math.abs(aveCenterX) < 54 && Math.abs(stCenterZ) < 44) continue;
+        for (let b = -3; b <= 3; b++) {
           roadMarkings.push({
-            position: [aveCenterX + b * 2.1, 0.035, stCenterZ - streetW / 2 - 1.1],
-            scale: [0.85, 0.02, 2.2],
+            position: [aveCenterX + b * 1.45, 0.035, stCenterZ - streetW / 2 - 1.2],
+            scale: [0.46, 0.02, 1.9],
             kind: 'crosswalk',
           });
           roadMarkings.push({
-            position: [aveCenterX + b * 2.1, 0.035, stCenterZ + streetW / 2 + 1.1],
-            scale: [0.85, 0.02, 2.2],
+            position: [aveCenterX + b * 1.45, 0.035, stCenterZ + streetW / 2 + 1.2],
+            scale: [0.46, 0.02, 1.9],
             kind: 'crosswalk',
           });
         }
@@ -417,16 +429,19 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
     }
   }
 
-  // East-West cross-street dashes (skipping central superblock)
+  // East-West cross-street dashes (skipping central superblock & avenue intersections)
   for (let gz = -gridZ; gz < gridZ; gz++) {
     const stCenterZ = (gz + 0.5) * pitchZ;
-    for (let x = -205; x <= 205; x += 9) {
-      if (Math.abs(x) < 51 && Math.abs(stCenterZ) < 42) continue;
-      roadMarkings.push({
-        position: [x, 0.03, stCenterZ],
-        scale: [3.2, 0.02, 0.14],
-        kind: 'white_dash',
-      });
+    for (let gx = -gridX; gx <= gridX; gx++) {
+      const bx = gx * pitchX;
+      if (Math.abs(bx) < 51 && Math.abs(stCenterZ) < 42) continue;
+      for (const xSub of [-7.5, 0.0, 7.5]) {
+        roadMarkings.push({
+          position: [bx + xSub, 0.03, stCenterZ],
+          scale: [2.6, 0.02, 0.12],
+          kind: 'white_dash',
+        });
+      }
     }
   }
 

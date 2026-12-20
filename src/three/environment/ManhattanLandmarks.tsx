@@ -150,7 +150,7 @@ export function MidtownChryslerLandmark({
           <group key={tier} position={[0, tierY, 0]}>
             <mesh castShadow>
               <cylinderGeometry args={[radiusTop, radiusBottom, 3.2, 24]} />
-              <meshStandardMaterial color="#cfd7e2" metalness={0.9} roughness={0.2} envMapIntensity={1.65} />
+              <meshStandardMaterial color="#b4becb" metalness={0.86} roughness={0.28} envMapIntensity={1.15} />
             </mesh>
             {Array.from({ length: arcCount }).map((_, wi) => {
               const a = (wi / arcCount) * Math.PI * 2;

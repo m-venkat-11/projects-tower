@@ -38,27 +38,27 @@ const STYLE_COLORS: Record<
     storefrontHeight: 4.6,
   },
   silver_glass: {
-    frame: '#768ca3',
-    spandrelDark: '#32485e',
+    frame: '#6c839c',
+    spandrelDark: '#2f465c',
     glassTint: '#4876a1',
-    frameMetalness: 0.84,
-    frameRoughness: 0.24,
+    frameMetalness: 0.86,
+    frameRoughness: 0.22,
     glassMetalness: 0.92,
-    windowWidth: 1.65,
+    windowWidth: 1.6,
     floorHeight: 3.05,
-    mullionThick: 0.055,
+    mullionThick: 0.032,
     storefrontHeight: 5.0,
   },
   bronze_curtain: {
-    frame: '#403d42',
-    spandrelDark: '#262429',
-    glassTint: '#37485c',
-    frameMetalness: 0.76,
-    frameRoughness: 0.28,
+    frame: '#666b75',
+    spandrelDark: '#3c414a',
+    glassTint: '#495a6e',
+    frameMetalness: 0.82,
+    frameRoughness: 0.26,
     glassMetalness: 0.9,
-    windowWidth: 1.7,
+    windowWidth: 1.65,
     floorHeight: 3.05,
-    mullionThick: 0.065,
+    mullionThick: 0.038,
     storefrontHeight: 5.0,
   },
   brick: {
@@ -356,6 +356,6 @@ export function createInteriorMappedBuildingMaterial(
     shader.fragmentShader = patched.fragmentShader;
   };
 
-  mat.customProgramCacheKey = () => `wp-interior-mapped-v4-${opts.facadeStyle}-${opts.instanced}-${Boolean(opts.isCrown)}`;
+  mat.customProgramCacheKey = () => `wp-interior-mapped-v5-${opts.facadeStyle}-${opts.instanced}-${Boolean(opts.isCrown)}`;
   return mat;
 }
