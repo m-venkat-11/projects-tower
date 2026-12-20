@@ -407,7 +407,10 @@ function ElevatorVestibuleFrame({ floorY = 0.08, xPos = -4.38 }: { floorY?: numb
 }
 
 export function TowerInteriors() {
+  const experienceState = useWorldStore((s) => s.experienceState);
   const selectedFloorIndex = useWorldStore((s) => s.selectedFloorIndex);
+  const selectedProjectId = useWorldStore((s) => s.selectedProjectId);
+  const towerCutaway = useWorldStore((s) => s.towerCutaway);
   const towerExplodedState = useWorldStore((s) => s.towerExplodedState);
   const settings = useWorldStore((s) => s.settings);
   const profile = useWorldStore((s) => s.profile);
@@ -415,10 +418,43 @@ export function TowerInteriors() {
   const selectFloor = useWorldStore((s) => s.selectFloor);
   const inspectProject = useWorldStore((s) => s.inspectProject);
 
+  // Never expose project plaques, labels, or click targets outside in city/intro exterior mode
+  const revealFloor1Projects =
+    experienceState !== 'loading' &&
+    experienceState !== 'intro' &&
+    experienceState !== 'city' &&
+    (selectedFloorIndex === 1 || towerCutaway || towerExplodedState !== 'idle' || selectedProjectId !== null);
+
   const theme = LIGHTING_THEMES[settings.timeOfDay];
   const nightBoost = settings.timeOfDay === 'twilight' ? 2.45 : settings.timeOfDay === 'golden_hour' ? 1.35 : 0.9;
 
   const woodTex = useMemo(() => createWoodFloorTexture(), []);
+
+  // Architectural crescent mezzanine balcony geometries (Lower Gallery y=0 -> Mezzanine y=6.34)
+  const { mezzanineSlabGeo, mezzanineDeckGeo } = useMemo(() => {
+    const innerR = 3.85;
+    const outerR = 8.45;
+    const startA = -Math.PI * 0.82;
+    const endA = Math.PI * 0.82;
+
+    const slabShape = new THREE.Shape();
+    slabShape.absarc(0, 0, outerR, startA, endA, false);
+    slabShape.lineTo(Math.cos(endA) * innerR, Math.sin(endA) * innerR);
+    slabShape.absarc(0, 0, innerR, endA, startA, true);
+    slabShape.closePath();
+    const slab = new THREE.ExtrudeGeometry(slabShape, { depth: 0.24, bevelEnabled: false, curveSegments: 42 });
+    slab.rotateX(Math.PI / 2);
+
+    const deckShape = new THREE.Shape();
+    deckShape.absarc(0, 0, outerR - 0.16, startA + 0.02, endA - 0.02, false);
+    deckShape.lineTo(Math.cos(endA - 0.02) * (innerR + 0.16), Math.sin(endA - 0.02) * (innerR + 0.16));
+    deckShape.absarc(0, 0, innerR + 0.16, endA - 0.02, startA + 0.02, true);
+    deckShape.closePath();
+    const deck = new THREE.ExtrudeGeometry(deckShape, { depth: 0.05, bevelEnabled: false, curveSegments: 42 });
+    deck.rotateX(Math.PI / 2);
+
+    return { mezzanineSlabGeo: slab, mezzanineDeckGeo: deck };
+  }, []);
 
   const displayTextures = useMemo(() => {
     const identity = createIdentityWallTexture(profile.name, profile.role, profile.location);
@@ -431,13 +467,13 @@ export function TowerInteriors() {
       })
     );
     const galleryHeader = createDisplayCardTexture({
-      eyebrow: 'Floor 01 · Spatial Gallery',
-      title: `${projects.length} Active Systems · 8 Bays`,
-      lines: ['Click any plinth structure to deconstruct', 'Inspect components & open live deployments'],
+      eyebrow: 'Floor 01 · Curated Portfolio Gallery',
+      title: `${projects.length} Structured Bays · 2 Tiers`,
+      lines: ['Lower Hall: Bays 01–08 · Mezzanine: Bays 09–14', 'Click any 3D object to inspect details & launch link'],
       accentHex: '#38bdf8',
     });
     const projectPlaques = projects.map((proj, idx) =>
-      createProjectPlaqueTexture(idx, proj.name, proj.category)
+      createProjectPlaqueTexture(idx, proj.name, proj.categoryLabel?.split('|')[0]?.trim() ?? proj.category)
     );
     const skills = profile.skills.map((grp) =>
       createDisplayCardTexture({
@@ -476,6 +512,8 @@ export function TowerInteriors() {
   useEffect(() => {
     return () => {
       woodTex.dispose();
+      mezzanineSlabGeo.dispose();
+      mezzanineDeckGeo.dispose();
       displayTextures.identity.dispose();
       displayTextures.education.forEach((t) => t.dispose());
       displayTextures.galleryHeader.dispose();
@@ -521,17 +559,8 @@ export function TowerInteriors() {
     return 0;
   };
 
-  // Scalable 8-bay museum exhibition plinth coordinates on Floor 1
-  const projectPlinths: Array<[number, number]> = [
-    [-6.6, 5.2],
-    [6.6, 5.2],
-    [-7.6, -1.6],
-    [7.6, -1.6],
-    [-4.8, -6.6],
-    [4.8, -6.6],
-    [0.0, 6.4],  // Expansion Bay 7
-    [0.0, -7.8], // Expansion Bay 8
-  ];
+  // Perimeter support colonnade angles sitting cleanly in the gaps between Lower Floor bays
+  const mezzanineColumnAngles = [0.35, 1.08, 1.78, 2.34, -2.25, -1.52, -0.56];
 
   return (
     <group name="AvengersTower_Interiors">
@@ -656,110 +685,178 @@ export function TowerInteriors() {
       </group>
 
       {/* ===================================================================== */}
-      {/* FLOOR 1 (Y=17.08): PROJECTS — Museum Exhibition Hall with Stanchions   */}
+      {/* FLOOR 1 (Y=17.08): PROJECTS — Two-Tier 14-Bay Museum Exhibition Hall  */}
       {/* ===================================================================== */}
       <group position={[0, 17.08 + floorShiftY(1), 0]} name="Interior_Floor_1_Projects">
         <mesh position={[0, 0.04, 0]} receiveShadow>
-          <cylinderGeometry args={[11.4, 11.4, 0.08, 40]} />
+          <cylinderGeometry args={[10.4, 10.4, 0.08, 44]} />
           <meshStandardMaterial color="#242c38" roughness={0.36} metalness={0.3} />
         </mesh>
         <mesh position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <ringGeometry args={[3.4, 10.6, 44]} />
+          <ringGeometry args={[3.2, 9.6, 44]} />
           <meshStandardMaterial map={woodTex} roughness={0.48} />
         </mesh>
-        <InteriorRoomShell radius={10.9} wallHeight={8.2} coveColor="#7dd3fc" pilasterCount={5} />
+        <InteriorRoomShell radius={10.1} wallHeight={13.2} coveColor="#7dd3fc" pilasterCount={5} />
         <ElevatorVestibuleFrame />
 
-        {/* Rear Wall Exhibition Directory Banner */}
-        <group position={[1.2, 4.2, -9.2]} rotation={[0, -0.1, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[5.4, 2.2, 0.16]} />
-            <meshStandardMaterial color="#26303d" metalness={0.8} roughness={0.28} />
+        {/* Upper Mezzanine Crescent Balcony (Y=+6.34 above Lower Deck -> clears Floor 2 Y=+14.9 by >7m!) */}
+        <group position={[0, 6.3, 0]} name="Floor1_Mezzanine_Gallery">
+          <mesh geometry={mezzanineSlabGeo} castShadow receiveShadow>
+            <meshStandardMaterial color="#28313f" metalness={0.78} roughness={0.3} />
           </mesh>
-          <mesh position={[0, 0, 0.1]}>
-            <planeGeometry args={[5.15, 2.0]} />
-            <meshStandardMaterial
-              map={displayTextures.galleryHeader}
-              emissive="#ffffff"
-              emissiveMap={displayTextures.galleryHeader}
-              emissiveIntensity={0.4}
-            />
+          <mesh geometry={mezzanineDeckGeo} position={[0, 0.04, 0]} receiveShadow>
+            <meshStandardMaterial color="#4a3829" roughness={0.54} metalness={0.08} />
           </mesh>
+          {/* Inner Lightwell Glass Balustrade + Stainless Handrail */}
+          <mesh position={[0, 0.5, 0]}>
+            <cylinderGeometry args={[3.9, 3.9, 0.92, 42, 1, true, Math.PI * 0.5 - Math.PI * 0.82, Math.PI * 1.64]} />
+            <meshStandardMaterial color="#bae6fd" transparent opacity={0.22} roughness={0.08} metalness={0.5} side={THREE.DoubleSide} />
+          </mesh>
+          {/* Outer Mezzanine Glass Guardrail */}
+          <mesh position={[0, 0.5, 0]}>
+            <cylinderGeometry args={[8.36, 8.36, 0.92, 46, 1, true, Math.PI * 0.5 - Math.PI * 0.82, Math.PI * 1.64]} />
+            <meshStandardMaterial color="#bae6fd" transparent opacity={0.2} roughness={0.08} metalness={0.5} side={THREE.DoubleSide} />
+          </mesh>
+          {/* Slim Perimeter Structural Steel Support Columns Anchored Clear of All Lower Bays */}
+          {mezzanineColumnAngles.map((ang, ci) => (
+            <mesh key={ci} position={[Math.cos(ang) * 8.15, -3.18, Math.sin(ang) * 8.15]} castShadow>
+              <cylinderGeometry args={[0.13, 0.14, 6.1, 10]} />
+              <meshStandardMaterial color="#475569" metalness={0.86} roughness={0.26} />
+            </mesh>
+          ))}
         </group>
 
-        {/* Dual Overhead Concentric Gallery Track Lighting Halo + 8 Aimed Track Barrels */}
-        <mesh position={[0, 7.9, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[7.0, 0.12, 8, 48]} />
+        {/* Curved Helical Oak & Brushed-Steel Staircase Linking Lower Atrium to Upper Mezzanine */}
+        <group name="Floor1_Mezzanine_Stairs">
+          {Array.from({ length: 14 }).map((_, si) => {
+            const t = si / 13;
+            const ang = -0.22 - t * 1.05;
+            const r = 4.32;
+            const sx = Math.cos(ang) * r;
+            const sz = Math.sin(ang) * r;
+            const sy = 0.4 + t * 5.88;
+            return (
+              <group key={si} position={[sx, sy, sz]} rotation={[0, -ang, 0]}>
+                <mesh castShadow>
+                  <boxGeometry args={[1.05, 0.08, 0.42]} />
+                  <meshStandardMaterial color="#5c422c" roughness={0.48} />
+                </mesh>
+                <mesh position={[0, -0.06, 0]}>
+                  <boxGeometry args={[0.45, 0.08, 0.2]} />
+                  <meshStandardMaterial color="#64748b" metalness={0.86} roughness={0.24} />
+                </mesh>
+              </group>
+            );
+          })}
+        </group>
+
+        {/* Rear Wall Exhibition Directory Banner — Only illuminated when inside Floor 1 / cutaway (no exterior leak!) */}
+        {revealFloor1Projects && (
+          <group position={[1.2, 4.2, -9.0]} rotation={[0, -0.1, 0]}>
+            <mesh castShadow>
+              <boxGeometry args={[5.4, 2.2, 0.16]} />
+              <meshStandardMaterial color="#26303d" metalness={0.8} roughness={0.28} />
+            </mesh>
+            <mesh position={[0, 0, 0.1]}>
+              <planeGeometry args={[5.15, 2.0]} />
+              <meshStandardMaterial
+                map={displayTextures.galleryHeader}
+                emissive="#ffffff"
+                emissiveMap={displayTextures.galleryHeader}
+                emissiveIntensity={0.4}
+              />
+            </mesh>
+          </group>
+        )}
+
+        {/* Dual Overhead Concentric Gallery Track Lighting Halo (Tucked cleanly at Y=12.6 below Floor 2 slab!) */}
+        <mesh position={[0, 12.6, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[6.4, 0.12, 8, 48]} />
           <meshStandardMaterial color="#475569" metalness={0.86} roughness={0.24} />
         </mesh>
-        <mesh position={[0, 7.9, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[3.6, 0.09, 8, 36]} />
+        <mesh position={[0, 12.6, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[3.4, 0.09, 8, 36]} />
           <meshStandardMaterial color="#64748b" metalness={0.86} roughness={0.24} />
         </mesh>
-        {projectPlinths.map(([px, pz], idx) => {
+        {projects.map((proj, idx) => {
+          const [px, , pz] = proj.anchorPosition;
           const spotAngle = Math.atan2(px, pz);
+          const trackR = proj.tier === 'mezzanine' ? 6.4 : 3.4;
           return (
             <GallerySpotBarrel
               key={`spot-${idx}`}
-              position={[Math.sin(spotAngle) * 7.0, 7.82, Math.cos(spotAngle) * 7.0]}
+              position={[Math.sin(spotAngle) * trackR, 12.52, Math.cos(spotAngle) * trackR]}
               rotationY={spotAngle}
             />
           );
         })}
 
-        {/* 8 Cleanly Organized Museum Exhibition Plinths + Illuminated Conduit Spokes + Info Plaques */}
-        {projectPlinths.map(([px, pz], idx) => {
+        {/* 14 Structured Exhibition Plinths Across Lower Hall (01-08) & Upper Mezzanine (09-14) */}
+        {projects.map((proj, idx) => {
+          const [px, py, pz] = proj.anchorPosition;
+          const topY = py - 17.08;
+          const isMezz = proj.tier === 'mezzanine';
+          const pedestalHeight = isMezz ? 0.66 : 0.62;
+          const pedestalCenterY = topY - pedestalHeight * 0.5;
           const dist = Math.hypot(px, pz);
           const angle = Math.atan2(px, pz);
-          const proj = projects[idx];
+          // Point each plaque inward toward atrium center (1.2, 0) so details never face outside windows!
+          const inwardAngle = Math.atan2(1.2 - px, -pz);
+          const plaqueDist = 1.24;
           const plaqueTex = displayTextures.projectPlaques[idx];
-          return (
-            <group key={idx}>
-              {/* Floor brass-and-blue illuminated conduit spoke guiding visitors from center hub */}
-              <mesh position={[px * 0.45, 0.11, pz * 0.45]} rotation={[0, angle, 0]}>
-                <boxGeometry args={[0.14, 0.02, Math.max(0.5, dist - 2.6)]} />
-                <meshStandardMaterial
-                  color={proj ? '#38bdf8' : '#475569'}
-                  emissive={proj ? '#38bdf8' : '#000000'}
-                  emissiveIntensity={proj ? 0.55 : 0}
-                />
-              </mesh>
 
-              {/* Octagonal Two-Tiered Museum Plinth */}
-              <group position={[px, 0.4, pz]}>
+          return (
+            <group key={proj.id}>
+              {/* Floor illuminated conduit spoke for Lower Hall bays */}
+              {revealFloor1Projects && !isMezz && (
+                <mesh position={[px * 0.48, 0.11, pz * 0.48]} rotation={[0, angle, 0]}>
+                  <boxGeometry args={[0.12, 0.02, Math.max(0.5, dist - 2.2)]} />
+                  <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.5} />
+                </mesh>
+              )}
+
+              {/* Compact Precision Two-Tiered Exhibition Plinth (radius 1.05m, strictly inside floorplate!) */}
+              <group
+                position={[px, pedestalCenterY, pz]}
+                onClick={(e) => {
+                  if (!revealFloor1Projects) return;
+                  e.stopPropagation();
+                  inspectProject(proj.id);
+                }}
+              >
                 <mesh castShadow receiveShadow>
-                  <cylinderGeometry args={[2.0, 2.25, 0.68, 8]} />
+                  <cylinderGeometry args={[1.05, 1.16, pedestalHeight, 12]} />
                   <meshStandardMaterial color="#343f52" metalness={0.74} roughness={0.3} />
                 </mesh>
-                <mesh position={[0, 0.36, 0]}>
-                  <cylinderGeometry args={[1.85, 1.92, 0.08, 24]} />
+                <mesh position={[0, pedestalHeight * 0.5 - 0.03, 0]}>
+                  <cylinderGeometry args={[0.98, 1.02, 0.06, 20]} />
                   <meshStandardMaterial color="#18202c" metalness={0.82} roughness={0.22} />
                 </mesh>
-                <mesh position={[0, 0.41, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                  <ringGeometry args={[1.86, 1.94, 32]} />
-                  <meshBasicMaterial color={proj ? '#7dd3fc' : '#64748b'} />
+                <mesh position={[0, pedestalHeight * 0.5 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                  <ringGeometry args={[0.98, 1.04, 28]} />
+                  <meshBasicMaterial color={revealFloor1Projects ? '#7dd3fc' : '#475569'} />
                 </mesh>
 
-                {/* Angled Stainless Stanchion Plaque Identifying the Project */}
-                {proj && plaqueTex && (
+                {/* Angled Stainless Stanchion Plaque Facing Inward — strictly suppressed outside tower */}
+                {revealFloor1Projects && plaqueTex && (
                   <group
-                    position={[0, 0.38, 2.16]}
-                    rotation={[0, 0.28, 0]}
+                    position={[Math.sin(inwardAngle) * plaqueDist, 0.04, Math.cos(inwardAngle) * plaqueDist]}
+                    rotation={[0, inwardAngle, 0]}
                     onClick={(e) => {
                       e.stopPropagation();
                       inspectProject(proj.id);
                     }}
                   >
-                    <mesh position={[0, 0.12, 0]}>
-                      <cylinderGeometry args={[0.04, 0.06, 0.72, 8]} />
+                    <mesh position={[0, 0.14, 0]}>
+                      <cylinderGeometry args={[0.035, 0.05, 0.64, 8]} />
                       <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.22} />
                     </mesh>
-                    <mesh position={[0, 0.52, 0.05]} rotation={[-0.45, 0, 0]}>
-                      <boxGeometry args={[1.38, 0.62, 0.05]} />
+                    <mesh position={[0, 0.48, 0.04]} rotation={[-0.42, 0, 0]}>
+                      <boxGeometry args={[1.18, 0.52, 0.045]} />
                       <meshStandardMaterial color="#334155" metalness={0.82} roughness={0.25} />
                     </mesh>
-                    <mesh position={[0, 0.52, 0.085]} rotation={[-0.45, 0, 0]}>
-                      <planeGeometry args={[1.3, 0.54]} />
+                    <mesh position={[0, 0.48, 0.072]} rotation={[-0.42, 0, 0]}>
+                      <planeGeometry args={[1.1, 0.44]} />
                       <meshStandardMaterial
                         map={plaqueTex}
                         emissive="#ffffff"
@@ -774,11 +871,14 @@ export function TowerInteriors() {
           );
         })}
 
-        {/* Central Exhibition Viewing Lounges */}
-        <DesignerSofa position={[0, 0.1, -2.1]} rotationY={0} width={3.0} />
-        <BrassArcFloorLamp position={[-2.25, 0.09, -2.1]} rotationY={0.75} />
+        {/* Central Exhibition Viewing Lounge beneath double-height lightwell */}
+        <DesignerSofa position={[0.6, 0.1, 0.1]} rotationY={Math.PI / 2} width={2.8} />
+        <BrassArcFloorLamp position={[0.4, 0.09, 1.9]} rotationY={-0.6} />
         {(selectedFloorIndex === 1 || towerExplodedState !== 'idle') && (
-          <pointLight position={[0, 7.8, 0]} color="#e6f2ff" intensity={26 * nightBoost} distance={38} decay={2} />
+          <>
+            <pointLight position={[0, 9.2, 0]} color="#e6f2ff" intensity={24 * nightBoost} distance={38} decay={2} />
+            <pointLight position={[4, 12.2, 2]} color="#dbeafe" intensity={18 * nightBoost} distance={32} decay={2} />
+          </>
         )}
       </group>
 
