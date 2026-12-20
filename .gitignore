@@ -2,6 +2,7 @@ node_modules
 dist
 coverage
 .vercel
+.cache
 .env
 .env.*
 !.env.example
