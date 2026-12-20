@@ -349,30 +349,30 @@ function InteriorRoomShell({
 
   return (
     <group>
-      {/* Inward-facing architectural slate acoustic rear shell */}
+      {/* Inward-facing architectural pearl-titanium rear acoustic shell */}
       <mesh position={[0, wallHeight / 2 + 0.08, 0]}>
         <cylinderGeometry args={[radius, radius, wallHeight, 36, 1, true, thetaStart, thetaLength]} />
-        <meshStandardMaterial color="#1f2733" roughness={0.56} metalness={0.22} side={THREE.BackSide} />
+        <meshStandardMaterial color="#3c495c" roughness={0.48} metalness={0.28} side={THREE.BackSide} />
       </mesh>
-      {/* Warm architectural walnut wainscot lower wainscoting band */}
+      {/* Warm architectural oak lower wainscoting band */}
       <mesh position={[0, 0.85, 0]}>
         <cylinderGeometry args={[radius - 0.04, radius - 0.04, 1.5, 36, 1, true, thetaStart, thetaLength]} />
-        <meshStandardMaterial color="#523926" roughness={0.54} metalness={0.08} side={THREE.BackSide} />
+        <meshStandardMaterial color="#6e4b32" roughness={0.48} metalness={0.12} side={THREE.BackSide} />
       </mesh>
-      {/* Brushed titanium top cornice & recessed warm LED cove */}
+      {/* Brushed silver cornice & recessed glowing cove */}
       <mesh position={[0, wallHeight + 0.06, 0]}>
         <cylinderGeometry args={[radius - 0.05, radius - 0.05, 0.18, 36, 1, true, thetaStart, thetaLength]} />
-        <meshStandardMaterial color="#64748b" metalness={0.85} roughness={0.26} side={THREE.BackSide} />
+        <meshStandardMaterial color="#aebcc9" metalness={0.85} roughness={0.24} side={THREE.BackSide} />
       </mesh>
       <mesh position={[0, wallHeight - 0.08, 0]}>
         <cylinderGeometry args={[radius - 0.06, radius - 0.06, 0.08, 36, 1, true, thetaStart, thetaLength]} />
-        <meshStandardMaterial color={coveColor} emissive={coveColor} emissiveIntensity={0.62} side={THREE.BackSide} />
+        <meshStandardMaterial color={coveColor} emissive={coveColor} emissiveIntensity={0.78} side={THREE.BackSide} />
       </mesh>
-      {/* Radial brushed titanium + walnut pilaster ribs */}
+      {/* Radial brushed silver pilaster ribs */}
       {pilasters.map((p, idx) => (
         <mesh key={idx} position={[p.x, wallHeight / 2 + 0.08, p.z]} rotation={[0, p.rotY, 0]} castShadow>
           <boxGeometry args={[0.26, wallHeight, 0.34]} />
-          <meshStandardMaterial color="#4a5568" metalness={0.78} roughness={0.3} />
+          <meshStandardMaterial color="#9aa7b8" metalness={0.78} roughness={0.28} />
         </mesh>
       ))}
       {/* Subtle architectural brass perimeter floor inlay ring */}
@@ -436,11 +436,9 @@ function FloorProjectStations({
         const [wx, wy, wz] = proj.anchorPosition;
         const lx = wx - groupOffsetX;
         const topY = wy - floorBaseY;
-        const pedestalHeight = 0.62;
+        const pedestalHeight = 0.56;
         const pedestalCenterY = topY - pedestalHeight * 0.5;
         const facingAngle = proj.anchorRotationY ?? Math.PI / 2;
-        const plaqueAngle = facingAngle - 0.52;
-        const plaqueDist = 1.24;
         const plaqueTex = plaques[globalIdx];
 
         return (
@@ -454,42 +452,38 @@ function FloorProjectStations({
             }}
           >
             <mesh castShadow receiveShadow>
-              <cylinderGeometry args={[1.05, 1.16, pedestalHeight, 24]} />
+              <cylinderGeometry args={[0.92, 1.04, pedestalHeight, 24]} />
               <meshStandardMaterial color="#b4c0cf" metalness={0.68} roughness={0.26} />
             </mesh>
             <mesh position={[0, pedestalHeight * 0.5 - 0.03, 0]}>
-              <cylinderGeometry args={[0.98, 1.02, 0.06, 24]} />
+              <cylinderGeometry args={[0.88, 0.92, 0.06, 24]} />
               <meshStandardMaterial color="#eef3f8" metalness={0.18} roughness={0.22} />
             </mesh>
             <mesh position={[0, pedestalHeight * 0.5 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.98, 1.04, 32]} />
+              <ringGeometry args={[0.88, 0.94, 32]} />
               <meshBasicMaterial color={revealFloorProjects ? '#7dd3fc' : '#64748b'} />
             </mesh>
 
             {revealFloorProjects && plaqueTex && (
               <group
-                position={[Math.sin(plaqueAngle) * plaqueDist, 0.04, Math.cos(plaqueAngle) * plaqueDist]}
+                position={[Math.sin(facingAngle) * 1.02, -0.02, Math.cos(facingAngle) * 1.02]}
                 rotation={[0, facingAngle, 0]}
                 onClick={(e) => {
                   e.stopPropagation();
                   inspectProject(proj.id);
                 }}
               >
-                <mesh position={[0, 0.14, 0]}>
-                  <cylinderGeometry args={[0.035, 0.05, 0.64, 8]} />
-                  <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.22} />
+                <mesh position={[0, 0, 0.015]} rotation={[-0.44, 0, 0]}>
+                  <boxGeometry args={[1.02, 0.38, 0.035]} />
+                  <meshStandardMaterial color="#334155" metalness={0.84} roughness={0.24} />
                 </mesh>
-                <mesh position={[0, 0.48, 0.04]} rotation={[-0.42, 0, 0]}>
-                  <boxGeometry args={[1.18, 0.52, 0.045]} />
-                  <meshStandardMaterial color="#334155" metalness={0.82} roughness={0.25} />
-                </mesh>
-                <mesh position={[0, 0.48, 0.072]} rotation={[-0.42, 0, 0]}>
-                  <planeGeometry args={[1.1, 0.44]} />
+                <mesh position={[0, 0, 0.038]} rotation={[-0.44, 0, 0]}>
+                  <planeGeometry args={[0.96, 0.33]} />
                   <meshStandardMaterial
                     map={plaqueTex}
                     emissive="#ffffff"
                     emissiveMap={plaqueTex}
-                    emissiveIntensity={0.38}
+                    emissiveIntensity={0.44}
                   />
                 </mesh>
               </group>

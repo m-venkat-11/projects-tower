@@ -76,15 +76,15 @@ export function SpatialMarkers() {
                 const bayIndex = projects.findIndex((p) => p.id === proj.id) + 1;
                 const [ax, ay, az] = proj.anchorPosition;
                 return (
-                  <group key={`pin-${proj.id}`} position={[ax, ay + 1.85, az]}>
-                    <Html center distanceFactor={24} zIndexRange={[12, 0]}>
+                  <group key={`pin-${proj.id}`} position={[ax, ay + 1.52, az]}>
+                    <Html center zIndexRange={[12, 0]}>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           inspectProject(proj.id);
                         }}
-                        className="rounded-full border border-sky-300/45 bg-[#0b111c]/88 px-2.5 py-1 text-[10px] font-semibold text-white shadow-lg transition hover:border-sky-300 hover:bg-sky-500/35 whitespace-nowrap cursor-pointer"
+                        className="rounded-full border border-sky-300/45 bg-[#0b111c]/88 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-md backdrop-blur-sm transition hover:border-sky-300 hover:bg-sky-500/40 whitespace-nowrap cursor-pointer"
                       >
                         <span className="mr-1 font-mono text-sky-300">
                           {String(bayIndex).padStart(2, '0')}
@@ -114,11 +114,11 @@ export function SpatialMarkers() {
                 key={comp.id}
                 position={[
                   ax + cx * PROJECT_OBJECT_SCALE,
-                  ay + cy * PROJECT_OBJECT_SCALE + 0.72,
+                  ay + cy * PROJECT_OBJECT_SCALE + 0.68,
                   az + cz * PROJECT_OBJECT_SCALE,
                 ]}
               >
-                <Html center distanceFactor={14} zIndexRange={[15, 0]}>
+                <Html center zIndexRange={[15, 0]}>
                   <button
                     type="button"
                     onClick={(e) => {

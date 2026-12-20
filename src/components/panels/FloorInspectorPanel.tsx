@@ -1,8 +1,10 @@
-import { ArrowLeft, Box, ExternalLink, Eye, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, Box, ChevronDown, ChevronUp, ExternalLink, Eye, Sparkles } from 'lucide-react';
 import { TOWER_FLOORS } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
 
 export function FloorInspectorPanel() {
+  const [collapsed, setCollapsed] = useState(false);
   const experienceState = useWorldStore((s) => s.experienceState);
   const selectedFloorIndex = useWorldStore((s) => s.selectedFloorIndex);
   const selectedProjectId = useWorldStore((s) => s.selectedProjectId);
@@ -29,48 +31,62 @@ export function FloorInspectorPanel() {
   return (
     <aside
       aria-label={`${floor.title} Floor Information`}
-      className="pointer-events-auto fixed right-4 top-20 z-25 w-[calc(100%-2rem)] max-w-sm max-h-[calc(100vh-11rem)] overflow-y-auto wp-glass-panel rounded-2xl p-5 shadow-2xl"
+      className={`pointer-events-auto fixed right-3 top-20 z-25 w-[calc(100%-1.5rem)] max-w-[274px] ${
+        collapsed ? 'max-h-24' : 'max-h-[calc(100vh-12rem)] overflow-y-auto'
+      } wp-glass-panel rounded-2xl p-3.5 shadow-2xl transition-all`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-sky-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
-            {floor.code} · {floor.subtitle}
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <span className="inline-flex items-center gap-1 rounded-md bg-sky-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+            {floor.code} · {floor.title}
           </span>
-          <h2 className="mt-2 text-lg font-semibold text-white">{floor.title}</h2>
+          {!collapsed && <h2 className="mt-1.5 text-sm font-semibold text-white">{floor.subtitle}</h2>}
         </div>
 
-        <button
-          type="button"
-          onClick={exitTowerToCity}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-300 hover:border-sky-400/40 hover:text-white"
-        >
-          <ArrowLeft className="h-3 w-3" />
-          City
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setCollapsed((v) => !v)}
+            title={collapsed ? 'Expand Floor Panel' : 'Minimize Floor Panel'}
+            className="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-900/70 p-1 text-slate-300 hover:border-sky-400/40 hover:text-white"
+          >
+            {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={exitTowerToCity}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300 hover:border-sky-400/40 hover:text-white"
+          >
+            <ArrowLeft className="h-3 w-3" />
+            City
+          </button>
+        </div>
       </div>
 
-      <p className="mt-2 text-xs leading-relaxed text-slate-300">{floor.summary}</p>
+      {!collapsed && (
+        <>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">{floor.summary}</p>
 
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          onClick={() => selectFloor(floor.index, false)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/60 px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-sky-400/40"
-        >
-          <Eye className="h-3.5 w-3.5 text-sky-300" />
-          Exterior Frame
-        </button>
-        <button
-          type="button"
-          onClick={() => selectFloor(floor.index, true)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-sky-500/20 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 ring-1 ring-sky-400/40 hover:bg-sky-500/30"
-        >
-          Interior View
-        </button>
-      </div>
+          <div className="mt-2.5 flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => selectFloor(floor.index, false)}
+              className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900/60 px-2 py-1 text-[10px] text-slate-200 hover:border-sky-400/40"
+            >
+              <Eye className="h-3 w-3 text-sky-300" />
+              Exterior Frame
+            </button>
+            <button
+              type="button"
+              onClick={() => selectFloor(floor.index, true)}
+              className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-sky-500/20 px-2 py-1 text-[10px] font-medium text-sky-100 ring-1 ring-sky-400/40 hover:bg-sky-500/30"
+            >
+              Interior View
+            </button>
+          </div>
 
-      {/* Floor-specific real portfolio data */}
-      <div className="mt-4 space-y-3 border-t border-slate-700/60 pt-4 text-xs">
+          {/* Floor-specific real portfolio data */}
+          <div className="mt-3 space-y-2.5 border-t border-slate-700/60 pt-3 text-xs">
         {floor.index === 0 && (
           <>
             <div>
@@ -292,6 +308,8 @@ export function FloorInspectorPanel() {
           </div>
         )}
       </div>
+        </>
+      )}
     </aside>
   );
 }
