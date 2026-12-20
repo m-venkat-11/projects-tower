@@ -13,9 +13,9 @@ export function TowerHoverBadge() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed left-1/2 top-20 z-30 -translate-x-1/2 animate-fade-in"
+      className="pointer-events-none fixed left-1/2 top-14 sm:top-20 z-30 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 animate-fade-in"
     >
-      <div className="wp-glass-panel flex items-center gap-3 rounded-xl px-4 py-2.5 shadow-xl max-w-md">
+      <div className="wp-glass-panel flex items-center gap-2.5 sm:gap-3 rounded-xl px-3 sm:px-4 py-2 shadow-xl max-w-md">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-400/20 text-sky-300">
           {hoveredTarget.kind === 'component' || hoveredTarget.kind === 'project' ? (
             <Sparkles className="h-4 w-4" />

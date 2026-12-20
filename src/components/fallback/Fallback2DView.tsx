@@ -14,7 +14,7 @@ export function Fallback2DView() {
   return (
     <main
       aria-label="Accessible 2D Portfolio View"
-      className="fixed inset-0 z-20 overflow-y-auto bg-[#0b0e14]/98 px-6 pb-20 pt-24 text-slate-100"
+      className="wp-scroll fixed inset-0 z-20 overflow-y-auto bg-[#0b0e14]/98 px-3 sm:px-6 pb-20 pt-16 sm:pt-24 text-slate-100"
     >
       <div className="mx-auto max-w-5xl space-y-10">
         <section className="wp-glass-panel rounded-2xl p-6 md:p-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

@@ -57,7 +57,7 @@ export function App() {
       {urlToast && (
         <div
           role="status"
-          className={`fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl px-4 py-2.5 text-xs shadow-2xl ${
+          className={`fixed bottom-28 sm:bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl px-4 py-2.5 text-xs shadow-2xl ${
             urlToast.ok
               ? 'wp-glass-panel border-sky-400/40 text-sky-100'
               : 'wp-glass-panel border-rose-400/50 text-rose-200'

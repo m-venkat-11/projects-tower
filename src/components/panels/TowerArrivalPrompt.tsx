@@ -10,8 +10,8 @@ export function TowerArrivalPrompt() {
   if (!visible || experienceState !== 'city') return null;
 
   return (
-    <div className="pointer-events-auto fixed bottom-24 left-1/2 z-25 w-[calc(100%-2rem)] max-w-md -translate-x-1/2">
-      <div className="wp-glass-panel rounded-2xl p-4 shadow-2xl">
+    <div className="pointer-events-auto fixed bottom-[6.5rem] sm:bottom-24 left-1/2 z-25 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2">
+      <div className="wp-glass-panel rounded-2xl p-3.5 sm:p-4 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sky-300">

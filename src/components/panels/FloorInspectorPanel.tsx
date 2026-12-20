@@ -4,7 +4,9 @@ import { TOWER_FLOORS } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
 
 export function FloorInspectorPanel() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 640
+  );
   const experienceState = useWorldStore((s) => s.experienceState);
   const selectedFloorIndex = useWorldStore((s) => s.selectedFloorIndex);
   const selectedProjectId = useWorldStore((s) => s.selectedProjectId);
@@ -31,9 +33,9 @@ export function FloorInspectorPanel() {
   return (
     <aside
       aria-label={`${floor.title} Floor Information`}
-      className={`pointer-events-auto fixed right-3 top-20 z-25 w-[calc(100%-1.5rem)] max-w-[274px] ${
-        collapsed ? 'max-h-24' : 'max-h-[calc(100vh-12rem)] overflow-y-auto'
-      } wp-glass-panel rounded-2xl p-3.5 shadow-2xl transition-all`}
+      className={`pointer-events-auto wp-scroll fixed bottom-[6.5rem] inset-x-2 md:inset-x-auto md:bottom-auto md:right-3 md:top-20 z-25 md:w-[274px] ${
+        collapsed ? 'max-h-24' : 'max-h-[42dvh] md:max-h-[calc(100vh-12rem)] overflow-y-auto'
+      } wp-glass-panel rounded-2xl p-3 sm:p-3.5 shadow-2xl transition-all`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
