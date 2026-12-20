@@ -3,7 +3,7 @@ import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { PROJECT_OBJECT_SCALE, computeProjectInspectCameraPose } from '../../data/defaultPortfolio';
+import { PROJECT_OBJECT_SCALE, computeProjectInspectCameraPose, getTowerExplodeFloorShiftY } from '../../data/defaultPortfolio';
 import { animationManager } from '../../engines/AnimationManager';
 import { ExplodedViewEngine } from '../../engines/ExplodedViewEngine';
 import { useWorldStore } from '../../store/useWorldStore';
@@ -28,7 +28,7 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
   const compRefs = useRef<Map<string, THREE.Group>>(new Map());
   const originalEmissiveRef = useRef<Map<THREE.Material, THREE.Color>>(new Map());
 
-  const towerShiftY = towerExplodedState === 'expanded' ? 5 : 0;
+  const towerShiftY = getTowerExplodeFloorShiftY(project.floorIndex, towerExplodedState === 'expanded');
 
   // Load real Meshopt GLB for each contextual project structure
   useEffect(() => {
@@ -250,7 +250,8 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
       const pose = computeProjectInspectCameraPose(
         [project.anchorPosition[0], project.anchorPosition[1] + towerShiftY, project.anchorPosition[2]],
         comp.expandedTransform.position,
-        true
+        true,
+        project.floorIndex
       );
       requestCameraTransition(pose, 'focus_object');
     }
@@ -323,30 +324,38 @@ export function ProjectExhibition() {
   const towerExplodedState = useWorldStore((s) => s.towerExplodedState);
   const projects = useWorldStore((s) => s.projects);
 
-  // Strictly contain project objects inside the tower interior/cutaway states — never leak outside in city/intro overview!
-  const canRevealProjectsInsideTower =
-    experienceState !== 'loading' &&
-    experienceState !== 'intro' &&
-    experienceState !== 'city' &&
-    (selectedFloorIndex === 1 || towerCutaway || towerExplodedState !== 'idle' || selectedProjectId !== null);
+  // Strictly contain project objects inside the tower — zero exterior leaks in city/intro views!
+  const isOutsideTower =
+    experienceState === 'loading' ||
+    experienceState === 'intro' ||
+    experienceState === 'city';
+
+  const visibleProjects = isOutsideTower
+    ? []
+    : projects.filter((proj) => {
+        if (selectedProjectId === proj.id) return true;
+        if (towerExplodedState === 'expanded' || towerExplodedState === 'expanding') return true;
+        if (selectedFloorIndex !== null) return selectedFloorIndex === proj.floorIndex;
+        return towerCutaway;
+      });
 
   useEffect(() => {
-    if (!canRevealProjectsInsideTower) {
+    if (visibleProjects.length === 0) {
       document.body.style.cursor = 'auto';
       const hovered = useWorldStore.getState().hoveredTarget;
       if (hovered?.kind === 'project' || hovered?.kind === 'component') {
         useWorldStore.getState().setHoveredTarget(null);
       }
     }
-  }, [canRevealProjectsInsideTower]);
+  }, [visibleProjects.length]);
 
-  if (!canRevealProjectsInsideTower) {
+  if (visibleProjects.length === 0) {
     return null;
   }
 
   return (
-    <group name="Floor_1_ProjectExhibition">
-      {projects.map((project) => (
+    <group name="MultiFloor_ProjectExhibition">
+      {visibleProjects.map((project) => (
         <InteractiveProjectStructure key={project.id} project={project} />
       ))}
     </group>
