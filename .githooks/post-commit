@@ -1,0 +1,6 @@
+#!/bin/sh
+# Automatically push local manual commits to GitHub (which triggers Vercel production deployment)
+if [ -z "$WORLDPORT_SYNCING" ] && git remote get-url origin >/dev/null 2>&1; then
+  branch="$(git rev-parse --abbrev-ref HEAD)"
+  git push origin "$branch" || true
+fi

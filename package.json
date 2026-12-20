@@ -1,0 +1,48 @@
+{
+  "name": "worldport",
+  "private": true,
+  "version": "0.1.0",
+  "description": "WORLDPORT — THE WORLD IS YOUR PORTFOLIO. Immersive 3D virtual architectural portfolio platform.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build:tower": "node scripts/build-tower-glb.mjs",
+    "build:projects": "node scripts/build-project-glbs.mjs",
+    "sync": "node scripts/auto-sync.mjs --once",
+    "sync:watch": "node scripts/auto-sync.mjs --watch"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "@supabase/supabase-js": "^2.120.1",
+    "gsap": "^3.15.1",
+    "lucide-react": "^1.94.0",
+    "meshoptimizer": "^1.3.0",
+    "postprocessing": "^6.39.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^28.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

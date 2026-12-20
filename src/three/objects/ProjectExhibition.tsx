@@ -1,0 +1,325 @@
+import { useEffect, useRef, useState } from 'react';
+import { type ThreeEvent, useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { animationManager } from '../../engines/AnimationManager';
+import { ExplodedViewEngine } from '../../engines/ExplodedViewEngine';
+import { useWorldStore } from '../../store/useWorldStore';
+import type { PortfolioProject, ProjectComponentItem } from '../../types/worldport';
+
+const projectExplodeEngine = new ExplodedViewEngine();
+
+function InteractiveProjectStructure({ project }: { project: PortfolioProject }) {
+  const selectedProjectId = useWorldStore((s) => s.selectedProjectId);
+  const selectedComponentId = useWorldStore((s) => s.selectedComponentId);
+  const projectExplodedState = useWorldStore((s) => s.projectExplodedState);
+  const towerExplodedState = useWorldStore((s) => s.towerExplodedState);
+  const inspectProject = useWorldStore((s) => s.inspectProject);
+  const selectComponent = useWorldStore((s) => s.selectComponent);
+  const setProjectExplodedState = useWorldStore((s) => s.setProjectExplodedState);
+  const setHoveredTarget = useWorldStore((s) => s.setHoveredTarget);
+  const requestCameraTransition = useWorldStore((s) => s.requestCameraTransition);
+
+  const isSelectedProject = selectedProjectId === project.id;
+  const [hoveredCompId, setHoveredCompId] = useState<string | null>(null);
+  const [loadedGroups, setLoadedGroups] = useState<Map<string, THREE.Object3D> | null>(null);
+  const compRefs = useRef<Map<string, THREE.Group>>(new Map());
+  const originalEmissiveRef = useRef<Map<THREE.Material, THREE.Color>>(new Map());
+
+  const towerShiftY = towerExplodedState === 'expanded' ? 5 : 0;
+
+  // Load real Meshopt GLB for each contextual project structure
+  useEffect(() => {
+    let cancelled = false;
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+
+    loader.load(
+      project.modelUrl,
+      (gltf) => {
+        if (cancelled) return;
+        const map = new Map<string, THREE.Object3D>();
+        const emissives = new Map<THREE.Material, THREE.Color>();
+
+        gltf.scene.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) {
+            obj.castShadow = false;
+            obj.receiveShadow = true;
+            if (obj.material instanceof THREE.MeshStandardMaterial) {
+              const cloned = obj.material.clone();
+              if (cloned.name === 'Proj_GlassBlue') {
+                cloned.color.set('#2b6ea8');
+                cloned.metalness = 0.72;
+                cloned.roughness = 0.08;
+                cloned.transparent = true;
+                cloned.opacity = 0.64;
+                cloned.envMapIntensity = 1.8;
+                cloned.side = THREE.DoubleSide;
+              } else {
+                cloned.envMapIntensity = 1.35;
+              }
+              obj.material = cloned;
+              emissives.set(cloned, cloned.emissive.clone());
+            }
+          }
+        });
+
+        for (const comp of project.components) {
+          const found = gltf.scene.getObjectByName(comp.meshGroupName);
+          if (found) {
+            found.position.set(0, 0, 0);
+            found.rotation.set(0, 0, 0);
+            map.set(comp.id, found);
+          }
+        }
+
+        originalEmissiveRef.current = emissives;
+        setLoadedGroups(map);
+      },
+      undefined,
+      (err) => {
+        console.error(`Failed loading project GLB ${project.modelUrl}:`, err);
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [project.components, project.modelUrl]);
+
+  // Register component transforms into ExplodedViewEngine when active
+  useEffect(() => {
+    if (!isSelectedProject) return;
+
+    projectExplodeEngine.registerParts(
+      'project',
+      project.id,
+      project.components.map((c) => ({
+        id: c.id,
+        meshName: c.meshGroupName,
+        originalTransform: c.originalTransform,
+        expandedTransform: c.expandedTransform,
+        delaySec: c.delaySec,
+        durationSec: c.durationSec,
+      }))
+    );
+
+    for (const c of project.components) {
+      const grp = compRefs.current.get(c.id);
+      if (grp) {
+        grp.position.set(...c.originalTransform.position);
+        grp.rotation.set(...c.originalTransform.rotation);
+      }
+    }
+  }, [isSelectedProject, project]);
+
+  // Highlight only active exploded components (subtle + clean when un-exploded via whole-group lift!)
+  useEffect(() => {
+    if (!loadedGroups) return;
+    for (const comp of project.components) {
+      const grp = compRefs.current.get(comp.id);
+      if (!grp) continue;
+      const isHighlighted =
+        isSelectedProject &&
+        (selectedComponentId === comp.id || (projectExplodedState === 'expanded' && hoveredCompId === comp.id));
+
+      grp.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
+          const orig = originalEmissiveRef.current.get(child.material);
+          if (isHighlighted) {
+            child.material.emissive.set('#38bdf8');
+            child.material.emissiveIntensity = 0.45;
+          } else if (orig) {
+            child.material.emissive.copy(orig);
+            child.material.emissiveIntensity = orig.getHex() === 0 ? 0 : 0.85;
+          }
+        }
+      });
+    }
+  }, [hoveredCompId, isSelectedProject, loadedGroups, project.components, projectExplodedState, selectedComponentId]);
+
+  // Execute reversible GSAP expansion / collapse timeline
+  useEffect(() => {
+    if (!isSelectedProject) return;
+
+    if (projectExplodedState === 'expanding') {
+      if (!projectExplodeEngine.beginExpand()) {
+        projectExplodeEngine.forceReset();
+        projectExplodeEngine.beginExpand();
+      }
+      const proxy = { t: 0 };
+      const tl = animationManager.createTimeline(`proj-explode-${project.id}`, {
+        onUpdate: () => {
+          projectExplodeEngine.setProgress(proxy.t);
+          for (const state of projectExplodeEngine.getSnapshot().parts) {
+            const grp = compRefs.current.get(state.id);
+            if (!grp) continue;
+            grp.position.set(...state.currentTransform.position);
+            grp.rotation.set(...state.currentTransform.rotation);
+          }
+        },
+        onComplete: () => {
+          projectExplodeEngine.completeExpand();
+          setProjectExplodedState('expanded');
+        },
+      });
+      tl.to(proxy, {
+        t: 1,
+        duration: animationManager.effectiveDuration(0.95),
+        ease: 'power3.out',
+      });
+    } else if (projectExplodedState === 'collapsing') {
+      if (!projectExplodeEngine.beginCollapse()) {
+        projectExplodeEngine.forceReset();
+        for (const c of project.components) {
+          const grp = compRefs.current.get(c.id);
+          if (grp) {
+            grp.position.set(...c.originalTransform.position);
+            grp.rotation.set(...c.originalTransform.rotation);
+          }
+        }
+        setProjectExplodedState('idle');
+        return;
+      }
+
+      const proxy = { t: 1 };
+      const tl = animationManager.createTimeline(`proj-explode-${project.id}`, {
+        onUpdate: () => {
+          projectExplodeEngine.setProgress(proxy.t);
+          for (const state of projectExplodeEngine.getSnapshot().parts) {
+            const grp = compRefs.current.get(state.id);
+            if (!grp) continue;
+            grp.position.set(...state.currentTransform.position);
+            grp.rotation.set(...state.currentTransform.rotation);
+          }
+        },
+        onComplete: () => {
+          projectExplodeEngine.completeCollapse();
+          for (const c of project.components) {
+            const grp = compRefs.current.get(c.id);
+            if (grp) {
+              grp.position.set(...c.originalTransform.position);
+              grp.rotation.set(...c.originalTransform.rotation);
+            }
+          }
+          setProjectExplodedState('idle');
+        },
+      });
+      tl.to(proxy, {
+        t: 0,
+        duration: animationManager.effectiveDuration(0.8),
+        ease: 'power3.inOut',
+      });
+    }
+  }, [isSelectedProject, project, projectExplodedState, setProjectExplodedState]);
+
+  useFrame((_, delta) => {
+    if (!isSelectedProject || projectExplodedState !== 'expanded') return;
+    const step = Math.min(1, delta * 9);
+    for (const c of project.components) {
+      const grp = compRefs.current.get(c.id);
+      if (!grp) continue;
+      const isActive = hoveredCompId === c.id || selectedComponentId === c.id;
+      const targetY = c.expandedTransform.position[1] + (isActive ? 0.24 : 0);
+      if (Math.abs(grp.position.y - targetY) > 0.002) {
+        grp.position.y = THREE.MathUtils.lerp(grp.position.y, targetY, step);
+      }
+    }
+  });
+
+  const handleComponentClick = (e: ThreeEvent<MouseEvent>, comp: ProjectComponentItem) => {
+    e.stopPropagation();
+    if (!isSelectedProject) {
+      inspectProject(project.id);
+      setProjectExplodedState('expanding');
+      return;
+    }
+
+    if (projectExplodedState === 'idle') {
+      setProjectExplodedState('expanding');
+      return;
+    }
+
+    if (projectExplodedState === 'expanded' || projectExplodedState === 'focusing_component') {
+      projectExplodeEngine.focusPart(comp.id);
+      selectComponent(comp.id);
+      const [ax, ay, az] = project.anchorPosition;
+      const [cx, cy, cz] = comp.expandedTransform.position;
+      requestCameraTransition(
+        {
+          position: [ax + cx + 3.2, ay + cy + towerShiftY + 2.0, az + cz + 4.2],
+          target: [ax + cx, ay + cy + towerShiftY, az + cz],
+        },
+        'focus_object'
+      );
+    }
+  };
+
+  if (!loadedGroups) return null;
+
+  return (
+    <group
+      position={[
+        project.anchorPosition[0],
+        project.anchorPosition[1] + towerShiftY,
+        project.anchorPosition[2],
+      ]}
+      name={`Project_${project.id}`}
+    >
+      {project.components.map((comp) => {
+        const obj = loadedGroups.get(comp.id);
+        if (!obj) return null;
+        return (
+          <group
+            key={comp.id}
+            name={comp.meshGroupName}
+            ref={(el) => {
+              if (el) compRefs.current.set(comp.id, el);
+              else compRefs.current.delete(comp.id);
+            }}
+            position={comp.originalTransform.position}
+            rotation={comp.originalTransform.rotation}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHoveredCompId(comp.id);
+              document.body.style.cursor = 'pointer';
+              setHoveredTarget({
+                id: isSelectedProject && projectExplodedState === 'expanded' ? comp.id : project.id,
+                kind: isSelectedProject && projectExplodedState === 'expanded' ? 'component' : 'project',
+                label:
+                  isSelectedProject && projectExplodedState === 'expanded'
+                    ? comp.name
+                    : project.name,
+                subtitle:
+                  isSelectedProject && projectExplodedState === 'expanded'
+                    ? comp.description
+                    : `${project.category.toUpperCase()} · Click to deconstruct`,
+              });
+            }}
+            onPointerOut={() => {
+              setHoveredCompId(null);
+              setHoveredTarget(null);
+              document.body.style.cursor = 'auto';
+            }}
+            onClick={(e) => handleComponentClick(e, comp)}
+          >
+            <primitive object={obj} />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+export function ProjectExhibition() {
+  const projects = useWorldStore((s) => s.projects);
+
+  return (
+    <group name="Floor_1_ProjectExhibition">
+      {projects.map((project) => (
+        <InteractiveProjectStructure key={project.id} project={project} />
+      ))}
+    </group>
+  );
+}
