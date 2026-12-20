@@ -41,7 +41,7 @@ export function ComponentInspectorPanel() {
   return (
     <aside
       aria-label="Project details panel"
-      className="pointer-events-auto fixed right-4 top-20 z-25 w-[calc(100%-2rem)] max-w-sm max-h-[calc(100vh-11rem)] overflow-y-auto wp-glass-panel rounded-2xl p-5 shadow-2xl"
+      className="pointer-events-auto fixed right-3 top-20 z-25 w-[calc(100%-1.5rem)] max-w-[282px] max-h-[calc(100vh-12rem)] overflow-y-auto wp-glass-panel rounded-2xl p-4 shadow-2xl"
     >
       {/* Header & Navigation Breadcrumbs */}
       <div className="flex flex-wrap items-center justify-between gap-2">

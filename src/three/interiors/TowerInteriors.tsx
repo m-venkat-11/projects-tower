@@ -436,7 +436,7 @@ function FloorProjectStations({
         const [wx, wy, wz] = proj.anchorPosition;
         const lx = wx - groupOffsetX;
         const topY = wy - floorBaseY;
-        const pedestalHeight = 0.56;
+        const pedestalHeight = 0.62;
         const pedestalCenterY = topY - pedestalHeight * 0.5;
         const facingAngle = proj.anchorRotationY ?? Math.PI / 2;
         const plaqueTex = plaques[globalIdx];
@@ -452,21 +452,21 @@ function FloorProjectStations({
             }}
           >
             <mesh castShadow receiveShadow>
-              <cylinderGeometry args={[0.92, 1.04, pedestalHeight, 24]} />
+              <cylinderGeometry args={[0.94, 1.06, pedestalHeight, 24]} />
               <meshStandardMaterial color="#b4c0cf" metalness={0.68} roughness={0.26} />
             </mesh>
             <mesh position={[0, pedestalHeight * 0.5 - 0.03, 0]}>
-              <cylinderGeometry args={[0.88, 0.92, 0.06, 24]} />
+              <cylinderGeometry args={[0.9, 0.94, 0.06, 24]} />
               <meshStandardMaterial color="#eef3f8" metalness={0.18} roughness={0.22} />
             </mesh>
             <mesh position={[0, pedestalHeight * 0.5 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.88, 0.94, 32]} />
+              <ringGeometry args={[0.9, 0.96, 32]} />
               <meshBasicMaterial color={revealFloorProjects ? '#7dd3fc' : '#64748b'} />
             </mesh>
 
             {revealFloorProjects && plaqueTex && (
               <group
-                position={[Math.sin(facingAngle) * 1.02, -0.02, Math.cos(facingAngle) * 1.02]}
+                position={[Math.sin(facingAngle) * 1.04, -0.02, Math.cos(facingAngle) * 1.04]}
                 rotation={[0, facingAngle, 0]}
                 onClick={(e) => {
                   e.stopPropagation();
