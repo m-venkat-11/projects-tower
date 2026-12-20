@@ -126,9 +126,6 @@ export function FloorInspectorPanel() {
                           <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-sky-300">
                             Bay {bayNumber} · {proj.categoryLabel ?? proj.category}
                           </span>
-                          <span className="shrink-0 text-[10px] text-slate-400">
-                            {proj.components.length} modules
-                          </span>
                         </div>
                         <div className="mt-1 font-semibold text-white">{proj.name}</div>
                         <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
@@ -153,7 +150,7 @@ export function FloorInspectorPanel() {
                             className="inline-flex items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 ring-1 ring-sky-400/40 hover:bg-sky-500/30"
                           >
                             <Sparkles className="h-3 w-3" />
-                            Inspect & Explode 3D
+                            View Project in 3D
                           </button>
                           <button
                             type="button"
@@ -202,7 +199,7 @@ export function FloorInspectorPanel() {
                           className="inline-flex items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 ring-1 ring-sky-400/40 hover:bg-sky-500/30"
                         >
                           <Sparkles className="h-3 w-3" />
-                          Inspect & Explode 3D
+                          View Project in 3D
                         </button>
                         <button
                           type="button"

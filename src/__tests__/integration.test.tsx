@@ -38,7 +38,7 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(screen.getByRole('heading', { name: 'WORLDPORT' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /enter world/i }));
     expect(useWorldStore.getState().experienceState).toBe('city');
-    expect(screen.queryByRole('button', { name: /inspect & explode 3d/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /view project in 3d/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /open project link/i })).toBeNull();
 
     // 2. Navigate to Floor 1 (Projects) via TopBar -> all 14 portfolio projects accessible inside tower
@@ -49,7 +49,7 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(screen.getByText('CURRENCY CONVERTER')).toBeTruthy();
 
     // 3. Inspect a 3D Project on GF via Project Directory -> smooth jump to GF + description, features & external link
-    const inspectButtons = screen.getAllByRole('button', { name: /inspect & explode 3d/i });
+    const inspectButtons = screen.getAllByRole('button', { name: /view project in 3d/i });
     expect(inspectButtons).toHaveLength(14);
     fireEvent.click(inspectButtons[0]);
     expect(useWorldStore.getState().selectedProjectId).toBe('proj-worldport');
@@ -61,9 +61,11 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(screen.getByText('3D Project Objects on GF')).toBeTruthy();
     expect(screen.getByText("VENKAT'S DIGITAL ROOM")).toBeTruthy();
 
-    // Return to inspect proj-worldport -> verify link, deconstruct, component launch & collapse
-    fireEvent.click(screen.getAllByRole('button', { name: /inspect & explode 3d/i })[0]);
+    // Return to inspect proj-worldport -> verify 3D Assembly Modules list is absent, link launches cleanly
+    fireEvent.click(screen.getAllByRole('button', { name: /view project in 3d/i })[0]);
     expect(useWorldStore.getState().selectedProjectId).toBe('proj-worldport');
+    expect(screen.queryByText(/3d assembly modules/i)).toBeNull();
+    expect(screen.getByText(/immersive 3d portfolio website/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /open project link/i }));
     expect(openSpy).toHaveBeenCalledWith(
@@ -75,19 +77,9 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /deconstruct object/i }));
     expect(useWorldStore.getState().projectExplodedState).toBe('expanding');
 
-    // Simulate timeline completion -> select component -> launch external URL
     act(() => {
       useWorldStore.getState().setProjectExplodedState('expanded');
     });
-    fireEvent.click(screen.getByText('Interactive 3D City Environment'));
-    expect(useWorldStore.getState().selectedComponentId).toBe('wp-city');
-
-    fireEvent.click(screen.getByRole('button', { name: /launch website/i }));
-    expect(openSpy).toHaveBeenCalledWith(
-      'https://projects-tower.vercel.app/',
-      '_blank',
-      'noopener,noreferrer'
-    );
 
     // 4. Collapse object cleanly
     fireEvent.click(screen.getByRole('button', { name: /collapse object/i }));
