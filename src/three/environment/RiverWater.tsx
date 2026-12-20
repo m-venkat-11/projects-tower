@@ -19,8 +19,8 @@ export function RiverWater() {
     if (quality.preset === 'LITE') return null;
     const geo = new THREE.PlaneGeometry(3800, 3800);
     const water = new Water(geo, {
-      textureWidth: quality.preset === 'ULTRA' ? 384 : 256,
-      textureHeight: quality.preset === 'ULTRA' ? 384 : 256,
+      textureWidth: quality.preset === 'ULTRA' ? 320 : 160,
+      textureHeight: quality.preset === 'ULTRA' ? 320 : 160,
       waterNormals: normalsTex,
       sunDirection: new THREE.Vector3(...theme.sunPosition).normalize(),
       sunColor: new THREE.Color(theme.sunColor).getHex(),

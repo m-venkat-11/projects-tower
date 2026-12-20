@@ -39,7 +39,7 @@ export function App() {
   }, [handleEscape, setReducedMotion]);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#0b0e14] text-slate-100">
+    <div className="relative h-dvh w-screen overflow-hidden overscroll-none bg-[#0b0e14] text-slate-100 select-none">
       <WorldCanvas />
       <TopBar />
       <IntroOverlay />

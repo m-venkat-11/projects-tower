@@ -51,11 +51,11 @@ export function WorldCanvas() {
   const settings = useWorldStore((s) => s.settings);
   const finishLoading = useWorldStore((s) => s.finishLoading);
   const quality = QUALITY_CONFIGS[settings.qualityPreset];
-  const enableComposer = quality.preset !== 'LITE';
+  const enableComposer = quality.preset === 'ULTRA';
 
   return (
     <CanvasErrorBoundary>
-      <div className="fixed inset-0 z-0">
+      <div className="fixed inset-0 z-0 touch-none">
         <Canvas
           shadows={quality.shadows}
           dpr={quality.dpr}
