@@ -52,10 +52,11 @@ function InteractiveProjectStructure({
 
         gltf.scene.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {
-            obj.castShadow = false;
+            obj.castShadow = true;
             obj.receiveShadow = true;
             if (obj.material instanceof THREE.MeshStandardMaterial) {
               const cloned = obj.material.clone();
+              const hasVColors = Boolean(obj.geometry.getAttribute('color'));
               if (cloned.name === 'Proj_GlassBlue') {
                 cloned.color.set('#2b6ea8');
                 cloned.metalness = 0.72;
@@ -65,9 +66,12 @@ function InteractiveProjectStructure({
                 cloned.envMapIntensity = 1.8;
                 cloned.side = THREE.DoubleSide;
               } else {
-                cloned.envMapIntensity = 1.45;
+                cloned.envMapIntensity = hasVColors ? 1.12 : 1.38;
+                if (hasVColors) {
+                  cloned.roughness = Math.max(0.34, Math.min(0.68, cloned.roughness));
+                }
                 if (cloned.emissive.getHex() !== 0) {
-                  cloned.emissiveIntensity = Math.max(cloned.emissiveIntensity, 1.15);
+                  cloned.emissiveIntensity = Math.max(cloned.emissiveIntensity, 1.05);
                 }
               }
               obj.material = cloned;
