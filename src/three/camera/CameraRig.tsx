@@ -7,8 +7,19 @@ import { animationManager } from '../../engines/AnimationManager';
 import { useWorldStore, worldRuntime } from '../../store/useWorldStore';
 
 export function CameraRig() {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null!);
+
+  // Adapt vertical FOV dynamically so portrait smartphones frame full rooms & skyline cleanly
+  useEffect(() => {
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const targetFov = size.width < 640 ? 54 : size.width < 960 ? 46 : 42;
+      if (Math.abs(camera.fov - targetFov) > 0.1) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
+    }
+  }, [camera, size.width, size.height]);
 
   const experienceState = useWorldStore((s) => s.experienceState);
   const cameraMode = useWorldStore((s) => s.cameraMode);
@@ -35,17 +46,30 @@ export function CameraRig() {
       }
       worldRuntime.navigation.handleKeyChange(e.code, true);
 
-      // Quick navigation shortcuts
-      const store = useWorldStore.getState();
-      if (e.code === 'KeyR') {
-        store.resetCamera();
-      } else if (e.code === 'KeyE' && store.experienceState !== 'intro' && store.experienceState !== 'loading') {
-        const next = store.towerExplodedState === 'idle' ? 'expanding' : 'collapsing';
-        store.setTowerExplodedState(next);
-      } else if (e.code.startsWith('Digit')) {
-        const num = Number(e.code.replace('Digit', ''));
-        if (num >= 0 && num <= 5 && store.experienceState !== 'intro' && store.experienceState !== 'loading') {
-          store.selectFloor(num, true);
+      // Quick navigation shortcuts (ignore key-repeat and non-3D states)
+      if (!e.repeat) {
+        const store = useWorldStore.getState();
+        const inActive3D =
+          store.experienceState !== 'intro' &&
+          store.experienceState !== 'loading' &&
+          store.experienceState !== 'fallback_2d';
+        if (inActive3D) {
+          if (e.code === 'KeyR') {
+            store.resetCamera();
+          } else if (e.code === 'KeyE') {
+            if (store.selectedProjectId !== null) {
+              if (store.projectExplodedState === 'idle') store.setProjectExplodedState('expanding');
+              else if (store.projectExplodedState === 'expanded') store.setProjectExplodedState('collapsing');
+            } else {
+              if (store.towerExplodedState === 'idle') store.setTowerExplodedState('expanding');
+              else if (store.towerExplodedState === 'expanded') store.setTowerExplodedState('collapsing');
+            }
+          } else if (e.code.startsWith('Digit')) {
+            const num = Number(e.code.replace('Digit', ''));
+            if (num >= 0 && num <= 5) {
+              store.selectFloor(num, true);
+            }
+          }
         }
       }
     };
@@ -238,10 +262,12 @@ export function CameraRig() {
       ref={controlsRef}
       makeDefault
       enableDamping
-      dampingFactor={0.07}
+      dampingFactor={0.075}
       enablePan
+      screenSpacePanning={isInside}
       enableRotate={experienceState !== 'intro'}
       enableZoom={experienceState !== 'intro'}
+      touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
       minDistance={isTransitioning ? 0.5 : isObjectFocus ? 1.8 : isInside ? 2.0 : 24}
       maxDistance={isTransitioning ? 420 : isObjectFocus ? 14 : isInside ? 85 : 320}
       maxPolarAngle={isTransitioning ? Math.PI * 0.96 : isObjectFocus ? Math.PI * 0.49 : isInside ? Math.PI * 0.65 : Math.PI * 0.492}
