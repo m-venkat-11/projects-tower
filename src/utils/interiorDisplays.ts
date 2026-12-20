@@ -103,7 +103,7 @@ export function createProjectPlaqueTexture(
 
   ctx.fillStyle = '#7dd3fc';
   ctx.font = 'bold 14px Inter, system-ui, sans-serif';
-  ctx.fillText(`BAY 0${index + 1} · ${category.toUpperCase()}`, 22, 52);
+  ctx.fillText(`BAY ${String(index + 1).padStart(2, '0')} · ${category.toUpperCase()}`, 22, 52);
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 24px Inter, system-ui, sans-serif';
@@ -111,7 +111,7 @@ export function createProjectPlaqueTexture(
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '14px Inter, system-ui, sans-serif';
-  ctx.fillText('CLICK TO DECONSTRUCT IN 3D', 22, 128);
+  ctx.fillText('CLICK TO INSPECT & EXPLODE 3D', 22, 128);
 
   return finalizeScreenTexture(c);
 }
