@@ -100,6 +100,24 @@ function createMaterialLibrary(doc) {
       .createMaterial('Proj_Greenery')
       .setBaseColorFactor([0.22, 0.46, 0.29, 1.0])
       .setRoughnessFactor(0.78),
+    goldAccent: doc
+      .createMaterial('Proj_GoldAccent')
+      .setBaseColorFactor([0.95, 0.74, 0.26, 1.0])
+      .setEmissiveFactor([0.32, 0.22, 0.04])
+      .setMetallicFactor(0.9)
+      .setRoughnessFactor(0.22),
+    violetGlow: doc
+      .createMaterial('Proj_VioletGlow')
+      .setBaseColorFactor([0.7, 0.52, 0.98, 1.0])
+      .setEmissiveFactor([0.48, 0.28, 0.88])
+      .setMetallicFactor(0.22)
+      .setRoughnessFactor(0.24),
+    emeraldGlow: doc
+      .createMaterial('Proj_EmeraldGlow')
+      .setBaseColorFactor([0.14, 0.86, 0.56, 1.0])
+      .setEmissiveFactor([0.08, 0.65, 0.38])
+      .setMetallicFactor(0.2)
+      .setRoughnessFactor(0.24),
   };
 }
 
@@ -135,80 +153,70 @@ function createProjectDoc() {
 }
 
 // =========================================================================
-// 1. hospital.glb — Multi-Wing Clinical Campus (Zero overlaps, crisp details)
+// 1. hospital.glb — SWASTHYA CONNECT (Rural Healthcare, Ambulance & Voice)
 // =========================================================================
 async function buildHospitalGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
-  // Comp_AdminBase: Stepped campus podium + landscaped courtyards + entrance colonnade
+  // Comp_AdminBase: Rural healthcare campus platform & clean arrival pathway
   {
     const m = addGroup('Comp_AdminBase');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(3.35, 0.2, 2.35), mats.darkSteel, makeMatrix(0, 0.1, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(3.05, 0.12, 2.1), mats.limestone, makeMatrix(0, 0.26, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.75, 0.05, 1.82), mats.oakWood, makeMatrix(0, 0.34, 0));
-    // Courtyard planter beds at front-right
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.95, 0.08, 0.38), mats.emeraldGreenery, makeMatrix(0.85, 0.38, 0.72));
-    // Front entrance portico pillars (cleanly aligned east of Emergency wing)
-    for (const x of [0.22, 0.72, 1.22]) {
-      appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.045, 0.055, 0.36, 10), mats.titanium, makeMatrix(x, 0.54, 0.94));
-    }
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(3.1, 0.18, 2.2), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.85, 0.1, 1.95), mats.limestone, makeMatrix(0, 0.23, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.9, 0.08, 0.45), mats.emeraldGreenery, makeMatrix(-0.85, 0.32, -0.68));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.9, 0.08, 0.45), mats.emeraldGreenery, makeMatrix(0.85, 0.32, 0.68));
   }
 
-  // Comp_EmergencyWing: Flush ambulance porte-cochere + glazed triage bay + glowing cross
+  // Comp_EmergencyWing: 3D Ambulance Vehicle inside Emergency Triage Bay
   {
     const m = addGroup('Comp_EmergencyWing');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.1, 0.08, 0.88), mats.limestone, makeMatrix(0, 0.04, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.94, 0.04, 0.74), mats.oakWood, makeMatrix(0, 0.1, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.0, 0.62, 0.8), mats.glassBlue, makeMatrix(0, 0.41, 0));
-    for (const x of [-0.5, -0.17, 0.17, 0.5]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.045, 0.66, 0.84), mats.titanium, makeMatrix(x, 0.41, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.05, 0.06, 0.85), mats.limestone, makeMatrix(0, 0.03, 0));
+    // Ambulance van body + hood + siren bar + red emergency cross
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.74, 0.38, 0.44), mats.ivory, makeMatrix(-0.08, 0.28, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.24, 0.24, 0.42), mats.glassBlue, makeMatrix(0.36, 0.21, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.14, 0.08, 0.3), mats.medBeacon, makeMatrix(0.2, 0.51, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.22, 0.06, 0.04), mats.medBeacon, makeMatrix(-0.08, 0.3, 0.23));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.06, 0.22, 0.04), mats.medBeacon, makeMatrix(-0.08, 0.3, 0.23));
+    for (const wx of [-0.26, 0.3]) {
+      for (const wz of [-0.22, 0.22]) {
+        appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.09, 0.09, 0.06, 12), mats.darkSteel, makeMatrix(wx, 0.09, wz, Math.PI / 2, 0, 0));
+      }
     }
-    // Ambulance arrival overhang & illuminated medical cross
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.26, 0.07, 1.06), mats.titanium, makeMatrix(0, 0.75, 0.1));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.36, 0.09, 0.09), mats.medBeacon, makeMatrix(0, 0.83, 0.54));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.09, 0.09, 0.36), mats.medBeacon, makeMatrix(0, 0.83, 0.54));
   }
 
-  // Comp_MainAtrium: Open-ended glazed circular rotunda + dual internal decks + dome skylight
+  // Comp_MainAtrium: Healthcare Discovery Hub crowned by oversized GPS Location Pin
   {
     const m = addGroup('Comp_MainAtrium');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.58, 0.62, 0.07, 22), mats.oakWood, makeMatrix(0, 0.05, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.46, 0.46, 0.05, 22), mats.limestone, makeMatrix(0, 0.52, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.62, 0.68, 1.02, 24, 1, true), mats.glassBlue, makeMatrix(0, 0.53, 0));
-    for (const y of [0.05, 0.52, 1.02]) {
-      appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.67 - y * 0.04, 0.032, 8, 24), mats.titanium, makeMatrix(0, y, 0, Math.PI / 2, 0, 0));
-    }
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.035, 1.04, 0.04), mats.darkSteel, makeMatrix(Math.cos(a) * 0.65, 0.53, Math.sin(a) * 0.65, 0, -a, 0));
-    }
-    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.62, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), mats.glassBlue, makeMatrix(0, 0.96, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.56, 0.62, 0.14, 24), mats.titanium, makeMatrix(0, 0.07, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.5, 0.54, 0.55, 20), mats.glassBlue, makeMatrix(0, 0.4, 0));
+    // Oversized glowing location map teardrop pin for rural hospital discovery
+    appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.22, 0.42, 16), mats.medBeacon, makeMatrix(0, 0.9, 0, Math.PI, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.22, 16, 14), mats.medBeacon, makeMatrix(0, 1.12, 0));
+    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.1, 12, 12), mats.ivory, makeMatrix(0, 1.12, 0.16));
   }
 
-  // Comp_PatientTower: 4-story hospital tower with interior warm floors & vertical fins
+  // Comp_PatientTower: Clean Rural Medical Clinic with Glowing Cross Sign
   {
     const m = addGroup('Comp_PatientTower');
-    for (let lvl = 0; lvl < 4; lvl++) {
-      const y = lvl * 0.36;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.02, 0.07, 0.88), mats.limestone, makeMatrix(0, y + 0.035, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.84, 0.04, 0.72), mats.oakWood, makeMatrix(0, y + 0.09, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.94, 0.27, 0.8), mats.glassBlue, makeMatrix(0, y + 0.21, 0));
+    for (let lvl = 0; lvl < 3; lvl++) {
+      const y = lvl * 0.42;
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.98, 0.08, 0.84), mats.ivory, makeMatrix(0, y + 0.04, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.9, 0.32, 0.76), mats.glassBlue, makeMatrix(0, y + 0.24, 0));
     }
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.06, 0.09, 0.92), mats.titanium, makeMatrix(0, 1.48, 0));
-    for (const z of [-0.34, 0, 0.34]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.05, 1.48, 0.035), mats.titanium, makeMatrix(0, 0.74, z));
-    }
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.02, 0.08, 0.88), mats.titanium, makeMatrix(0, 1.3, 0));
+    // Large glowing medical cross on clinic front wall
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.42, 0.12, 0.08), mats.medBeacon, makeMatrix(0, 0.78, 0.42));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.12, 0.42, 0.08), mats.medBeacon, makeMatrix(0, 0.78, 0.42));
   }
 
-  // Comp_HelipadRoof: Cantilevered rooftop helipad truss & illuminated H pad
+  // Comp_HelipadRoof: Multilingual Voice Guidance Sound-Wave Beacon Spire
   {
     const m = addGroup('Comp_HelipadRoof');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.66, 0.56, 0.1, 24), mats.darkSteel, makeMatrix(0, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.66, 0.03, 8, 24), mats.titanium, makeMatrix(0, 0.08, 0, Math.PI / 2, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.RingGeometry(0.35, 0.43, 24), mats.iceGlow, makeMatrix(0, 0.06, 0, -Math.PI / 2, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.3, 0.02, 0.06), mats.iceGlow, makeMatrix(0, 0.065, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.06, 0.02, 0.3), mats.iceGlow, makeMatrix(-0.12, 0.065, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.06, 0.02, 0.3), mats.iceGlow, makeMatrix(0.12, 0.065, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.48, 0.56, 0.1, 20), mats.darkSteel, makeMatrix(0, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.1, 0.16, 0.45, 12), mats.titanium, makeMatrix(0, 0.24, 0));
+    for (const [ry, r] of [[0.24, 0.28], [0.38, 0.42], [0.52, 0.56]]) {
+      appendGeo(doc, buffer, m, new THREE.TorusGeometry(r, 0.025, 8, 24), mats.iceGlow, makeMatrix(0, ry, 0, Math.PI / 2, 0, 0));
+    }
   }
 
   await writeOptimizedGLB(doc, 'hospital.glb');
@@ -220,49 +228,25 @@ async function buildHospitalGLB() {
 async function buildAICoreGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
-  // Comp_ConsolePedestal
   {
     const m = addGroup('Comp_ConsolePedestal');
     appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.38, 1.5, 0.2, 8), mats.darkSteel, makeMatrix(0, 0.1, 0));
     appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.06, 1.2, 0.12, 8), mats.titanium, makeMatrix(0, 0.26, 0));
     appendGeo(doc, buffer, m, new THREE.TorusGeometry(1.12, 0.028, 8, 32), mats.iceGlow, makeMatrix(0, 0.33, 0, Math.PI / 2, 0, 0));
   }
-
-  // Comp_DataRing
   {
     const m = addGroup('Comp_DataRing');
     appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.95, 0.07, 10, 32), mats.titanium, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
     appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.8, 0.032, 8, 32), mats.iceGlow, makeMatrix(0, 0.06, 0, Math.PI / 2 + 0.18, 0, 0));
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.12, 0.15, 0.18), mats.darkSteel, makeMatrix(Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95, 0, -a, 0));
-    }
   }
-
-  // Comp_QuantumCore: Open titanium containment gimbals + vertical pylons revealing sapphire core!
   {
     const m = addGroup('Comp_QuantumCore');
     appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.52, 0), mats.glassBlue, makeMatrix(0, 0, 0));
     appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.3, 0), mats.iceGlow, makeMatrix(0, 0, 0));
-    // Open intersecting titanium gimbal containment rings
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.68, 0.032, 8, 28), mats.titanium, makeMatrix(0, 0, 0, 0.45, 0.4, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.68, 0.032, 8, 28), mats.titanium, makeMatrix(0, 0, 0, -0.45, -0.4, Math.PI / 2));
-    // 4 slender vertical containment stanchions linking top & bottom cryogenic emitters
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-      appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.025, 0.025, 1.38, 6), mats.titanium, makeMatrix(Math.cos(a) * 0.56, 0, Math.sin(a) * 0.56));
-    }
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.42, 0.58, 0.12, 12), mats.darkSteel, makeMatrix(0, -0.72, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.58, 0.42, 0.12, 12), mats.darkSteel, makeMatrix(0, 0.72, 0));
   }
-
-  // Comp_AnalyticsFinL & Comp_AnalyticsFinR (Cleanly placed outside ring at X = +-1.22!)
   for (const name of ['Comp_AnalyticsFinL', 'Comp_AnalyticsFinR']) {
     const m = addGroup(name);
     appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.22, 1.32, 0.84), mats.darkSteel);
-    for (const y of [-0.42, -0.14, 0.14, 0.42]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.28, 0.05, 0.9), mats.titanium, makeMatrix(0, y, 0));
-    }
     appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.05, 1.16, 0.1), mats.iceGlow, makeMatrix(0, 0, 0.43));
   }
 
@@ -270,242 +254,252 @@ async function buildAICoreGLB() {
 }
 
 // =========================================================================
-// 3. music-studio.glb — Spatial Audio Mastering Suite
+// 3. music-studio.glb — PIXEL AUDIO DECK (Avengers HUD Music Player)
 // =========================================================================
 async function buildMusicStudioGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
-  // Comp_MixerConsole: Grounded desk chassis + faders + angled glass meter bridge + speaker pedestals
+  // Comp_MixerConsole: Futuristic Stark-HUD circular & octagonal audio console deck
   {
     const m = addGroup('Comp_MixerConsole');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.2, 0.28, 1.36), mats.darkSteel, makeMatrix(0, 0.14, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.14, 0.36, 1.4), mats.oakWood, makeMatrix(-1.08, 0.18, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.14, 0.36, 1.4), mats.oakWood, makeMatrix(1.08, 0.18, 0));
-    for (let f = -0.78; f <= 0.78; f += 0.195) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.045, 0.04, 0.5), mats.titanium, makeMatrix(f, 0.29, 0.22));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.065, 0.07, 0.1), mats.iceGlow, makeMatrix(f, 0.32, 0.16 + Math.sin(f * 3) * 0.14));
-    }
-    // Glass VU Meter Bridge + Monitor Tower Stand Supports
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.9, 0.26, 0.1), mats.glassBlue, makeMatrix(0, 0.39, -0.44, -0.32, 0, 0));
-    for (const sx of [-0.78, 0.78]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.24, 0.24, 0.32), mats.titanium, makeMatrix(sx, 0.38, -0.5));
-    }
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.36, 1.48, 0.18, 8), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(1.22, 0.032, 8, 32), mats.iceGlow, makeMatrix(0, 0.2, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.95, 0.025, 8, 28), mats.medBeacon, makeMatrix(0, 0.22, 0, Math.PI / 2, 0, 0));
+    // Tactile playback transport pads (Previous, Play Triangle, Next)
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.26, 0.06, 0.22), mats.titanium, makeMatrix(-0.42, 0.21, 0.72));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.18, 0.18, 0.08, 3), mats.iceGlow, makeMatrix(0, 0.22, 0.72, 0, Math.PI / 2, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.26, 0.06, 0.22), mats.titanium, makeMatrix(0.42, 0.21, 0.72));
   }
 
-  // Comp_SynthDeck: Cleanly grounded synthesizer chassis with realistic keyboard & OLED wave display
+  // Comp_SynthDeck: Spinning Vinyl Hologram + 9 Live 3D Equalizer Spectrum Bars
   {
     const m = addGroup('Comp_SynthDeck');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.72, 0.14, 0.68), mats.titanium, makeMatrix(0, -0.02, 0, 0.14, 0, 0));
-    // White natural keys (tight realistic pitch)
-    for (let i = -10; i <= 10; i++) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.056, 0.045, 0.3), mats.ivory, makeMatrix(i * 0.064, 0.045, 0.11, 0.14, 0, 0));
-    }
-    // Raised sharp/flat black keys
-    for (let i = -9; i <= 9; i++) {
-      if ((i + 12) % 7 === 2 || (i + 12) % 7 === 6) continue;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.034, 0.055, 0.18), mats.darkSteel, makeMatrix(i * 0.064 + 0.032, 0.075, 0.04, 0.14, 0, 0));
-    }
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.38, 0.04, 0.09), mats.iceGlow, makeMatrix(0, 0.08, -0.2, 0.14, 0, 0));
+    // Futuristic HUD turntable disc
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.56, 0.56, 0.06, 28), mats.darkSteel, makeMatrix(-0.42, 0.02, -0.05));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.42, 0.025, 8, 28), mats.iceGlow, makeMatrix(-0.42, 0.06, -0.05, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16), mats.goldAccent, makeMatrix(-0.42, 0.06, -0.05));
+    // 9 Staggered glowing equalizer spectrum columns
+    const heights = [0.22, 0.42, 0.65, 0.48, 0.78, 0.56, 0.34, 0.6, 0.28];
+    heights.forEach((h, i) => {
+      const bx = 0.05 + i * 0.11;
+      const barMat = i % 3 === 0 ? mats.medBeacon : mats.iceGlow;
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.075, h, 0.12), barMat, makeMatrix(bx, h * 0.5, -0.05));
+    });
   }
 
-  // Comp_SpeakerArray
+  // Comp_SpeakerArray: Angled Avengers-HUD Curved Acoustic Wings & Visor Display
   {
     const m = addGroup('Comp_SpeakerArray');
-    for (const sx of [-0.78, 0.78]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.9, 0.54), mats.darkSteel, makeMatrix(sx, 0, 0));
-      appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.17, 0.028, 10, 20), mats.titanium, makeMatrix(sx, -0.1, 0.28));
-      appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.13, 0.05, 0.07, 16), mats.oakWood, makeMatrix(sx, -0.1, 0.25, Math.PI / 2, 0, 0));
-      appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.085, 0.018, 8, 16), mats.iceGlow, makeMatrix(sx, 0.23, 0.28));
+    for (const [sx, ry] of [[-0.88, 0.35], [0.88, -0.35]]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.48, 0.92, 0.36), mats.darkSteel, makeMatrix(sx, 0, 0, 0, ry, 0));
+      appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.17, 0.03, 10, 20), mats.iceGlow, makeMatrix(sx, -0.08, 0.19, 0, ry, 0));
+      appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.09, 0.02, 8, 16), mats.medBeacon, makeMatrix(sx, 0.24, 0.19, 0, ry, 0));
     }
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.78, 0.036, 8, 24, Math.PI), mats.titanium, makeMatrix(0, 0.44, 0));
+    // Sweeping Avengers-HUD curved visor arch across top
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.84, 0.045, 8, 28, Math.PI), mats.glassBlue, makeMatrix(0, 0.42, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.92, 0.28, 0.06), mats.glassBlue, makeMatrix(0, 0.45, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.76, 0.04, 0.07), mats.iceGlow, makeMatrix(0, 0.46, 0.03));
   }
 
   await writeOptimizedGLB(doc, 'music-studio.glb');
 }
 
 // =========================================================================
-// 4. commerce-hub.glb — Biophilic Geodesic Glass Campus (Zero buried mesh!)
+// 4. commerce-hub.glb — BRACO OMNIPULSE (AI E-Commerce & Pricing Analytics)
 // =========================================================================
 async function buildCommerceHubGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
-  // Comp_FulfillmentHub
+  // Comp_FulfillmentHub: Analytics dashboard stage & trend baseline
   {
     const m = addGroup('Comp_FulfillmentHub');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.5, 1.62, 0.2, 28), mats.darkSteel, makeMatrix(0, 0.1, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.3, 1.38, 0.08, 28), mats.oakWood, makeMatrix(0, 0.24, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(1.42, 0.045, 6, 28), mats.emeraldGreenery, makeMatrix(0, 0.24, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.42, 1.54, 0.18, 28), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.24, 1.3, 0.06, 28), mats.titanium, makeMatrix(0, 0.21, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(1.28, 0.03, 6, 32), mats.goldAccent, makeMatrix(0, 0.25, 0, Math.PI / 2, 0, 0));
   }
 
-  // Comp_CatalogDome: Grounded dome base + transparent conservatory hemisphere + titanium geodesic ribs!
+  // Comp_CatalogDome: Competitor Pricing Rising 3D Bar Chart & Deal Radar Scope
   {
     const m = addGroup('Comp_CatalogDome');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.76, 0.8, 0.12, 20), mats.limestone, makeMatrix(0, 0.06, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.62, 0.62, 0.05, 18), mats.oakWood, makeMatrix(0, 0.15, 0));
-    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.74, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), mats.glassBlue, makeMatrix(0, 0.1, 0));
-    // Structural geodesic meridian ribs hugging exterior
-    for (let r = 0; r < 3; r++) {
-      appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.75, 0.025, 6, 24, Math.PI), mats.titanium, makeMatrix(0, 0.1, 0, 0, (r / 3) * Math.PI, 0));
-    }
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.76, 0.035, 8, 24), mats.titanium, makeMatrix(0, 0.12, 0, Math.PI / 2, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.24, 0.025, 8, 16), mats.iceGlow, makeMatrix(0, 0.82, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.12, 0.08, 0.86), mats.darkSteel, makeMatrix(0, 0.04, 0));
+    const bars = [
+      [-0.38, 0.32, mats.iceGlow],
+      [-0.14, 0.56, mats.emeraldGlow],
+      [0.12, 0.84, mats.goldAccent],
+      [0.38, 0.64, mats.iceGlow],
+    ];
+    bars.forEach(([bx, h, mat]) => {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.18, h, 0.26), mat, makeMatrix(bx, 0.08 + h * 0.5, 0));
+    });
+    // Translucent deal radar dome over pricing chart
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.54, 0.025, 8, 24), mats.titanium, makeMatrix(0, 1.02, 0, Math.PI / 2, 0, 0));
   }
 
-  // Comp_StorefrontPavilion
+  // Comp_StorefrontPavilion: Localized Advertisement Billboard + E-Commerce Kiosk
   {
     const m = addGroup('Comp_StorefrontPavilion');
-    for (let lvl = 0; lvl < 3; lvl++) {
-      const y = lvl * 0.34;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.04, 0.065, 0.84), mats.limestone, makeMatrix(0, y + 0.03, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.94, 0.26, 0.72), mats.glassBlue, makeMatrix(0, y + 0.19, 0));
-    }
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.06, 0.07, 0.84), mats.emeraldGreenery, makeMatrix(0, 1.05, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.92, 0.14, 0.66), mats.titanium, makeMatrix(0, 0.07, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.86, 0.96, 0.1), mats.darkSteel, makeMatrix(0, 0.6, -0.18));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.76, 0.78, 0.06), mats.glassBlue, makeMatrix(0, 0.6, -0.12));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.14, 0.07), mats.goldAccent, makeMatrix(0, 0.78, -0.1));
+    // Sculpted Shopping Bag / Retail Marker beside ad screen
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.32, 0.34, 0.24), mats.emeraldGlow, makeMatrix(0, 0.32, 0.16));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.1, 0.022, 8, 16, Math.PI), mats.titanium, makeMatrix(0, 0.49, 0.16));
   }
 
-  // Comp_CheckoutAtrium (Clean skybridge span linking Dome & Pavilion)
+  // Comp_CheckoutAtrium: Creator Recommendations Spotlight Ring & Megaphone Bridge
   {
     const m = addGroup('Comp_CheckoutAtrium');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.05, 0.22, 0.38), mats.glassBlue);
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.1, 0.05, 0.42), mats.titanium, makeMatrix(0, 0.13, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.1, 0.05, 0.42), mats.titanium, makeMatrix(0, -0.13, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.14, 0.14, 0.32, 16), mats.iceGlow);
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.46, 0.035, 8, 24), mats.goldAccent, makeMatrix(0, 0.16, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.24, 0.42, 16), mats.iceGlow, makeMatrix(0, 0.34, 0, 0, 0, -Math.PI * 0.35));
+    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.18, 14, 14), mats.goldAccent, makeMatrix(-0.22, 0.38, 0));
   }
 
   await writeOptimizedGLB(doc, 'commerce-hub.glb');
 }
 
 // =========================================================================
-// 5. library-center.glb — Non-Intersecting Rotunda, Archive Stacks & Theater
+// 5. library-center.glb — STUDY VAULT (Cosmic Glassmorphism Vault & Books)
 // =========================================================================
 async function buildLibraryCenterGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
-  // Comp_KnowledgePlaza
+  // Comp_KnowledgePlaza: Obsidian cosmic glassmorphism circular stage
   {
     const m = addGroup('Comp_KnowledgePlaza');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.55, 1.66, 0.18, 32), mats.limestone, makeMatrix(0, 0.09, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.36, 1.44, 0.08, 32), mats.oakWood, makeMatrix(0, 0.22, 0));
-    appendGeo(doc, buffer, m, new THREE.RingGeometry(0.98, 1.14, 32), mats.glassBlue, makeMatrix(0, 0.27, 0, -Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.44, 1.56, 0.18, 32), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.26, 1.32, 0.07, 32), mats.glassBlue, makeMatrix(0, 0.21, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(1.28, 0.032, 8, 36), mats.violetGlow, makeMatrix(0, 0.26, 0, Math.PI / 2, 0, 0));
   }
 
-  // Comp_LibraryAtrium (Compact r=0.64 central glass reading rotunda clearing both flanking wings!)
+  // Comp_LibraryAtrium: Cosmic Orbiting Planet Vault Chamber
   {
     const m = addGroup('Comp_LibraryAtrium');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.62, 0.66, 1.12, 22, 1, true), mats.glassBlue, makeMatrix(0, 0.56, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.54, 0.56, 0.06, 20), mats.oakWood, makeMatrix(0, 0.52, 0));
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.035, 1.14, 0.06), mats.titanium, makeMatrix(Math.cos(a) * 0.64, 0.56, Math.sin(a) * 0.64, 0, -a, 0));
-    }
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.64, 0.045, 8, 24), mats.limestone, makeMatrix(0, 1.12, 0, Math.PI / 2, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.26, 0.032, 8, 20), mats.iceGlow, makeMatrix(0, 1.15, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.92, 1.05, 0.92), mats.glassBlue, makeMatrix(0, 0.56, 0));
+    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.26, 18, 16), mats.violetGlow, makeMatrix(0, 0.6, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.42, 0.028, 8, 28), mats.iceGlow, makeMatrix(0, 0.6, 0, 0.55, 0.35, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.46, 0.02, 8, 28), mats.goldAccent, makeMatrix(0, 0.6, 0, -0.45, -0.2, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.96, 0.07, 0.96), mats.titanium, makeMatrix(0, 1.1, 0));
   }
 
-  // Comp_ArchiveStacks (Cleanly west wing, zero overlap with rotunda!)
+  // Comp_ArchiveStacks: Stacked Colorful Study Books + Frosted UI Cards
   {
     const m = addGroup('Comp_ArchiveStacks');
-    for (let s = 0; s < 4; s++) {
-      const y = s * 0.28;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.76, 0.055, 0.74), mats.oakWood, makeMatrix(0, y + 0.03, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.68, 0.21, 0.64), mats.glassBlue, makeMatrix(0, y + 0.16, 0));
-    }
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.78, 0.07, 0.76), mats.titanium, makeMatrix(0, 1.16, 0));
+    const bookColors = [mats.medBeacon, mats.iceGlow, mats.violetGlow, mats.goldAccent];
+    bookColors.forEach((mat, b) => {
+      const y = 0.08 + b * 0.14;
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.68 - b * 0.04, 0.1, 0.52), mat, makeMatrix(0, y, 0, 0, b * 0.16, 0));
+    });
+    // Vertical glassmorphic floating UI resource card behind books
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.64, 0.72, 0.06), mats.glassBlue, makeMatrix(0, 0.85, -0.18));
   }
 
-  // Comp_LectureTheater (Cleanly east semicircular amphitheater wing!)
+  // Comp_LectureTheater: Heavy Spoked Vault Lock Door (literally representing VAULT!)
   {
     const m = addGroup('Comp_LectureTheater');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.64, 0.72, 0.48, 18, 1, false, 0, Math.PI), mats.limestone, makeMatrix(0, 0.24, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.66, 0.66, 0.07, 18, 1, false, 0, Math.PI), mats.oakWood, makeMatrix(0, 0.51, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.16, 0.05, 0.1), mats.iceGlow, makeMatrix(0, 0.48, -0.04));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.48, 0.48, 0.18, 22), mats.titanium, makeMatrix(0, 0.5, 0, 0, Math.PI / 2, Math.PI / 2));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.32, 0.036, 8, 20), mats.violetGlow, makeMatrix(0.11, 0.5, 0, 0, Math.PI / 2, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.05, 0.52, 0.05), mats.goldAccent, makeMatrix(0.11, 0.5, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.05, 0.05, 0.52), mats.goldAccent, makeMatrix(0.11, 0.5, 0));
   }
 
   await writeOptimizedGLB(doc, 'library-center.glb');
 }
 
 // =========================================================================
-// 6. finance-vault.glb — Cleanly Separated Vault, Trading Floor & Clearing Tower
+// 6. finance-vault.glb — CURRENCY CONVERTER (Live API + Swap Coins + Fallback)
 // =========================================================================
 async function buildFinanceVaultGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
-  // Comp_TreasuryBase
+  // Comp_TreasuryBase: Sleek glass FX converter keypad & numeric input console
   {
     const m = addGroup('Comp_TreasuryBase');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(3.1, 0.2, 2.25), mats.darkSteel, makeMatrix(0, 0.1, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.75, 0.12, 1.95), mats.limestone, makeMatrix(0, 0.26, 0));
-    for (const x of [-1.05, -0.35, 0.35, 1.05]) {
-      appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.05, 0.06, 0.56, 10), mats.titanium, makeMatrix(x, 0.54, 0.92));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.85, 0.18, 2.05), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.55, 0.08, 1.78), mats.titanium, makeMatrix(0, 0.22, 0));
+    // Raised numeric calculator keypad keys along front deck
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 4; col++) {
+        appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.18, 0.05, 0.14), mats.glassBlue, makeMatrix(-0.35 + col * 0.24, 0.28, 0.45 + row * 0.22));
+      }
     }
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.1, 0.05, 0.18), mats.emeraldGlow, makeMatrix(0, 0.28, 0.2));
   }
 
-  // Comp_VaultCore (Sculpted titanium vault drum + spoked locking door cleanly clear of colonnade)
+  // Comp_VaultCore: Armored Fallback Rate Safeguard Vault Drum
   {
     const m = addGroup('Comp_VaultCore');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.54, 0.56, 0.88, 22), mats.darkSteel, makeMatrix(0, 0.44, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.56, 0.04, 8, 22), mats.titanium, makeMatrix(0, 0.44, 0, Math.PI / 2, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.26, 0.035, 8, 20), mats.iceGlow, makeMatrix(0, 0.44, 0.56));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.42, 0.04, 0.04), mats.titanium, makeMatrix(0, 0.44, 0.58));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.04, 0.42, 0.04), mats.titanium, makeMatrix(0, 0.44, 0.58));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.48, 0.52, 0.84, 22), mats.darkSteel, makeMatrix(0, 0.42, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.5, 0.04, 8, 24), mats.titanium, makeMatrix(0, 0.72, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.24, 0.036, 8, 20), mats.emeraldGlow, makeMatrix(0, 0.44, 0.49));
   }
 
-  // Comp_TradingFloor (Compact east glass trading hall)
+  // Comp_TradingFloor: Twin Upright Gold Currency Coins + Glowing Bidirectional Swap Arrows
   {
     const m = addGroup('Comp_TradingFloor');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.12, 0.58, 0.96), mats.glassBlue, makeMatrix(0, 0.3, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.0, 0.05, 0.82), mats.oakWood, makeMatrix(0, 0.04, 0));
-    for (const x of [-0.54, -0.18, 0.18, 0.54]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.045, 0.62, 1.0), mats.titanium, makeMatrix(x, 0.3, 0));
-    }
+    // Coin A (left) and Coin B (right) upright currency medallions
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.36, 0.36, 0.09, 24), mats.goldAccent, makeMatrix(-0.38, 0.56, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.36, 0.36, 0.09, 24), mats.titanium, makeMatrix(0.38, 0.56, 0, Math.PI / 2, 0, 0));
+    // Bidirectional <-> exchange arrows between the two currencies
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.06, 0.06), mats.iceGlow, makeMatrix(0, 0.68, 0.14));
+    appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.09, 0.16, 8), mats.iceGlow, makeMatrix(0.28, 0.68, 0.14, 0, 0, -Math.PI / 2));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.06, 0.06), mats.emeraldGlow, makeMatrix(0, 0.44, 0.14));
+    appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.09, 0.16, 8), mats.emeraldGlow, makeMatrix(-0.28, 0.44, 0.14, 0, 0, Math.PI / 2));
   }
 
-  // Comp_ClearingTower
+  // Comp_ClearingTower: Illuminated Exchange-Rate Board + Live API Relay Dish
   {
     const m = addGroup('Comp_ClearingTower');
-    for (let lvl = 0; lvl < 4; lvl++) {
-      const s = 1 - lvl * 0.09;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.8 * s, 0.26, 0.8 * s), mats.glassBlue, makeMatrix(0, lvl * 0.32 + 0.13, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.86 * s, 0.055, 0.86 * s), mats.titanium, makeMatrix(0, lvl * 0.32 + 0.28, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.95, 1.08, 0.24), mats.darkSteel, makeMatrix(0, 0.54, 0));
+    for (let r = 0; r < 4; r++) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.76, 0.11, 0.05), r % 2 === 0 ? mats.emeraldGlow : mats.goldAccent, makeMatrix(0, 0.24 + r * 0.22, 0.14));
     }
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.035, 0.1, 0.46, 8), mats.iceGlow, makeMatrix(0, 1.54, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.26, 0.028, 8, 20), mats.iceGlow, makeMatrix(0, 1.24, 0, Math.PI / 4, 0, 0));
   }
 
   await writeOptimizedGLB(doc, 'finance-vault.glb');
 }
 
 // =========================================================================
-// 7. worldport-tower.glb — Futuristic 3D Portfolio City & Skyscraper Model
+// 7. worldport-tower.glb — WORLDPORT (Futuristic City & Avengers Tower)
 // =========================================================================
 async function buildWorldportTowerGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
   {
     const m = addGroup('Comp_CityPlinth');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.45, 1.56, 0.18, 28), mats.darkSteel, makeMatrix(0, 0.09, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.32, 1.38, 0.06, 28), mats.glassBlue, makeMatrix(0, 0.21, 0));
-    for (const [bx, bz, h] of [[-0.85, 0.52, 0.42], [0.88, 0.46, 0.36], [-0.74, -0.68, 0.5], [0.78, -0.62, 0.44]]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.32, h, 0.32), mats.limestone, makeMatrix(bx, 0.24 + h * 0.5, bz));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.48, 1.6, 0.16, 32), mats.darkSteel, makeMatrix(0, 0.08, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.36, 1.42, 0.05, 32), mats.glassBlue, makeMatrix(0, 0.19, 0));
+    const blocks = [
+      [-0.95, 0.45, 0.48], [0.92, 0.52, 0.38], [-0.82, -0.68, 0.56],
+      [0.84, -0.66, 0.44], [-0.36, 0.96, 0.36], [0.42, -0.92, 0.5],
+    ];
+    for (const [bx, bz, h] of blocks) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.28, h, 0.28), mats.limestone, makeMatrix(bx, 0.22 + h * 0.5, bz));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.24, 0.04, 0.24), mats.iceGlow, makeMatrix(bx, 0.22 + h, bz));
     }
   }
   {
     const m = addGroup('Comp_TowerSpine');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.36, 0.52, 1.35, 16), mats.glassBlue, makeMatrix(-0.08, 0.68, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.18, 1.48, 0.52), mats.titanium, makeMatrix(-0.34, 0.74, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.12, 0.16, 0.65, 12), mats.darkSteel, makeMatrix(-0.22, 1.55, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.32, 0.54, 1.38, 20), mats.glassBlue, makeMatrix(-0.1, 0.7, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.18, 1.56, 0.44), mats.titanium, makeMatrix(-0.36, 0.78, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.06, 1.42, 0.06), mats.iceGlow, makeMatrix(-0.38, 0.76, 0.24));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.06, 0.16, 0.72, 12), mats.titanium, makeMatrix(-0.26, 1.65, 0));
   }
   {
     const m = addGroup('Comp_SkyDeck');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.95, 0.12, 0.58), mats.titanium, makeMatrix(0.24, 0.1, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.88, 0.24, 0.5), mats.glassBlue, makeMatrix(0.24, 0.26, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.96, 0.08, 0.58), mats.titanium, makeMatrix(0.24, 0.4, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.18, 0.028, 8, 20), mats.iceGlow, makeMatrix(-0.18, 0.26, 0.32));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.98, 0.1, 0.58), mats.titanium, makeMatrix(0.22, 0.08, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.88, 0.24, 0.5), mats.glassBlue, makeMatrix(0.22, 0.25, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.98, 0.08, 0.58), mats.titanium, makeMatrix(0.22, 0.4, 0));
+    // Sculpted V-Arrow Emblem Beacon Ring on side of penthouse
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.19, 0.032, 8, 24), mats.iceGlow, makeMatrix(-0.18, 0.24, 0.34));
   }
   {
     const m = addGroup('Comp_NavRing');
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.74, 0.028, 8, 32), mats.iceGlow, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.72, 0.03, 8, 32), mats.iceGlow, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.08, 0.06, 0.14), mats.titanium, makeMatrix(Math.cos(a) * 0.74, 0, Math.sin(a) * 0.74, 0, -a, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.09, 0.07, 0.16), mats.goldAccent, makeMatrix(Math.cos(a) * 0.72, 0, Math.sin(a) * 0.72, 0, -a, 0));
     }
   }
 
@@ -513,275 +507,390 @@ async function buildWorldportTowerGLB() {
 }
 
 // =========================================================================
-// 8. gylphpad-controller.glb — Smartphone Wireless Touchpad & Air Mouse
+// 8. gylphpad-controller.glb — GylphPad (Android Smartphone -> Laptop Air Mouse)
 // =========================================================================
 async function buildGylphPadGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
+  // Comp_ChargerDock: Tilted Target Laptop displaying Desktop Cursor Screen
   {
     const m = addGroup('Comp_ChargerDock');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.22, 1.34, 0.16, 24), mats.darkSteel, makeMatrix(0, 0.08, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.36, 0.14, 0.88), mats.titanium, makeMatrix(0, 0.22, -0.18, -0.25, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.32, 1.44, 0.14, 28), mats.darkSteel, makeMatrix(0, 0.07, 0));
+    // Open Laptop Base Keyboard + Angled Display Screen on rear-right
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.22, 0.06, 0.76), mats.titanium, makeMatrix(0.32, 0.18, -0.34, 0, -0.3, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.22, 0.76, 0.06), mats.darkSteel, makeMatrix(0.42, 0.56, -0.68, -0.18, -0.3, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.12, 0.64, 0.04), mats.glassBlue, makeMatrix(0.42, 0.56, -0.64, -0.18, -0.3, 0));
+    appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.07, 0.16, 4), mats.iceGlow, makeMatrix(0.44, 0.58, -0.6, 0, 0, 0.45));
   }
+
+  // Comp_PhoneBody: Android Smartphone Body Held Forward-Left as Wireless Touchpad
   {
     const m = addGroup('Comp_PhoneBody');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.86, 0.1, 1.62), mats.titanium, makeMatrix(0, 0.05, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.78, 0.04, 1.54), mats.darkSteel, makeMatrix(0, 0.11, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.72, 0.1, 1.32), mats.titanium, makeMatrix(-0.42, 0.1, 0.36, 0.25, 0.3, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.66, 0.04, 1.24), mats.darkSteel, makeMatrix(-0.42, 0.15, 0.34, 0.25, 0.3, 0));
   }
+
+  // Comp_TouchGlass: Capacitive Glass Touchpad + Crosshair + Left/Right Click Pads
   {
     const m = addGroup('Comp_TouchGlass');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.74, 0.04, 1.44), mats.glassBlue, makeMatrix(0, 0.02, 0));
-    appendGeo(doc, buffer, m, new THREE.RingGeometry(0.18, 0.23, 24), mats.iceGlow, makeMatrix(0, 0.05, -0.12, -Math.PI / 2, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.62, 0.02, 0.28), mats.iceGlow, makeMatrix(0, 0.045, 0.45));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.62, 0.04, 1.16), mats.glassBlue, makeMatrix(-0.42, 0.08, 0.34, 0.25, 0.3, 0));
+    appendGeo(doc, buffer, m, new THREE.RingGeometry(0.14, 0.19, 24), mats.iceGlow, makeMatrix(-0.44, 0.14, 0.28, -Math.PI / 2 + 0.25, 0.3, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.24, 0.03, 0.22), mats.iceGlow, makeMatrix(-0.56, 0.02, 0.68, 0.25, 0.3, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.24, 0.03, 0.22), mats.emeraldGlow, makeMatrix(-0.3, 0.02, 0.76, 0.25, 0.3, 0));
   }
+
+  // Comp_GyroGimbal: Air-Mouse Gyroscope Gimbals + Bluetooth Wave Arcs to Laptop
   {
     const m = addGroup('Comp_GyroGimbal');
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.78, 0.032, 8, 28), mats.iceGlow, makeMatrix(0, 0, 0, 0.45, 0.2, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.64, 0.026, 8, 24), mats.titanium, makeMatrix(0, 0, 0, -0.35, 0, 0.5));
-    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.18, 0), mats.iceGlow);
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.56, 0.028, 8, 28), mats.iceGlow, makeMatrix(-0.36, 0, 0.18, 0.45, 0.2, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.44, 0.024, 8, 24), mats.goldAccent, makeMatrix(-0.36, 0, 0.18, -0.35, 0, 0.5));
+    // Glowing Bluetooth radio arcs connecting smartphone to laptop
+    for (const r of [0.22, 0.36, 0.5]) {
+      appendGeo(doc, buffer, m, new THREE.TorusGeometry(r, 0.022, 6, 18, Math.PI * 0.65), mats.iceGlow, makeMatrix(0.05, 0.1, -0.18, Math.PI / 2, 0, -0.8));
+    }
   }
 
   await writeOptimizedGLB(doc, 'gylphpad-controller.glb');
 }
 
 // =========================================================================
-// 9. duelverse-arena.glb — Multiplayer Room & Mini-Game Platform
+// 9. duelverse-arena.glb — DUELVERSE (Multiplayer Rooms, Controllers & Scoreboard)
 // =========================================================================
 async function buildDuelVerseArenaGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
+  // Comp_LobbyHub: Multiplayer Gaming Room Deck with 3x3 Mini-Game Tile Board
   {
     const m = addGroup('Comp_LobbyHub');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.42, 1.52, 0.18, 8), mats.darkSteel, makeMatrix(0, 0.09, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.2, 1.24, 0.05, 8), mats.titanium, makeMatrix(0, 0.2, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(1.24, 0.03, 8, 8), mats.iceGlow, makeMatrix(0, 0.24, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.42, 1.54, 0.18, 8), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(1.24, 0.03, 8, 8), mats.iceGlow, makeMatrix(0, 0.2, 0, Math.PI / 2, 0, 0));
+    for (let gx = -1; gx <= 1; gx++) {
+      for (let gz = -1; gz <= 1; gz++) {
+        const tileMat = (gx + gz) % 2 === 0 ? mats.glassBlue : mats.violetGlow;
+        appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.24, 0.04, 0.24), tileMat, makeMatrix(gx * 0.28, 0.2, gz * 0.28));
+      }
+    }
   }
+
+  // Comp_PlayerPods: Two Sculpted 3D Game Controllers (P1 vs P2!)
   {
     const m = addGroup('Comp_PlayerPods');
-    for (const px of [-0.74, 0.74]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.44, 0.72), mats.darkSteel, makeMatrix(px, 0.22, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.48, 0.34, 0.06), mats.glassBlue, makeMatrix(px, 0.56, -0.22, -0.28, 0, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.36, 0.04, 0.12), mats.iceGlow, makeMatrix(px, 0.46, 0.14));
+    for (const [px, accent] of [[-0.86, mats.iceGlow], [0.86, mats.medBeacon]]) {
+      // Main Gamepad bridge + twin ergonomic handles + buttons
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.42, 0.12, 0.62), mats.darkSteel, makeMatrix(px, 0.22, 0));
+      appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.1, 0.12, 0.34, 10), mats.titanium, makeMatrix(px, 0.12, -0.26, 0.4, 0, 0));
+      appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.1, 0.12, 0.34, 10), mats.titanium, makeMatrix(px, 0.12, 0.26, -0.4, 0, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.14, 0.06, 0.24), accent, makeMatrix(px, 0.3, 0));
     }
   }
+
+  // Comp_ScoreboardArch: Live Dual-Team Scoreboard Archway
   {
     const m = addGroup('Comp_ScoreboardArch');
-    for (const ax of [-0.92, 0.92]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.14, 1.15, 0.2), mats.titanium, makeMatrix(ax, 0.57, 0));
+    for (const ax of [-0.94, 0.94]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.14, 1.15, 0.18), mats.titanium, makeMatrix(ax, 0.57, -0.18));
     }
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.92, 0.44, 0.16), mats.darkSteel, makeMatrix(0, 1.12, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.72, 0.3, 0.06), mats.glassBlue, makeMatrix(0, 1.12, 0.09));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.96, 0.44, 0.14), mats.darkSteel, makeMatrix(0, 1.12, -0.18));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.76, 0.26, 0.06), mats.iceGlow, makeMatrix(-0.46, 1.12, -0.1));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.76, 0.26, 0.06), mats.medBeacon, makeMatrix(0.46, 1.12, -0.1));
   }
+
+  // Comp_MiniGameHolo: Multi-Game Champion Crown Cube + Portal Ring
   {
     const m = addGroup('Comp_MiniGameHolo');
-    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.38, 0), mats.iceGlow);
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.52, 0.025, 8, 24), mats.titanium, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.32, 0), mats.goldAccent);
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.5, 0.028, 8, 24), mats.violetGlow, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
   }
 
   await writeOptimizedGLB(doc, 'duelverse-arena.glb');
 }
 
 // =========================================================================
-// 10. digital-room.glb — Utility Organizer Desk & Multi-Link Vault
+// 10. digital-room.glb — VENKAT'S DIGITAL ROOM (YouTube, Drive & Info Vault)
 // =========================================================================
 async function buildDigitalRoomGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
   {
     const m = addGroup('Comp_IndexCore');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.36, 1.46, 0.18, 24), mats.darkSteel, makeMatrix(0, 0.09, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.16, 1.22, 0.06, 24), mats.oakWood, makeMatrix(0, 0.21, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.38, 1.48, 0.18, 24), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.2, 1.26, 0.06, 24), mats.oakWood, makeMatrix(0, 0.21, 0));
   }
   {
     const m = addGroup('Comp_RoomDesk');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.95, 0.1, 0.96), mats.oakWood, makeMatrix(0, 0.54, 0.08));
-    for (const lx of [-0.84, 0.84]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.1, 0.54, 0.84), mats.titanium, makeMatrix(lx, 0.27, 0.08));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.88, 0.1, 0.92), mats.oakWood, makeMatrix(0, 0.54, 0.14));
+    for (const lx of [-0.8, 0.8]) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.1, 0.54, 0.8), mats.titanium, makeMatrix(lx, 0.27, 0.14));
     }
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.95, 0.04, 0.34), mats.titanium, makeMatrix(0, 0.61, 0.26));
   }
+  // Comp_LinkVault: Sculpted Color-Coded Link Organizer Compartments & Cloud Triangle
   {
     const m = addGroup('Comp_LinkVault');
-    for (let i = 0; i < 3; i++) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.48, 0.34, 0.42), mats.darkSteel, makeMatrix(-0.56 + i * 0.56, 0.18, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.36, 0.05, 0.04), mats.iceGlow, makeMatrix(-0.56 + i * 0.56, 0.22, 0.22));
-    }
+    const drawerMats = [mats.medBeacon, mats.goldAccent, mats.emeraldGlow];
+    drawerMats.forEach((mat, i) => {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.46, 0.32, 0.4), mats.darkSteel, makeMatrix(-0.56 + i * 0.56, 0.16, 0.12));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.32, 0.08, 0.04), mat, makeMatrix(-0.56 + i * 0.56, 0.2, 0.34));
+    });
   }
+  // Comp_MediaWall: YouTube Play Tile (Red Box + ▶ Triangle) & Drive Storage Panel
   {
     const m = addGroup('Comp_MediaWall');
-    for (const [mx, ry] of [[-0.64, 0.28], [0, 0], [0.64, -0.28]]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.56, 0.62, 0.06), mats.darkSteel, makeMatrix(mx, 0.34, -0.1, 0, ry, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.48, 0.5, 0.04), mats.glassBlue, makeMatrix(mx, 0.34, -0.06, 0, ry, 0));
-    }
+    // Left screen: Sculpted YouTube Screen with Play Wedge
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.84, 0.62, 0.08), mats.medBeacon, makeMatrix(-0.48, 0.36, -0.06, 0, 0.22, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.16, 0.16, 0.06, 3), mats.ivory, makeMatrix(-0.48, 0.36, 0, Math.PI / 2, 0, -Math.PI / 2));
+    // Right screen: Drive & Information Link Folder Matrix
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.84, 0.62, 0.08), mats.glassBlue, makeMatrix(0.48, 0.36, -0.06, 0, -0.22, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.18, 0.22, 0.06, 3), mats.goldAccent, makeMatrix(0.48, 0.42, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.56, 0.08, 0.06), mats.emeraldGlow, makeMatrix(0.48, 0.2, 0, 0, -0.22, 0));
   }
 
   await writeOptimizedGLB(doc, 'digital-room.glb');
 }
 
 // =========================================================================
-// 11. meridian-news.glb — AI News Aggregation & Political Dashboard
+// 11. meridian-news.glb — MERIDIAN BRIEF (News Globe + 3 Feeds + 6h Refresh)
 // =========================================================================
 async function buildMeridianNewsGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
+  // Comp_BroadcastDesk: Newsroom anchor pedestal + holographic World Globe
   {
     const m = addGroup('Comp_BroadcastDesk');
     appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.42, 1.54, 0.18, 24), mats.darkSteel, makeMatrix(0, 0.09, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.95, 1.05, 0.36, 18, 1, false, -0.9, 1.8), mats.titanium, makeMatrix(0, 0.36, 0.12));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.88, 0.96, 0.32, 18, 1, false, -0.9, 1.8), mats.titanium, makeMatrix(0, 0.34, 0.14));
+    // News Globe Hologram centered on anchor desk
+    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.28, 16, 14), mats.glassBlue, makeMatrix(-0.24, 0.68, 0.18));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.32, 0.02, 8, 24), mats.iceGlow, makeMatrix(-0.24, 0.68, 0.18, 0.45, 0, 0));
   }
+
+  // Comp_TickerWall: Tri-Panel Regional / AP Politics / Central Politics Feed Screens
   {
     const m = addGroup('Comp_TickerWall');
-    for (const [wx, ry] of [[-0.68, 0.35], [0, 0], [0.68, -0.35]]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.62, 0.78, 0.07), mats.darkSteel, makeMatrix(wx, 0.42, 0, 0, ry, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.66, 0.05), mats.glassBlue, makeMatrix(wx, 0.42, 0.03, 0, ry, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.46, 0.06, 0.04), mats.iceGlow, makeMatrix(wx, 0.64, 0.04, 0, ry, 0));
-    }
+    const feedColors = [mats.iceGlow, mats.goldAccent, mats.emeraldGlow];
+    [[-0.68, 0.32], [0, 0], [0.68, -0.32]].forEach(([wx, ry], idx) => {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.62, 0.82, 0.07), mats.darkSteel, makeMatrix(wx, 0.44, -0.05, 0, ry, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.68, 0.05), mats.glassBlue, makeMatrix(wx, 0.44, -0.02, 0, ry, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.46, 0.08, 0.04), feedColors[idx], makeMatrix(wx, 0.68, -0.01, 0, ry, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.44, 0.06, 0.04), mats.ivory, makeMatrix(wx, 0.48, -0.01, 0, ry, 0));
+    });
   }
+
+  // Comp_AIRadarTools: AI Tools Showcase Module beside Broadcast Desk
   {
     const m = addGroup('Comp_AIRadarTools');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.62, 0.72, 0.48), mats.darkSteel, makeMatrix(0, 0.36, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.52, 0.08, 0.5), mats.iceGlow, makeMatrix(0, 0.56, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.56, 0.52, 0.42), mats.darkSteel, makeMatrix(0.38, 0.28, 0.1));
+    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.18, 0), mats.violetGlow, makeMatrix(0.38, 0.68, 0.1));
   }
+
+  // Comp_RefreshBeacon: 6-Hour Auto-Refresh Satellite Dish + Orbital Clock Ring
   {
     const m = addGroup('Comp_RefreshBeacon');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.05, 0.08, 0.52, 8), mats.titanium, makeMatrix(0, 0.26, 0));
-    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.36, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), mats.glassBlue, makeMatrix(0, 0.58, 0, -Math.PI * 0.75, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.38, 0.025, 8, 24), mats.iceGlow, makeMatrix(0, 0.62, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.05, 0.08, 0.48, 8), mats.titanium, makeMatrix(0, 0.24, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.46, 0.032, 8, 28, Math.PI * 1.65), mats.emeraldGlow, makeMatrix(0, 0.56, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.06, 0.22, 0.04), mats.goldAccent, makeMatrix(0, 0.64, 0));
   }
 
   await writeOptimizedGLB(doc, 'meridian-news.glb');
 }
 
 // =========================================================================
-// 12. aego-emergency.glb — Healthcare Mobile Emergency Companion
+// 12. aego-emergency.glb — AEGO (Mobile Emergency UI + Chat + Dark/Light Modes)
 // =========================================================================
 async function buildAegoEmergencyGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
+  // Comp_EmergencyBase: Light & Dark Mode Dual Mobile Platform
   {
     const m = addGroup('Comp_EmergencyBase');
     appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.36, 1.48, 0.18, 28), mats.darkSteel, makeMatrix(0, 0.09, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.18, 1.24, 0.08, 28), mats.ivory, makeMatrix(0, 0.22, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.18, 1.24, 0.07, 28, 1, false, 0, Math.PI), mats.ivory, makeMatrix(0, 0.21, 0));
   }
+
+  // Comp_EmergencyBeacon: Mobile Emergency Screen + Glowing Red Medical Cross
   {
     const m = addGroup('Comp_EmergencyBeacon');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.58, 1.15, 0.42), mats.ivory, makeMatrix(0, 0.58, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.34, 0.1, 0.08), mats.medBeacon, makeMatrix(0, 0.9, 0.22));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.1, 0.34, 0.08), mats.medBeacon, makeMatrix(0, 0.9, 0.22));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.16, 0.22, 0.16, 16), mats.medBeacon, makeMatrix(0, 1.22, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.68, 1.18, 0.12), mats.titanium, makeMatrix(0.18, 0.6, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.58, 1.02, 0.08), mats.darkSteel, makeMatrix(0.18, 0.6, 0.05));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.36, 0.1, 0.06), mats.medBeacon, makeMatrix(0.18, 0.84, 0.1));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.1, 0.36, 0.06), mats.medBeacon, makeMatrix(0.18, 0.84, 0.1));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.46, 0.18, 0.06), mats.medBeacon, makeMatrix(0.18, 0.36, 0.1));
   }
+
+  // Comp_ChatGlass: Integrated Stacked Healthcare Chat Bubbles
   {
     const m = addGroup('Comp_ChatGlass');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.82, 0.98, 0.08), mats.glassBlue, makeMatrix(0, 0.5, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.12, 0.05), mats.iceGlow, makeMatrix(-0.08, 0.68, 0.05));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.12, 0.05), mats.ivory, makeMatrix(0.08, 0.44, 0.05));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.76, 0.92, 0.06), mats.glassBlue, makeMatrix(0, 0.5, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.48, 0.16, 0.06), mats.iceGlow, makeMatrix(-0.1, 0.72, 0.05));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.48, 0.16, 0.06), mats.ivory, makeMatrix(0.1, 0.48, 0.05));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.44, 0.16, 0.06), mats.emeraldGlow, makeMatrix(-0.1, 0.24, 0.05));
   }
+
+  // Comp_ThemeFrame: Sun vs Crescent Light/Dark UI Halo Ring
   {
     const m = addGroup('Comp_ThemeFrame');
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.76, 0.04, 8, 28), mats.titanium, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.52, 0.08, 0.52), mats.darkSteel, makeMatrix(-0.36, 0.05, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.52, 0.08, 0.52), mats.ivory, makeMatrix(0.36, 0.05, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.74, 0.036, 8, 28), mats.titanium, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.14, 12, 12), mats.goldAccent, makeMatrix(-0.56, 0.06, 0));
+    appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.14, 12, 12), mats.iceGlow, makeMatrix(0.56, 0.06, 0));
   }
 
   await writeOptimizedGLB(doc, 'aego-emergency.glb');
 }
 
 // =========================================================================
-// 13. ad-evidence.glb — AI Advertising Claim Verification Platform
+// 13. ad-evidence.glb — AD-EVIDENCE (Ad Claims -> 5 Evidence Sources -> Verdict Lens)
 // =========================================================================
 async function buildAdEvidenceGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
+  // Comp_VerifyBase: Verification Plinth + Extracted Advertising Claim Billboard
   {
     const m = addGroup('Comp_VerifyBase');
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.4, 1.52, 0.18, 6), mats.darkSteel, makeMatrix(0, 0.09, 0));
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.2, 1.28, 0.08, 6), mats.limestone, makeMatrix(0, 0.22, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.42, 1.54, 0.18, 6), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(1.22, 1.3, 0.08, 6), mats.limestone, makeMatrix(0, 0.22, 0));
+    // Extracted advertisement card facing front
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.88, 0.44, 0.08), mats.goldAccent, makeMatrix(0, 0.44, 0.72, -0.35, 0, 0));
   }
+
+  // Comp_SourcePillars: 5 Evidence Verification Pillars (Brand, Product, Retailer, Independent, Consumer)
   {
     const m = addGroup('Comp_SourcePillars');
     for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.24, 0.78, 0.24), mats.titanium, makeMatrix(Math.cos(a) * 0.85, 0.4, Math.sin(a) * 0.85, 0, -a, 0));
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.16, 0.12, 0.16), mats.iceGlow, makeMatrix(Math.cos(a) * 0.85, 0.84, Math.sin(a) * 0.85, 0, -a, 0));
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const px = Math.cos(a) * 0.88;
+      const pz = Math.sin(a) * 0.88;
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.22, 0.76, 0.22), mats.titanium, makeMatrix(px, 0.38, pz, 0, -a, 0));
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.16, 0.14, 0.16), mats.emeraldGlow, makeMatrix(px, 0.82, pz, 0, -a, 0));
+      // Laser verification conduit beam pointing inward toward center truth prism
+      appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.025, 0.025, 0.85, 6), mats.iceGlow, makeMatrix(px * 0.5, 0.65, pz * 0.5, 0, -a, Math.PI / 2));
     }
   }
+
+  // Comp_ClaimPrism: Central Claim Extraction Optical Prism
   {
     const m = addGroup('Comp_ClaimPrism');
-    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.46, 0), mats.glassBlue);
-    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.24, 0), mats.iceGlow);
+    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.42, 0), mats.glassBlue);
+    appendGeo(doc, buffer, m, new THREE.OctahedronGeometry(0.22, 0), mats.iceGlow);
   }
+
+  // Comp_AuditLens: Magnifying Glass Ring & Green Verified Checkmark
   {
     const m = addGroup('Comp_AuditLens');
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.54, 0.05, 8, 28), mats.titanium);
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.48, 0.48, 0.04, 24), mats.glassBlue, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.46, 0.055, 8, 28), mats.titanium);
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.42, 0.42, 0.04, 24), mats.glassBlue, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.04, 0.05, 0.46, 8), mats.darkSteel, makeMatrix(0.44, -0.44, 0, 0, 0, 0.78));
+    // Sculpted Checkmark Bars Inside Magnifying Glass
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.18, 0.06, 0.06), mats.emeraldGlow, makeMatrix(-0.08, -0.04, 0.04, 0, 0, -0.6));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.32, 0.06, 0.06), mats.emeraldGlow, makeMatrix(0.08, 0.04, 0.04, 0, 0, 0.75));
   }
 
   await writeOptimizedGLB(doc, 'ad-evidence.glb');
 }
 
 // =========================================================================
-// 14. v-vision-engine.glb — Interactive C Execution & Memory Visualizer
+// 14. v-vision-engine.glb — V-VISION (C Code Terminal -> Array Cells & Pointers)
 // =========================================================================
 async function buildVVisionEngineGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
+  // Comp_TerminalBase: C Programming Code Editor Terminal + Green Execute Trigger
   {
     const m = addGroup('Comp_TerminalBase');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.4, 0.2, 1.8), mats.darkSteel, makeMatrix(0, 0.1, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.15, 0.08, 1.55), mats.titanium, makeMatrix(0, 0.24, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.55, 0.18, 1.9), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.3, 0.06, 1.65), mats.titanium, makeMatrix(0, 0.21, 0));
+    // Tilted C code window screen on left half
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.95, 0.76, 0.07), mats.darkSteel, makeMatrix(-0.6, 0.64, -0.25, -0.18, 0.25, 0));
+    for (let ln = 0; ln < 4; ln++) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.72 - ln * 0.1, 0.07, 0.04), ln === 1 ? mats.goldAccent : mats.iceGlow, makeMatrix(-0.6, 0.44 + ln * 0.14, -0.21 + ln * 0.02, -0.18, 0.25, 0));
+    }
+    // Green Execute C Program Wedge Button
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.14, 0.14, 0.06, 3), mats.emeraldGlow, makeMatrix(-0.6, 0.26, 0.42, 0, Math.PI / 2, 0));
   }
+
+  // Comp_MemoryStack: Vertical RAM Variable Stack + Indexed Array Cells Grid
   {
     const m = addGroup('Comp_MemoryStack');
-    for (let lvl = 0; lvl < 4; lvl++) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.74, 0.22, 0.74), lvl % 2 === 0 ? mats.glassBlue : mats.titanium, makeMatrix(0, 0.14 + lvl * 0.28, 0));
+    // Vertical stack frames
+    for (let lvl = 0; lvl < 3; lvl++) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.62, 0.22, 0.54), lvl === 2 ? mats.iceGlow : mats.glassBlue, makeMatrix(0.54, 0.14 + lvl * 0.28, -0.32));
     }
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.52, 0.08, 0.52), mats.iceGlow, makeMatrix(0, 1.24, 0));
+    // Horizontal 4-cell Array[0..3] Memory Strip
+    for (let ai = 0; ai < 4; ai++) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.28, 0.22, 0.28), ai === 2 ? mats.goldAccent : mats.glassBlue, makeMatrix(-0.12 + ai * 0.32, 0.14, 0.35));
+    }
   }
+
+  // Comp_PointerGraph: Linked Data Structure Node Spheres + Arrow Bridges
   {
     const m = addGroup('Comp_PointerGraph');
-    for (const px of [-0.66, 0.66]) {
-      appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.2, 14, 14), mats.iceGlow, makeMatrix(px, 0.3, 0));
+    for (const [px, accent] of [[-0.56, mats.iceGlow], [0.0, mats.violetGlow], [0.56, mats.emeraldGlow]]) {
+      appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.18, 14, 14), accent, makeMatrix(px, 0.24, 0));
     }
-    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.04, 0.04, 1.32, 8), mats.titanium, makeMatrix(0, 0.3, 0, 0, 0, Math.PI / 2));
+    // Directional arrow shafts linking memory nodes
+    appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.035, 0.035, 1.12, 8), mats.titanium, makeMatrix(0, 0.24, 0, 0, 0, Math.PI / 2));
+    appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.075, 0.16, 8), mats.goldAccent, makeMatrix(0.32, 0.24, 0, 0, 0, -Math.PI / 2));
   }
+
+  // Comp_ExecutionHalo: Function Call Frame Orbital Ring
   {
     const m = addGroup('Comp_ExecutionHalo');
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.86, 0.036, 8, 28), mats.iceGlow, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.12, 0.38, 0.08), mats.darkSteel, makeMatrix(0, 0.15, -0.78));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.82, 0.034, 8, 28), mats.iceGlow, makeMatrix(0, 0, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.96, 0.26, 0.06), mats.violetGlow, makeMatrix(0, 0.12, -0.74));
   }
 
   await writeOptimizedGLB(doc, 'v-vision-engine.glb');
 }
 
 // =========================================================================
-// 15. pathwise-gps.glb — GPS Journey Recorder & Memory Replay Map
+// 15. pathwise-gps.glb — PATHWISE (Road Map + Landmarks + Glowing GPS Route)
 // =========================================================================
 async function buildPathWiseGpsGLB() {
   const { doc, buffer, mats, addGroup } = createProjectDoc();
 
+  // Comp_TerrainMap: Layered City Roads, Park Blocks & Miniature Buildings
   {
     const m = addGroup('Comp_TerrainMap');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.55, 0.18, 1.95), mats.darkSteel, makeMatrix(0, 0.09, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.3, 0.08, 1.72), mats.limestone, makeMatrix(0, 0.22, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(1.05, 0.1, 0.8), mats.emeraldGreenery, makeMatrix(-0.45, 0.26, -0.3));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.6, 0.18, 1.98), mats.darkSteel, makeMatrix(0, 0.09, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.36, 0.07, 1.74), mats.limestone, makeMatrix(0, 0.21, 0));
+    // Sculpted street grid + neighborhood landmark blocks & park
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(2.36, 0.03, 0.22), mats.darkSteel, makeMatrix(0, 0.26, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.22, 0.03, 1.74), mats.darkSteel, makeMatrix(0, 0.26, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.75, 0.06, 0.56), mats.emeraldGreenery, makeMatrix(-0.62, 0.27, -0.45));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.26, 0.34, 0.26), mats.titanium, makeMatrix(0.58, 0.4, -0.48));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.24, 0.26, 0.32), mats.ivory, makeMatrix(-0.68, 0.36, 0.46));
   }
+
+  // Comp_RoutePath: Elevated Glowing Cyan GPS Tracked Journey Ribbon
   {
     const m = addGroup('Comp_RoutePath');
-    for (const [rx, rz, ry, len] of [[-0.55, 0.32, 0.3, 0.9], [0.05, 0.0, -0.45, 0.95], [0.58, -0.28, 0.2, 0.85]]) {
-      appendGeo(doc, buffer, m, new THREE.BoxGeometry(len, 0.07, 0.12), mats.iceGlow, makeMatrix(rx, 0.05, rz, 0, ry, 0));
+    const segments = [
+      [-0.65, 0.44, 0.25, 0.72],
+      [-0.12, 0.14, -0.58, 0.68],
+      [0.36, -0.18, 0.35, 0.68],
+      [0.78, -0.42, -0.2, 0.48],
+    ];
+    for (const [rx, rz, ry, len] of segments) {
+      appendGeo(doc, buffer, m, new THREE.BoxGeometry(len, 0.07, 0.11), mats.iceGlow, makeMatrix(rx, 0.06, rz, 0, ry, 0));
     }
   }
+
+  // Comp_LandmarkPins: Oversized Iconic Red GPS Teardrop Pins along Route
   {
     const m = addGroup('Comp_LandmarkPins');
-    for (const [px, pz] of [[-0.78, 0.42], [0.0, 0.05], [0.76, -0.38]]) {
-      appendGeo(doc, buffer, m, new THREE.CylinderGeometry(0.03, 0.03, 0.36, 8), mats.titanium, makeMatrix(px, 0.18, pz));
-      appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.14, 0.26, 10), mats.medBeacon, makeMatrix(px, 0.45, pz, Math.PI, 0, 0));
+    for (const [px, pz, mat] of [[-0.82, 0.52, mats.emeraldGlow], [-0.04, 0.08, mats.goldAccent], [0.82, -0.46, mats.medBeacon]]) {
+      appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.14, 0.28, 12), mat, makeMatrix(px, 0.18, pz, Math.PI, 0, 0));
+      appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.14, 12, 12), mat, makeMatrix(px, 0.34, pz));
+      appendGeo(doc, buffer, m, new THREE.SphereGeometry(0.06, 8, 8), mats.ivory, makeMatrix(px, 0.34, pz + 0.1));
     }
   }
+
+  // Comp_GpsTracker: Hovering Native Android Navigation Phone with Directional Route Arrow
   {
     const m = addGroup('Comp_GpsTracker');
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.54, 0.88, 0.1), mats.titanium, makeMatrix(0, 0.44, 0, -0.22, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.44, 0.72, 0.06), mats.glassBlue, makeMatrix(0, 0.45, 0.04, -0.22, 0, 0));
-    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.32, 0.024, 8, 24), mats.iceGlow, makeMatrix(0, 0.96, 0, Math.PI / 2, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.56, 0.92, 0.1), mats.titanium, makeMatrix(0, 0.46, 0, -0.25, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.BoxGeometry(0.46, 0.74, 0.06), mats.glassBlue, makeMatrix(0, 0.47, 0.04, -0.25, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.ConeGeometry(0.12, 0.26, 4), mats.iceGlow, makeMatrix(0, 0.48, 0.08, -0.25, 0, 0));
+    appendGeo(doc, buffer, m, new THREE.TorusGeometry(0.34, 0.024, 8, 24), mats.emeraldGlow, makeMatrix(0, 1.0, -0.1, Math.PI / 2, 0, 0));
   }
 
   await writeOptimizedGLB(doc, 'pathwise-gps.glb');
