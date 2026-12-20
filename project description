@@ -1,0 +1,173 @@
+# PROJECT PORTFOLIO
+
+## 01. WORLDPORT
+**Category:** 3D Web Development | Interactive Portfolio
+
+An immersive 3D portfolio website featuring a virtual futuristic city with Avengers Tower as its central environment. Users can explore the world, navigate through different spaces, and discover personal information, skills, projects, and achievements.
+
+**Key Features:**
+- Interactive 3D city environment.
+- Avengers Tower exploration.
+- First-person and guided navigation.
+- Interactive portfolio sections.
+- Immersive animations and visual effects.
+
+link: https://projects-tower.vercel.app/
+
+## 02.GylphPad
+**Category:** Android Development | Bluetooth Connectivity
+
+An Android application that transforms a smartphone into a wireless touchpad for controlling laptops and compatible devices. It supports Bluetooth communication, mouse controls, and motion-based Air Mouse functionality.
+
+**Key Features:**
+- Bluetooth device connectivity.
+- Wireless mouse and touchpad controls.
+- Cursor movement, clicking, and scrolling.
+- Gyroscope-based Air Mouse.
+- Smartphone motion controls.
+
+https://smart-controller.vercel.app/
+
+## 03. SWASTHYA CONNECT
+**Category:** Healthcare Technology | Social Impact
+
+A healthcare accessibility platform designed for rural and underserved communities. It helps users discover nearby medical facilities, access emergency assistance, and receive multilingual voice guidance.
+
+**Key Features:**
+- Location-based healthcare discovery.
+- Medical facility information.
+- Emergency assistance.
+- Multilingual voice guidance.
+- Offline-ready functionality.
+
+https://swasthya-connect-sigma.vercel.app/
+
+## 04. DUELVERSE
+**Category:** Web Development | Multiplayer Gaming
+
+A browser-based multiplayer gaming platform where users can create rooms, invite friends, and enjoy games together. It focuses on interactive gameplay and synchronized multiplayer experiences.
+
+**Key Features:**
+- Multiplayer gaming rooms.
+- Room creation and joining.
+- Friend invitations.
+- Real-time gameplay.
+- Live scoreboards.
+- Multiple mini-games.
+
+https://github.com/m-venkat-11/Duel-Verse
+
+## 05. PIXEL AUDIO DECK
+**Category:** Web Development | Music Application
+
+A futuristic music player inspired by Spider-Man and Avengers interfaces. It combines music playback functionality with a cinematic HUD-style interface and immersive visual elements.
+
+**Key Features:**
+- Futuristic music player interface.
+- Music playback controls.
+- Avengers-inspired HUD design.
+- Interactive dashboard.
+- Immersive visual effects.
+
+https://v-music-player-olive.vercel.app/
+
+## 06. VENKAT'S DIGITAL ROOM
+**Category:** Web Development | Utility Applications
+
+It is used to store youtube links,information,drive links etc so that we could easily store and access them
+
+https://m-venkat-11.github.io/theycallhimV.github.io/
+
+## 07. MERIDIAN BRIEF
+**Category:** AI Integration | News Aggregation
+
+A centralized news dashboard that organizes regional news, Andhra Pradesh politics, and Indian central politics. It also introduces useful AI tools and automatically refreshes news information every six hours.
+
+**Key Features:**
+- Categorized news dashboard.
+- Regional and political news.
+- AI tool discovery.
+- Automatic news updates.
+- Centralized information access.
+
+https://civix-liart.vercel.app/topic/geopolitics
+
+## 08. AEGO
+**Category:** Healthcare Technology | Mobile Application
+
+A modern healthcare application designed to provide convenient access to medical assistance through a user-friendly interface.
+
+**Key Features:**
+- Emergency assistance section.
+- Integrated chat interface.
+- Light and dark themes.
+- Smooth navigation.
+- Modern mobile UI.
+
+https://aego-emergencyhelper.netlify.app/
+
+## 09. STUDY VAULT
+**Category:** Web Development | Resource Management
+
+A digital resource organizer designed to store and access useful resources in one place. It combines structured resource management with a cosmic-inspired glassmorphism interface.
+
+**Key Features:**
+- Centralized resource organization.
+- Structured resource storage.
+- Easy navigation.
+- Cosmic-inspired visual design.
+- Modern glassmorphism interface.
+
+https://study-vault-ebon.vercel.app/
+
+## 10. BRACO OMNIPULSE
+**Category:** AI | E-commerce | Business Analytics
+
+An AI-powered business platform designed to analyze competitor pricing, identify market opportunities, and discover better deals. It also explores localized advertisement generation and creator recommendations based on actual purchase performance.
+
+https://omni-pulse-5xjc.vercel.app/dashboard
+
+11. AD-EVIDENCE
+Category: AI | Advertising Intelligence | Claim Verification
+
+AD-EVIDENCE is an AI-powered advertising verification platform designed to check the authenticity and accuracy of claims made in advertisements. It extracts statements from advertisements and verifies them against supporting evidence from official brand sources, product information, retailers, independent sources, and consumer reports.
+
+https://ad-evidence.vercel.app/
+
+
+12. V-VISION
+ – Interactive Code Execution & Visualization Platform
+Category: Software Development | Code Visualization | AI-Powered Learning
+
+V-VISION is an interactive programming platform designed to help students understand how code works internally. It allows users to write and execute actual C programs while visually observing how variables, memory, pointers, arrays, functions, and data structures change during execution.
+
+https://frontend-self-alpha-39.vercel.app/
+
+13. PATHWISE 
+Category: Android Development | GPS Navigation | Location-Based Technology
+
+PathWise is a native Android application designed to help users record, save, and remember the routes they travel. It uses GPS technology to track journeys and allows users to revisit previously travelled routes through interactive maps.
+
+The application focuses not only on navigation but also on building route awareness and helping users remember roads, landmarks, and places through journey replay and interactive memory quizzes.
+
+https://trackmypath.vercel.app/
+
+14. CURRENCY CONVERTER – Real-Time Exchange Platform
+Category: Web Development | API Integration | Financial Utilities
+
+A web-based currency conversion application designed to help users convert money between different international currencies. It uses exchange-rate APIs to retrieve updated currency values and calculate conversions based on the selected currencies and amount.
+
+The application provides a simple interface for selecting currencies, entering amounts, and viewing converted values. It also includes fallback support to maintain functionality when the primary exchange-rate API is unavailable.
+
+https://m-venkat-11.github.io/CCV/main.html
+
+# PRESENTATION GUIDELINES
+
+- Present all projects in a consistent, professional layout.
+- Use the original project names.
+- Keep descriptions concise and readable.
+- Display project categories and key features clearly.
+- Use individual project cards with dedicated detail sections.
+- Maintain a modern, futuristic visual identity.
+- Do not invent technologies, statistics, achievements, or project capabilities.
+- Keep the portfolio responsive across desktop, tablet, and mobile devices.
