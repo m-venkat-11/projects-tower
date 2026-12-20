@@ -206,6 +206,8 @@ export const TOWER_FLOORS: TowerFloorDefinition[] = [
   },
 ];
 
+export const PROJECT_OBJECT_SCALE = 0.58;
+
 /**
  * Computes a guaranteed interior-safe camera position looking inward from the open
  * Floor 1 atrium walkway toward a project pedestal or exploded component, so the camera
@@ -218,9 +220,9 @@ export function computeProjectInspectCameraPose(
 ): { position: [number, number, number]; target: [number, number, number] } {
   const [ax, ay, az] = anchorPosition;
   const [cx, cy, cz] = componentOffset;
-  const tx = ax + cx * 0.6;
-  const ty = ay + (isComponentFocus ? cy * 0.6 : 0.65);
-  const tz = az + cz * 0.6;
+  const tx = ax + cx * PROJECT_OBJECT_SCALE;
+  const ty = ay + (isComponentFocus ? cy * PROJECT_OBJECT_SCALE : 0.65);
+  const tz = az + cz * PROJECT_OBJECT_SCALE;
 
   // Bias interior viewpoint strictly toward open East-Center atrium room (1.2, 0)
   const dx = 1.2 - ax;

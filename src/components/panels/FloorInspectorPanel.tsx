@@ -94,44 +94,77 @@ export function FloorInspectorPanel() {
         )}
 
         {floor.index === 1 && (
-          <div className="space-y-2.5">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Interactive 3D Project Objects
-            </h3>
-            {projects.map((proj) => (
-              <div
-                key={proj.id}
-                className="rounded-xl border border-slate-700/70 bg-slate-900/65 p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-300">
-                    {proj.category}
-                  </span>
-                  <span className="text-[10px] text-slate-400">
-                    {proj.components.length} components
-                  </span>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Curated 3D Project Bays ({projects.length})
+              </h3>
+              <span className="rounded bg-sky-400/10 px-2 py-0.5 text-[10px] text-sky-300">
+                2 Gallery Tiers
+              </span>
+            </div>
+
+            {(
+              [
+                { label: 'Lower Atrium · Bays 01–08', items: projects.filter((p) => p.tier !== 'mezzanine') },
+                { label: 'Upper Mezzanine · Bays 09–14', items: projects.filter((p) => p.tier === 'mezzanine') },
+              ] as const
+            ).map((section) => (
+              <div key={section.label} className="space-y-2">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400 pt-1">
+                  {section.label}
                 </div>
-                <div className="mt-1 font-semibold text-white">{proj.name}</div>
-                <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
-                  {proj.description}
-                </p>
-                <div className="mt-2.5 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => inspectProject(proj.id)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 ring-1 ring-sky-400/40 hover:bg-sky-500/30"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    Inspect & Explode 3D
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => launchExternalUrl(proj.primaryUrl)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-sky-400/40"
-                  >
-                    Site <ExternalLink className="h-3 w-3" />
-                  </button>
-                </div>
+                {section.items.map((proj) => {
+                  const bayNumber = String(projects.findIndex((p) => p.id === proj.id) + 1).padStart(2, '0');
+                  return (
+                    <div
+                      key={proj.id}
+                      className="rounded-xl border border-slate-700/70 bg-slate-900/65 p-3 transition hover:border-sky-400/35"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-300 truncate">
+                          Bay {bayNumber} · {proj.categoryLabel ?? proj.category}
+                        </span>
+                        <span className="shrink-0 text-[10px] text-slate-400">
+                          {proj.components.length} modules
+                        </span>
+                      </div>
+                      <div className="mt-1 font-semibold text-white">{proj.name}</div>
+                      <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
+                        {proj.description}
+                      </p>
+                      {proj.features && proj.features.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {proj.features.slice(0, 3).map((feat) => (
+                            <span
+                              key={feat}
+                              className="rounded bg-slate-800/85 px-1.5 py-0.5 text-[10px] text-slate-300"
+                            >
+                              {feat}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="mt-2.5 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => inspectProject(proj.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 py-1.5 text-[11px] font-medium text-sky-100 ring-1 ring-sky-400/40 hover:bg-sky-500/30"
+                        >
+                          <Sparkles className="h-3 w-3" />
+                          Inspect & Explode 3D
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => launchExternalUrl(proj.primaryUrl)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-sky-400/40"
+                        >
+                          Open Link <ExternalLink className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             ))}
           </div>

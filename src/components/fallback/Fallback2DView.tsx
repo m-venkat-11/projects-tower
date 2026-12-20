@@ -67,10 +67,22 @@ export function Fallback2DView() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <span className="rounded bg-sky-400/15 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-sky-300">
-                      {project.category}
+                      {project.categoryLabel ?? project.category}
                     </span>
                     <h3 className="mt-2 text-xl font-semibold text-white">{project.name}</h3>
                     <p className="mt-1 max-w-2xl text-sm text-slate-300">{project.description}</p>
+                    {project.features && project.features.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {project.features.map((feat) => (
+                          <span
+                            key={feat}
+                            className="rounded-md border border-slate-700/70 bg-slate-900/75 px-2 py-0.5 text-[11px] text-slate-300"
+                          >
+                            {feat}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"

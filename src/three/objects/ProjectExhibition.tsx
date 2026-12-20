@@ -3,13 +3,12 @@ import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { computeProjectInspectCameraPose } from '../../data/defaultPortfolio';
+import { PROJECT_OBJECT_SCALE, computeProjectInspectCameraPose } from '../../data/defaultPortfolio';
 import { animationManager } from '../../engines/AnimationManager';
 import { ExplodedViewEngine } from '../../engines/ExplodedViewEngine';
 import { useWorldStore } from '../../store/useWorldStore';
 import type { PortfolioProject, ProjectComponentItem } from '../../types/worldport';
 
-const PROJECT_OBJECT_SCALE = 0.58;
 const projectExplodeEngine = new ExplodedViewEngine();
 
 function InteractiveProjectStructure({ project }: { project: PortfolioProject }) {
@@ -250,11 +249,7 @@ function InteractiveProjectStructure({ project }: { project: PortfolioProject })
       selectComponent(comp.id);
       const pose = computeProjectInspectCameraPose(
         [project.anchorPosition[0], project.anchorPosition[1] + towerShiftY, project.anchorPosition[2]],
-        [
-          comp.expandedTransform.position[0] * PROJECT_OBJECT_SCALE,
-          comp.expandedTransform.position[1] * PROJECT_OBJECT_SCALE,
-          comp.expandedTransform.position[2] * PROJECT_OBJECT_SCALE,
-        ],
+        comp.expandedTransform.position,
         true
       );
       requestCameraTransition(pose, 'focus_object');

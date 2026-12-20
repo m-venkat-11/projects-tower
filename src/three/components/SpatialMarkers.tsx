@@ -1,5 +1,5 @@
 import { Html } from '@react-three/drei';
-import { TOWER_FLOORS } from '../../data/defaultPortfolio';
+import { PROJECT_OBJECT_SCALE, TOWER_FLOORS, computeProjectInspectCameraPose } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
 
 export function SpatialMarkers() {
@@ -58,8 +58,8 @@ export function SpatialMarkers() {
         </>
       )}
 
-      {/* Exploded Project Component Architectural Callouts (matching exploded diagram labels) */}
-      {activeProject && projectExplodedState === 'expanded' && (
+      {/* Exploded Project Component Architectural Callouts (strictly scoped inside Floor 1) */}
+      {selectedFloorIndex === 1 && activeProject && projectExplodedState === 'expanded' && (
         <>
           {activeProject.components.map((comp) => {
             const [ax, ay, az] = activeProject.anchorPosition;
@@ -67,18 +67,26 @@ export function SpatialMarkers() {
             const isSelected = selectedComponentId === comp.id;
 
             return (
-              <group key={comp.id} position={[ax + cx, ay + cy + 1.15, az + cz]}>
-                <Html center distanceFactor={16} zIndexRange={[15, 0]}>
+              <group
+                key={comp.id}
+                position={[
+                  ax + cx * PROJECT_OBJECT_SCALE,
+                  ay + cy * PROJECT_OBJECT_SCALE + 0.72,
+                  az + cz * PROJECT_OBJECT_SCALE,
+                ]}
+              >
+                <Html center distanceFactor={14} zIndexRange={[15, 0]}>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       selectComponent(comp.id);
                       requestCameraTransition(
-                        {
-                          position: [ax + cx + 3.2, ay + cy + 2.0, az + cz + 4.2],
-                          target: [ax + cx, ay + cy, az + cz],
-                        },
+                        computeProjectInspectCameraPose(
+                          activeProject.anchorPosition,
+                          comp.expandedTransform.position,
+                          true
+                        ),
                         'focus_object'
                       );
                     }}
