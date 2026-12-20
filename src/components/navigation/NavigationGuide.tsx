@@ -4,7 +4,7 @@ import { useWorldStore, worldRuntime } from '../../store/useWorldStore';
 
 export function NavigationGuide() {
   const experienceState = useWorldStore((s) => s.experienceState);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
 
   if (experienceState === 'loading' || experienceState === 'intro' || experienceState === 'fallback_2d') {
     return null;

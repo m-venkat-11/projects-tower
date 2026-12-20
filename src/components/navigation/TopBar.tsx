@@ -22,57 +22,52 @@ export function TopBar() {
   const qualityOptions: QualityPreset[] = ['ULTRA', 'BALANCED', 'LITE'];
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-3 p-4 md:px-6">
-      {/* TOP LEFT: WORLDPORT LOGO */}
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2 p-2.5 md:px-4">
+      {/* TOP LEFT: COMPACT WORLDPORT MARK */}
       <button
         type="button"
         onClick={resetCamera}
-        className="pointer-events-auto wp-glass-panel group flex items-center gap-3 rounded-xl px-4 py-2.5 text-left transition hover:border-sky-300/40"
+        className="pointer-events-auto wp-glass-panel group flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-left transition hover:border-sky-300/40"
         title="Return to WORLDPORT Skyline Overview"
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400/25 to-blue-600/30 text-sky-300 ring-1 ring-sky-400/35">
-          <Building2 className="h-5 w-5" />
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400/25 to-blue-600/30 text-sky-300 ring-1 ring-sky-400/35">
+          <Building2 className="h-4 w-4" />
         </span>
-        <div>
-          <div className="text-sm font-semibold tracking-[0.24em] text-slate-100">
-            {settings.worldName}
-          </div>
-          <div className="text-[10px] font-medium tracking-[0.18em] text-sky-300/80">
-            {settings.tagline}
-          </div>
-        </div>
+        <span className="text-xs font-semibold tracking-[0.22em] text-slate-100">
+          {settings.worldName}
+        </span>
       </button>
 
       {/* TOP RIGHT: NAVIGATION + ENVIRONMENT CONTROLS */}
       <nav
         aria-label="Primary portfolio navigation"
-        className="pointer-events-auto wp-glass-panel flex flex-wrap items-center gap-1.5 rounded-xl p-1.5 text-xs"
+        className="pointer-events-auto wp-glass-panel flex flex-wrap items-center gap-1 rounded-xl p-1 text-[11px]"
       >
         <button
           type="button"
           onClick={() => selectFloor(0, true)}
-          className="rounded-lg px-3 py-1.5 font-medium text-slate-200 transition hover:bg-sky-400/15 hover:text-sky-200"
+          className="rounded-lg px-2.5 py-1 font-medium text-slate-200 transition hover:bg-sky-400/15 hover:text-sky-200"
         >
           About
         </button>
         <button
           type="button"
           onClick={() => selectFloor(1, true)}
-          className="rounded-lg px-3 py-1.5 font-medium text-slate-200 transition hover:bg-sky-400/15 hover:text-sky-200"
+          className="rounded-lg px-2.5 py-1 font-medium text-slate-200 transition hover:bg-sky-400/15 hover:text-sky-200"
         >
           Projects
         </button>
         <button
           type="button"
           onClick={() => selectFloor(5, true)}
-          className="rounded-lg px-3 py-1.5 font-medium text-slate-200 transition hover:bg-sky-400/15 hover:text-sky-200"
+          className="rounded-lg px-2.5 py-1 font-medium text-slate-200 transition hover:bg-sky-400/15 hover:text-sky-200"
         >
           Contact
         </button>
         <button
           type="button"
           onClick={() => launchExternalUrl(profile.contact.resumeUrl)}
-          className="rounded-lg bg-sky-400/15 px-3 py-1.5 font-medium text-sky-200 ring-1 ring-sky-400/30 transition hover:bg-sky-400/25"
+          className="rounded-lg bg-sky-400/15 px-2.5 py-1 font-medium text-sky-200 ring-1 ring-sky-400/30 transition hover:bg-sky-400/25"
         >
           Resume
         </button>

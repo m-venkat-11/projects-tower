@@ -28,27 +28,28 @@ export function SpatialMarkers() {
 
   return (
     <group name="Spatial_3D_HUD_Markers">
-      {/* Exterior Architectural Floor Callout Pins offset neatly beside the right silhouette edge */}
+      {/* Minimalist Architectural Edge Index Pins (reveal floor name cleanly on hover without cluttering 3D view!) */}
       {selectedFloorIndex === null && selectedProjectId === null && towerExplodedState === 'idle' && (
         <>
           {TOWER_FLOORS.map((floor) => {
-            const x = floor.index === 5 ? 36 : 22.5;
+            const x = floor.index === 5 ? 34.5 : 21.5;
             const y = floor.elevationY + 6.0;
             const z = 4.0;
 
             return (
               <group key={floor.key} position={[x, y, z]}>
-                <Html center distanceFactor={135} zIndexRange={[10, 0]}>
+                <Html center distanceFactor={145} zIndexRange={[10, 0]}>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       selectFloor(floor.index, true);
                     }}
-                    className="group flex items-center gap-1.5 rounded-full border border-slate-400/35 bg-[#0d131d]/92 px-2.5 py-0.5 text-[10px] font-medium text-slate-100 shadow-md transition hover:border-sky-300/70 hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                    className="group flex items-center gap-1 rounded-full border border-sky-300/35 bg-[#0b111c]/80 px-1.5 py-0.5 text-[9px] font-medium text-sky-200 shadow transition hover:border-sky-300 hover:bg-[#0d1624] cursor-pointer whitespace-nowrap"
+                    title={`${floor.code} — ${floor.title}`}
                   >
                     <span className="font-mono font-bold text-sky-300">{floor.code}</span>
-                    <span className="text-slate-200">{floor.title}</span>
+                    <span className="hidden group-hover:inline text-slate-200">{floor.title}</span>
                   </button>
                 </Html>
               </group>
