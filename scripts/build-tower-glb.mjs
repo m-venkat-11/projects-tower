@@ -693,11 +693,11 @@ async function buildAvengersTowerGLB() {
     for (const px of [fc.xLeft + 2.8, fc.xRight - 3.6]) {
       appendThreeGeometry(doc, buffer, mesh, new THREE.CylinderGeometry(0.28, 0.28, 12.0, 10), matDarkSteel, makeMatrix(px, fc.y + 6.4, -(fc.zHalf * 0.72)));
     }
-    // Warm architectural interior ceiling lighting cove ring visible cleanly through exterior curved glass at night
-    const coveRadius = Math.max(4.5, fc.zHalf * 0.62);
-    const coveCenterX = (fc.xLeft + fc.xRight) * 0.5 + 0.8;
-    const coveY = fc.name === 'Tower_Floor_5_Contact' ? 86.6 : fc.y + 9.4;
-    appendThreeGeometry(doc, buffer, mesh, new THREE.TorusGeometry(coveRadius, 0.16, 8, 32), matWarmInterior, makeMatrix(coveCenterX, coveY, 0, Math.PI / 2, 0, 0));
+    // Subtle warm ceiling light cove tucked flush under each upper floor soffit (zero floating mid-air halo!)
+    const coveRadius = Math.max(4.5, fc.zHalf * 0.54);
+    const coveCenterX = (fc.xLeft + fc.xRight) * 0.5 + 0.5;
+    const coveY = fc.name === 'Tower_Floor_5_Contact' ? 87.35 : fc.y + 13.6;
+    appendThreeGeometry(doc, buffer, mesh, new THREE.TorusGeometry(coveRadius, 0.14, 8, 32), matWarmInterior, makeMatrix(coveCenterX, coveY, 0, Math.PI / 2, 0, 0));
   }
 
   // Penthouse curved curtain wall (SEPARATE group inside Floor 5 so cutaway hides glass cleanly without hiding deck!)

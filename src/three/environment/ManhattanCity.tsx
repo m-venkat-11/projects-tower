@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LIGHTING_THEMES } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
 import {
@@ -174,6 +175,24 @@ export function ManhattanCity() {
   const roofTex = useMemo(() => createRoofBallastTexture(), []);
   const masonryTex = useMemo(() => createMasonryGrainTexture(), []);
   const cedarTex = useMemo(() => createCedarWaterTowerTexture(), []);
+  const naturalCanopyGeo = useMemo(() => {
+    const lobes = [
+      { pos: [0, 0.0, 0], scale: [1.0, 0.86, 1.0] },
+      { pos: [0.48, 0.16, 0.25], scale: [0.76, 0.72, 0.74] },
+      { pos: [-0.46, 0.12, -0.22], scale: [0.74, 0.7, 0.76] },
+      { pos: [0.15, 0.44, -0.32], scale: [0.68, 0.65, 0.7] },
+      { pos: [-0.22, -0.1, 0.42], scale: [0.66, 0.62, 0.68] },
+    ];
+    const parts = lobes.map((l) => {
+      const g = new THREE.SphereGeometry(0.88, 9, 7);
+      g.scale(l.scale[0], l.scale[1], l.scale[2]);
+      g.translate(l.pos[0], l.pos[1], l.pos[2]);
+      return g;
+    });
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((p) => p.dispose());
+    return merged;
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -183,8 +202,9 @@ export function ManhattanCity() {
       roofTex.dispose();
       masonryTex.dispose();
       cedarTex.dispose();
+      naturalCanopyGeo?.dispose();
     };
-  }, [asphaltTex, cedarTex, masonryTex, roofTex, roomAtlas, sidewalkTex]);
+  }, [asphaltTex, cedarTex, masonryTex, naturalCanopyGeo, roofTex, roomAtlas, sidewalkTex]);
 
   // Dual-material GLSL interior-mapped shader suite (matte stone vs crisp Fresnel glass!)
   const materials = useMemo(() => {
@@ -499,25 +519,26 @@ export function ManhattanCity() {
     }
 
     if (treeTrunkRef.current && treeCanopyARef.current && treeCanopyBRef.current && layout.trees.length > 0) {
-      const foliagePalette = ['#345c32', '#3f6b36', '#4a7034', '#6b7532'];
+      const foliagePalette = ['#2c402a', '#354a30', '#3d5135', '#475234'];
       layout.trees.forEach((tr, i) => {
         const [x, y, z] = tr.position;
         const s = tr.scale;
-        dummy.position.set(x, y + 1.4 * s, z);
-        dummy.rotation.set(0, i * 0.8, 0);
+        dummy.position.set(x, y + 1.3 * s, z);
+        dummy.rotation.set(0, i * 1.15, 0);
         dummy.scale.set(s, s, s);
         dummy.updateMatrix();
         treeTrunkRef.current.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(x, y + 3.4 * s, z);
-        dummy.scale.set(1.65 * s, 1.35 * s, 1.65 * s);
+        dummy.position.set(x, y + 3.05 * s, z);
+        dummy.scale.set(1.25 * s, 1.15 * s, 1.25 * s);
         dummy.updateMatrix();
         treeCanopyARef.current.setMatrixAt(i, dummy.matrix);
         color.set(foliagePalette[tr.variant % foliagePalette.length]);
         treeCanopyARef.current.setColorAt(i, color);
 
-        dummy.position.set(x + 0.55 * s, y + 3.95 * s, z - 0.35 * s);
-        dummy.scale.set(1.25 * s, 1.05 * s, 1.25 * s);
+        dummy.position.set(x + 0.35 * s, y + 3.45 * s, z - 0.25 * s);
+        dummy.rotation.set(0, i * 1.15 + 1.4, 0);
+        dummy.scale.set(0.95 * s, 0.9 * s, 0.95 * s);
         dummy.updateMatrix();
         treeCanopyBRef.current.setMatrixAt(i, dummy.matrix);
         treeCanopyBRef.current.setColorAt(i, color);
@@ -651,17 +672,17 @@ export function ManhattanCity() {
         />
       </instancedMesh>
 
-      {/* Exact Double-Yellow Center Lines & White Crosswalks/Lane Dashes */}
+      {/* Exact Segmented Weathered Road Markings */}
       {yellowMarkings.length > 0 && (
         <instancedMesh ref={yellowMarkRef} args={[undefined, undefined, yellowMarkings.length]} name="Zone_C_YellowLines">
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial color="#c99b34" roughness={0.78} />
+          <meshStandardMaterial color="#b38b34" roughness={0.82} />
         </instancedMesh>
       )}
       {whiteMarkings.length > 0 && (
         <instancedMesh ref={whiteMarkRef} args={[undefined, undefined, whiteMarkings.length]} name="Zone_C_WhiteMarkings">
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial color="#b9bec4" roughness={0.8} />
+          <meshStandardMaterial color="#939aa4" roughness={0.84} />
         </instancedMesh>
       )}
 
@@ -757,19 +778,33 @@ export function ManhattanCity() {
         </group>
       )}
 
-      {/* Multi-Lobe Avenue Street Trees & Pocket Park Groves */}
-      {layout.trees.length > 0 && (
+      {/* Distant Northern Headland / Palisades & Bronx Horizon Ridge */}
+      <group name="Zone_D_NorthHorizon" position={[0, 0, -960]}>
+        <mesh position={[0, -0.4, 0]}>
+          <boxGeometry args={[1800, 2.4, 240]} />
+          <meshStandardMaterial color="#343c47" roughness={0.94} />
+        </mesh>
+        <mesh position={[-380, 12, 0]}>
+          <boxGeometry args={[420, 24, 140]} />
+          <meshStandardMaterial color="#3a453e" roughness={0.94} />
+        </mesh>
+        <mesh position={[310, 9, 10]}>
+          <boxGeometry args={[340, 18, 120]} />
+          <meshStandardMaterial color="#3b424c" roughness={0.9} />
+        </mesh>
+      </group>
+
+      {/* Natural Multi-Lobe Avenue Street Trees & Pocket Park Groves */}
+      {layout.trees.length > 0 && naturalCanopyGeo && (
         <group name="Zone_C_UrbanTrees">
-          <instancedMesh ref={treeTrunkRef} args={[undefined, undefined, layout.trees.length]} castShadow>
-            <cylinderGeometry args={[0.16, 0.24, 2.8, 6]} />
-            <meshStandardMaterial color="#4d3d2f" roughness={0.92} />
+          <instancedMesh ref={treeTrunkRef} args={[undefined, undefined, layout.trees.length]}>
+            <cylinderGeometry args={[0.14, 0.22, 2.6, 6]} />
+            <meshStandardMaterial color="#42362b" roughness={0.94} />
           </instancedMesh>
-          <instancedMesh ref={treeCanopyARef} args={[undefined, undefined, layout.trees.length]} castShadow>
-            <icosahedronGeometry args={[1, 1]} />
+          <instancedMesh ref={treeCanopyARef} args={[naturalCanopyGeo, undefined, layout.trees.length]}>
             <meshStandardMaterial roughness={0.88} />
           </instancedMesh>
-          <instancedMesh ref={treeCanopyBRef} args={[undefined, undefined, layout.trees.length]} castShadow>
-            <icosahedronGeometry args={[1, 1]} />
+          <instancedMesh ref={treeCanopyBRef} args={[naturalCanopyGeo, undefined, layout.trees.length]}>
             <meshStandardMaterial roughness={0.88} />
           </instancedMesh>
         </group>
