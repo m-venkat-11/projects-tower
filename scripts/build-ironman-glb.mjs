@@ -243,9 +243,9 @@ const texRedCC = cloneTex(srcRedCC?.getClearcoatRoughnessTexture(), 'IM_Red_Clea
 // 1. Hot-Rod Candy Crimson Metallic Lacquer + Clearcoat Micro-Flake
 const matRed = outDoc
   .createMaterial('IM_Armor_Red')
-  .setBaseColorFactor([0.38, 0.015, 0.018, 1])
+  .setBaseColorFactor([0.44, 0.015, 0.018, 1])
   .setMetallicFactor(0.94)
-  .setRoughnessFactor(0.46)
+  .setRoughnessFactor(0.44)
   .setEmissiveFactor([0, 0, 0]);
 if (texRedMR) matRed.setMetallicRoughnessTexture(texRedMR);
 const redClearcoat = outCCExt
@@ -266,9 +266,9 @@ matRed.setExtension('KHR_materials_clearcoat', redClearcoat);
 // 2. Brushed Champagne Titanium-Gold Alloy + Metallic Clearcoat
 const matGold = outDoc
   .createMaterial('IM_Armor_Gold')
-  .setBaseColorFactor([0.68, 0.44, 0.072, 1])
+  .setBaseColorFactor([0.72, 0.46, 0.074, 1])
   .setMetallicFactor(0.96)
-  .setRoughnessFactor(0.34)
+  .setRoughnessFactor(0.32)
   .setEmissiveFactor([0, 0, 0]);
 if (texGoldMR) matGold.setMetallicRoughnessTexture(texGoldMR);
 const goldClearcoat = outCCExt
@@ -277,12 +277,12 @@ const goldClearcoat = outCCExt
   .setClearcoatRoughnessFactor(0.18);
 matGold.setExtension('KHR_materials_clearcoat', goldClearcoat);
 
-// 3. Dark Machined Gunmetal Skeleton & Articulation Frame
+// 3. Deep Stealth Carbon-Obsidian Inner Joint Skeleton (subdued so Crimson & Gold dominate cleanly)
 const matGunmetal = outDoc
   .createMaterial('IM_Armor_Gunmetal')
-  .setBaseColorFactor([0.13, 0.14, 0.16, 1])
-  .setMetallicFactor(0.92)
-  .setRoughnessFactor(0.86)
+  .setBaseColorFactor([0.016, 0.017, 0.02, 1])
+  .setMetallicFactor(0.36)
+  .setRoughnessFactor(0.72)
   .setEmissiveFactor([0, 0, 0]);
 if (texGunMR) matGunmetal.setMetallicRoughnessTexture(texGunMR);
 

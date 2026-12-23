@@ -156,7 +156,7 @@ function createArcHaloTexture(): THREE.CanvasTexture {
 }
 
 /**
- * High-detail CC-BY-4.0 Iron Man Mark 85 Armor Suit (`/models/hero/ironman-mark85.glb?v=2` by LLIypuk)
+ * High-detail CC-BY-4.0 Iron Man Mark 85 Armor Suit (`/models/hero/ironman-mark85.glb?v=3` by LLIypuk)
  * rendered with authentic clearcoated PBR metallic roughness maps and baked vertex crevice AO,
  * seated flush inside an industrial Stark Hall-of-Armor bay on the upper cantilever roof deck (Y = 89.735).
  */
@@ -180,7 +180,7 @@ export function IronManSuit() {
     loader.setMeshoptDecoder(MeshoptDecoder);
 
     loader.load(
-      '/models/hero/ironman-mark85.glb?v=2',
+      '/models/hero/ironman-mark85.glb?v=3',
       (gltf) => {
         if (cancelled) return;
         const root = gltf.scene;
@@ -214,8 +214,13 @@ export function IronManSuit() {
             // Preserve authentic clearcoat + metallic roughness textures + baked vertex AO
             mat.emissive.setHex(0x000000);
             mat.emissiveIntensity = 0;
-            mat.envMapIntensity =
-              mat.name === 'IM_Armor_Gold' ? 1.42 : mat.name === 'IM_Armor_Red' ? 1.32 : 1.18;
+            if (mat.name === 'IM_Armor_Gunmetal') {
+              // Render inner joint geometry double-sided & low-reflectance stealth charcoal so Crimson & Gold dominate
+              mat.side = THREE.DoubleSide;
+              mat.envMapIntensity = 0.26;
+            } else {
+              mat.envMapIntensity = mat.name === 'IM_Armor_Gold' ? 1.52 : 1.48;
+            }
             metals.push(mat);
           }
         });
@@ -226,7 +231,7 @@ export function IronManSuit() {
       },
       undefined,
       (err) => {
-        console.warn('Failed to load /models/hero/ironman-mark85.glb?v=2:', err);
+        console.warn('Failed to load /models/hero/ironman-mark85.glb?v=3:', err);
       }
     );
 
@@ -284,10 +289,16 @@ export function IronManSuit() {
       envMapIntensity: 1.2,
     });
     const edgeHighlight = new THREE.MeshStandardMaterial({
-      color: '#93a1b2',
-      metalness: 0.92,
-      roughness: 0.22,
-      envMapIntensity: 1.35,
+      color: '#5a636f',
+      metalness: 0.85,
+      roughness: 0.34,
+      envMapIntensity: 0.65,
+    });
+    const innerUndersuit = new THREE.MeshStandardMaterial({
+      color: '#14161b',
+      metalness: 0.34,
+      roughness: 0.78,
+      envMapIntensity: 0.2,
     });
     const frostedShaft = new THREE.MeshStandardMaterial({
       color: '#d9f0ff',
@@ -320,6 +331,7 @@ export function IronManSuit() {
         deckPlate,
         clampSteel,
         edgeHighlight,
+        innerUndersuit,
         frostedShaft,
         coveLed,
         floorStrip,
@@ -337,11 +349,12 @@ export function IronManSuit() {
   const isNight = settings.timeOfDay === 'twilight';
   useEffect(() => {
     for (const mat of armorMetalsRef.current) {
-      if (isNight) {
-        mat.envMapIntensity = mat.name === 'IM_Armor_Gold' ? 1.05 : 0.95;
+      if (mat.name === 'IM_Armor_Gunmetal') {
+        mat.envMapIntensity = isNight ? 0.2 : 0.26;
+      } else if (isNight) {
+        mat.envMapIntensity = mat.name === 'IM_Armor_Gold' ? 1.12 : 1.08;
       } else {
-        mat.envMapIntensity =
-          mat.name === 'IM_Armor_Gold' ? 1.42 : mat.name === 'IM_Armor_Red' ? 1.32 : 1.18;
+        mat.envMapIntensity = mat.name === 'IM_Armor_Gold' ? 1.52 : 1.48;
       }
     }
   }, [isNight, suitScene]);
@@ -415,37 +428,35 @@ export function IronManSuit() {
             <planeGeometry args={[1.44, 0.01]} />
           </mesh>
 
-          {/* Sealed Solid Dark Titanium Rear Bulkhead — zero gaps or sky bleed behind helmet */}
-          <mesh position={[0, 1.26, -0.055]} receiveShadow material={bayAssets.mats.bulkhead}>
-            <boxGeometry args={[1.64, 2.48, 0.06]} />
+          {/* Sealed Solid Dark Titanium Rear Bulkhead & Enclosed Alcove Side Walls (zero top-down gaps) */}
+          <mesh position={[0, 1.27, -0.028]} receiveShadow material={bayAssets.mats.bulkhead}>
+            <boxGeometry args={[1.68, 2.52, 0.08]} />
           </mesh>
 
-          {/* Left & Right Angled Industrial Louver Banks (14 beveled blades, no blocky white dashes) */}
-          {Array.from({ length: 14 }).map((_, idx) => {
-            const sy = 0.22 + idx * 0.16;
-            const isAboveChest = sy > 1.88;
-            if (isAboveChest) {
-              // Full-width dark brushed armor louvers cleanly framing helmet & upper shoulders
+          {/* Overlapping Industrial Louver Banks anchored directly into bulkhead (zero slit see-through from top) */}
+          {Array.from({ length: 16 }).map((_, idx) => {
+            const sy = 0.22 + idx * 0.14;
+            const isAboveBacklight = sy > 1.66;
+            if (isAboveBacklight) {
               return (
-                <group key={`top-louver-${idx}`} position={[0, sy, 0.005]}>
-                  <mesh castShadow receiveShadow rotation={[0.18, 0, 0]} material={bayAssets.mats.louverMetal}>
-                    <boxGeometry args={[1.38, 0.125, 0.09]} />
+                <group key={`top-louver-${idx}`} position={[0, sy, 0.015]}>
+                  <mesh castShadow receiveShadow rotation={[-0.18, 0, 0]} material={bayAssets.mats.louverMetal}>
+                    <boxGeometry args={[1.38, 0.145, 0.085]} />
                   </mesh>
-                  <mesh position={[0, 0.058, 0.042]} material={bayAssets.mats.edgeHighlight}>
-                    <boxGeometry args={[1.36, 0.008, 0.01]} />
+                  <mesh position={[0, -0.062, 0.044]} material={bayAssets.mats.edgeHighlight}>
+                    <boxGeometry args={[1.36, 0.007, 0.01]} />
                   </mesh>
                 </group>
               );
             }
-            // Side wing louvers flanking the central recessed hydraulic glow shaft
             return (
-              <group key={`side-louver-${idx}`} position={[0, sy, 0.01]}>
+              <group key={`side-louver-${idx}`} position={[0, sy, 0.018]}>
                 {[-0.45, 0.45].map((lx) => (
                   <group key={lx} position={[lx, 0, 0]}>
-                    <mesh castShadow receiveShadow rotation={[0.2, 0, 0]} material={bayAssets.mats.louverMetal}>
-                      <boxGeometry args={[0.48, 0.125, 0.095]} />
+                    <mesh castShadow receiveShadow rotation={[-0.18, 0, 0]} material={bayAssets.mats.louverMetal}>
+                      <boxGeometry args={[0.48, 0.145, 0.085]} />
                     </mesh>
-                    <mesh position={[lx < 0 ? 0.16 : -0.16, 0.056, 0.044]} material={bayAssets.mats.edgeHighlight}>
+                    <mesh position={[lx < 0 ? 0.16 : -0.16, -0.062, 0.044]} material={bayAssets.mats.edgeHighlight}>
                       <boxGeometry args={[0.14, 0.007, 0.01]} />
                     </mesh>
                   </group>
@@ -454,37 +465,44 @@ export function IronManSuit() {
             );
           })}
 
-          {/* Central Recessed Frosted Backlight Shaft (Ankles to Collar only, keeping Helmet framed on dark steel) */}
-          <mesh position={[0, 1.02, -0.012]} material={bayAssets.mats.frostedShaft}>
-            <planeGeometry args={[0.42, 1.66]} />
+          {/* Central Recessed Frosted Backlight Shaft capped cleanly below collar level (y = 0.16..1.62) */}
+          <mesh position={[0, 0.89, -0.004]} material={bayAssets.mats.frostedShaft}>
+            <planeGeometry args={[0.42, 1.44]} />
+          </mesh>
+          <mesh position={[0, 1.63, 0.028]} castShadow receiveShadow material={bayAssets.mats.clampSteel}>
+            <boxGeometry args={[0.48, 0.06, 0.14]} />
           </mesh>
           {/* Steel Cross-Rungs & Angled Mid-Torso Armor Cheeks inside Central Recess */}
-          {Array.from({ length: 8 }).map((_, idx) => (
-            <mesh key={`rung-${idx}`} position={[0, 0.28 + idx * 0.21, 0.012]} material={bayAssets.mats.clampSteel}>
-              <boxGeometry args={[0.44, 0.026, 0.03]} />
+          {Array.from({ length: 7 }).map((_, idx) => (
+            <mesh key={`rung-${idx}`} position={[0, 0.28 + idx * 0.21, 0.018]} material={bayAssets.mats.clampSteel}>
+              <boxGeometry args={[0.44, 0.026, 0.032]} />
             </mesh>
           ))}
           {[-0.22, 0.22].map((cx) => (
             <mesh
               key={`cheek-${cx}`}
-              position={[cx, 1.06, 0.045]}
+              position={[cx, 0.92, 0.048]}
               rotation={[0, cx < 0 ? 0.35 : -0.35, 0]}
               castShadow
               receiveShadow
               material={bayAssets.mats.structuralFrame}
             >
-              <boxGeometry args={[0.075, 0.78, 0.06]} />
+              <boxGeometry args={[0.075, 0.86, 0.065]} />
             </mesh>
           ))}
 
-          {/* Chamfered Multi-Step Outer Alcove Pillars + Soft Recessed Inner Light Channels */}
+          {/* Chamfered Multi-Step Outer Alcove Pillars + Lower Wing Gussets + Recessed Cove Light Channels */}
           {[-0.78, 0.78].map((px) => (
             <group key={px} position={[px, 1.26, 0.18]}>
               <mesh castShadow receiveShadow material={bayAssets.mats.clampSteel}>
-                <boxGeometry args={[0.2, 2.52, 0.52]} />
+                <boxGeometry args={[0.2, 2.52, 0.54]} />
               </mesh>
               <mesh position={[px > 0 ? -0.08 : 0.08, 0, 0.11]} castShadow material={bayAssets.mats.structuralFrame}>
-                <boxGeometry args={[0.08, 2.46, 0.32]} />
+                <boxGeometry args={[0.08, 2.46, 0.34]} />
+              </mesh>
+              {/* Side wing buttress tying pillar cleanly down to pedestal deck (eliminates open side void) */}
+              <mesh position={[0, -1.04, 0.38]} receiveShadow castShadow material={bayAssets.mats.clampSteel}>
+                <boxGeometry args={[0.16, 0.44, 0.44]} />
               </mesh>
               <mesh position={[px > 0 ? -0.105 : 0.105, 0, 0.15]} material={bayAssets.mats.coveLed}>
                 <boxGeometry args={[0.016, 2.28, 0.08]} />
@@ -492,14 +510,14 @@ export function IronManSuit() {
             </group>
           ))}
 
-          {/* Stepped Overhead Canopy Soffit & Recessed Spot Canister Strip */}
-          <mesh position={[0, 2.52, 0.21]} castShadow material={bayAssets.mats.clampSteel}>
-            <boxGeometry args={[1.78, 0.12, 0.64]} />
+          {/* Full-Depth Sealed Overhead Canopy Roof & Soffit extending cleanly back past rear bulkhead */}
+          <mesh position={[0, 2.53, 0.21]} castShadow receiveShadow material={bayAssets.mats.clampSteel}>
+            <boxGeometry args={[1.78, 0.12, 0.66]} />
           </mesh>
-          <mesh position={[0, 2.44, 0.3]} castShadow material={bayAssets.mats.structuralFrame}>
-            <boxGeometry args={[1.48, 0.06, 0.44]} />
+          <mesh position={[0, 2.45, 0.2]} castShadow material={bayAssets.mats.structuralFrame}>
+            <boxGeometry args={[1.5, 0.06, 0.64]} />
           </mesh>
-          <mesh position={[0, 2.41, 0.34]} material={bayAssets.mats.coveLed}>
+          <mesh position={[0, 2.415, 0.34]} material={bayAssets.mats.coveLed}>
             <boxGeometry args={[1.18, 0.016, 0.08]} />
           </mesh>
 
@@ -525,6 +543,24 @@ export function IronManSuit() {
         {suitScene && (
           <group ref={suitGroupRef} position={[0, 0.08, -0.02]} scale={2.16} name="IronMan_Mark85_Suit">
             <primitive object={suitScene} />
+            {/* Sealed Dark Carbon-Titanium Inner Endoskeleton Core (eliminates top-down hollow openings) */}
+            <group name="Armor_Inner_Endoskeleton">
+              <mesh position={[0, 0.85, -0.004]} material={bayAssets.mats.innerUndersuit}>
+                <cylinderGeometry args={[0.032, 0.044, 0.088, 20]} />
+              </mesh>
+              <mesh position={[0, 0.812, -0.022]} scale={[0.076, 0.034, 0.042]} material={bayAssets.mats.innerUndersuit}>
+                <sphereGeometry args={[1, 20, 16]} />
+              </mesh>
+              <mesh position={[0, 0.715, -0.008]} scale={[0.08, 0.095, 0.056]} material={bayAssets.mats.innerUndersuit}>
+                <sphereGeometry args={[1, 20, 16]} />
+              </mesh>
+              <mesh position={[-0.112, 0.784, -0.024]} scale={[0.032, 0.03, 0.03]} material={bayAssets.mats.innerUndersuit}>
+                <sphereGeometry args={[1, 16, 12]} />
+              </mesh>
+              <mesh position={[0.112, 0.784, -0.024]} scale={[0.032, 0.03, 0.03]} material={bayAssets.mats.innerUndersuit}>
+                <sphereGeometry args={[1, 16, 12]} />
+              </mesh>
+            </group>
             {/* Optical Radial Lens Halo centered directly at Mark 85 Chest Arc Reactor */}
             <sprite ref={arcHaloRef} position={[0.0019, 0.7548, 0.096]} scale={[0.088, 0.088, 1]}>
               <spriteMaterial
