@@ -10,8 +10,8 @@ import { useWorldStore } from '../../store/useWorldStore';
  * the crystal-clear front glass doors of the Iron Spider Showcase Cupboard.
  */
 export const IRON_SPIDER_INSPECT_POSE = {
-  position: [-1.74, 5.01, 5.19] as [number, number, number],
-  target: [-6.6, 4.78, 2.4] as [number, number, number],
+  position: [0.12, 5.08, 7.79] as [number, number, number],
+  target: [-5.2, 4.96, 5.6] as [number, number, number],
 };
 
 function createBrushedMetalTexture(): THREE.CanvasTexture {
