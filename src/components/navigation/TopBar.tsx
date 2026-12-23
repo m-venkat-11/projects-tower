@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Building2, Compass, Layers, Moon, Plus, SlidersHorizontal, Sun, Sunrise, Accessibility } from 'lucide-react';
+import { Building2, Compass, Moon, Plus, SlidersHorizontal, Sun, Sunrise, Accessibility } from 'lucide-react';
 import { useWorldStore } from '../../store/useWorldStore';
-import type { QualityPreset, TimeOfDay } from '../../types/worldport';
+import type { TimeOfDay } from '../../types/worldport';
 
 export function TopBar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -10,19 +10,16 @@ export function TopBar() {
   const experienceState = useWorldStore((s) => s.experienceState);
   const selectFloor = useWorldStore((s) => s.selectFloor);
   const setTimeOfDay = useWorldStore((s) => s.setTimeOfDay);
-  const setQualityPreset = useWorldStore((s) => s.setQualityPreset);
   const toggle2DFallback = useWorldStore((s) => s.toggle2DFallback);
   const openProjectManager = useWorldStore((s) => s.openProjectManager);
   const launchExternalUrl = useWorldStore((s) => s.launchExternalUrl);
   const resetCamera = useWorldStore((s) => s.resetCamera);
 
   const timeOptions: { id: TimeOfDay; label: string; icon: typeof Sun }[] = [
+    { id: 'daylight', label: 'Morning', icon: Sun },
     { id: 'golden_hour', label: 'Sunset', icon: Sunrise },
-    { id: 'daylight', label: 'Day', icon: Sun },
     { id: 'twilight', label: 'Night', icon: Moon },
   ];
-
-  const qualityOptions: QualityPreset[] = ['ULTRA', 'BALANCED', 'LITE'];
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-1.5 p-2 sm:p-2.5 md:px-4">
@@ -123,23 +120,6 @@ export function TopBar() {
           })}
         </div>
 
-        {/* Desktop Quality switcher */}
-        <label className="hidden items-center gap-1.5 rounded-lg px-2 py-1 text-slate-300 md:flex">
-          <Layers className="h-3.5 w-3.5 text-sky-300" />
-          <select
-            aria-label="Rendering quality preset"
-            value={settings.qualityPreset}
-            onChange={(e) => setQualityPreset(e.target.value as QualityPreset)}
-            className="bg-transparent text-xs font-medium text-slate-200 outline-none cursor-pointer"
-          >
-            {qualityOptions.map((q) => (
-              <option key={q} value={q} className="bg-[#0e1726] text-slate-100">
-                {q}
-              </option>
-            ))}
-          </select>
-        </label>
-
         <button
           type="button"
           onClick={() => {
@@ -188,13 +168,13 @@ export function TopBar() {
           )}
         </button>
 
-        {/* Mobile/Tablet Quick Environment & Navigation Drawer Toggle */}
+        {/* Mobile Quick Navigation Drawer Toggle */}
         <button
           type="button"
           onClick={() => setMobileMenuOpen((v) => !v)}
           aria-expanded={mobileMenuOpen}
-          aria-label="Quick menu and display settings"
-          className={`inline-flex md:hidden items-center justify-center rounded-lg p-1.5 transition ${
+          aria-label="Quick menu and lighting settings"
+          className={`inline-flex sm:hidden items-center justify-center rounded-lg p-1.5 transition ${
             mobileMenuOpen
               ? 'bg-sky-400/20 text-sky-200 ring-1 ring-sky-400/40'
               : 'text-slate-300 hover:bg-slate-800/70'
@@ -204,7 +184,7 @@ export function TopBar() {
         </button>
 
         {mobileMenuOpen && (
-          <div className="wp-glass-panel absolute right-0 top-12 z-40 w-60 rounded-2xl p-3 shadow-2xl md:hidden">
+          <div className="wp-glass-panel absolute right-0 top-12 z-40 w-60 rounded-2xl p-3 shadow-2xl sm:hidden">
             <div className="grid grid-cols-2 gap-1.5 sm:hidden mb-2.5 pb-2.5 border-b border-slate-700/60">
               <button
                 type="button"
@@ -238,10 +218,10 @@ export function TopBar() {
               </button>
             </div>
 
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:hidden">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Lighting
             </div>
-            <div className="mt-1 grid grid-cols-3 gap-1 sm:hidden">
+            <div className="mt-1 grid grid-cols-3 gap-1">
               {timeOptions.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
@@ -255,26 +235,6 @@ export function TopBar() {
                 >
                   <Icon className="h-3 w-3" />
                   {label}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Graphics Quality
-            </div>
-            <div className="mt-1 grid grid-cols-3 gap-1">
-              {qualityOptions.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => setQualityPreset(q)}
-                  className={`rounded-lg py-1.5 text-[10px] font-semibold ${
-                    settings.qualityPreset === q
-                      ? 'bg-sky-500/25 text-sky-100 ring-1 ring-sky-400/45'
-                      : 'bg-slate-900/70 text-slate-300'
-                  }`}
-                >
-                  {q}
                 </button>
               ))}
             </div>

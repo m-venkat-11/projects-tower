@@ -2,7 +2,7 @@ import type { QualityPreset, WorldExperienceState } from '../types/worldport';
 
 export class WorldEngine {
   private state: WorldExperienceState = 'loading';
-  private quality: QualityPreset = 'BALANCED';
+  private quality: QualityPreset = 'ULTRA';
 
   getState(): WorldExperienceState {
     return this.state;

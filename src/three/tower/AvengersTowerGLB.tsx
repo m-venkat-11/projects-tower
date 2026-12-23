@@ -271,19 +271,23 @@ export function AvengersTowerGLB() {
     const isSunset = settings.timeOfDay === 'golden_hour';
     for (const mat of glassMaterialsRef.current) {
       mat.clearcoat = quality.enableGlassClearcoat ? 1.0 : 0;
-      mat.envMapIntensity = isNight ? 0.65 : isSunset ? 1.85 : 2.35;
+      mat.envMapIntensity = isNight ? 0.58 : isSunset ? 1.85 : 2.35;
       mat.needsUpdate = true;
     }
     for (const mat of titaniumMaterialsRef.current) {
-      mat.envMapIntensity = isNight ? 0.42 : isSunset ? 1.05 : 1.35;
+      mat.envMapIntensity = isNight ? 0.44 : isSunset ? 1.05 : 1.35;
     }
     for (const mat of warmGlowMaterialsRef.current) {
-      mat.emissiveIntensity = isNight ? 1.9 : isSunset ? 0.72 : 0.25;
+      const orig = meshEmissiveOriginalsRef.current.get(mat);
+      if (orig) mat.emissive.copy(orig);
+      mat.emissiveIntensity = isNight ? 1.85 : isSunset ? 0.72 : 0.25;
     }
     for (const mat of beaconGlowMaterialsRef.current) {
-      mat.emissiveIntensity = isNight ? 2.1 : isSunset ? 0.88 : 0.42;
+      const orig = meshEmissiveOriginalsRef.current.get(mat);
+      if (orig) mat.emissive.copy(orig);
+      mat.emissiveIntensity = isNight ? 1.95 : isSunset ? 0.88 : 0.42;
     }
-  }, [quality.enableGlassClearcoat, settings.timeOfDay, theme.towerWindowGlow]);
+  }, [quality.enableGlassClearcoat, settings.timeOfDay, theme.towerWindowGlow, towerScene]);
 
   const cutawaySettledRef = useRef<{ cutaway: boolean; floor: number | null; night: boolean } | null>(null);
 
@@ -360,32 +364,7 @@ export function AvengersTowerGLB() {
     }
   });
 
-  // Never tint the tower building blue on hover — preserve 100% pure photorealistic glass & steel!
-  useEffect(() => {
-    if (!towerScene) return;
-
-    for (const part of TOWER_PART_MANIFEST) {
-      const group = partGroupsRef.current.get(part.id);
-      if (!group) continue;
-
-      group.traverse((child) => {
-        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
-          const orig = meshEmissiveOriginalsRef.current.get(child.material);
-          if (orig) {
-            const isNight = settings.timeOfDay === 'twilight';
-            const isSunset = settings.timeOfDay === 'golden_hour';
-            child.material.emissive.copy(orig);
-            child.material.emissiveIntensity =
-              child.material.name.startsWith('Mat_IceBlueBeacon')
-                ? (isNight ? 1.82 : isSunset ? 0.88 : 0.42)
-                : child.material.name.startsWith('Mat_WarmInterior')
-                  ? (isNight ? 1.75 : isSunset ? 0.72 : 0.25)
-                  : 0;
-          }
-        }
-      });
-    }
-  }, [theme.towerWindowGlow, towerScene]);
+  // Never tint the tower building on hover — keep architectural lighting & emissive materials pure.
 
   // Animate ExplodedViewEngine transitions for the Avengers Tower
   useEffect(() => {
@@ -539,25 +518,23 @@ export function AvengersTowerGLB() {
     >
       <primitive object={towerScene} />
 
-      {/* Targeted Architectural Night Key Lights (2 lights instead of 4 for crisp 60fps shading) */}
-      {(isNight || isSunset) && (
-        <group name="Tower_Architectural_Lights">
-          <pointLight
-            position={[4, 14, 22]}
-            color="#ffe0b5"
-            intensity={isNight ? 58 : 22}
-            distance={54}
-            decay={2}
-          />
-          <pointLight
-            position={[-6, 84, 26]}
-            color="#bfe4ff"
-            intensity={isNight ? 46 : 18}
-            distance={50}
-            decay={2}
-          />
-        </group>
-      )}
+      {/* Persistent Architectural Lights (varying intensity prevents shader recompilation hitches on Morning/Sunset/Night switch) */}
+      <group name="Tower_Architectural_Lights">
+        <pointLight
+          position={[4, 14, 22]}
+          color="#ffe0b5"
+          intensity={isNight ? 58 : isSunset ? 22 : 0}
+          distance={54}
+          decay={2}
+        />
+        <pointLight
+          position={[-6, 84, 26]}
+          color="#bfe4ff"
+          intensity={isNight ? 46 : isSunset ? 18 : 0}
+          distance={50}
+          decay={2}
+        />
+      </group>
     </group>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
@@ -113,7 +113,7 @@ export function ProceduralSkyEnv() {
     });
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     skyMaterial.uniforms.uZenithColor.value.set(theme.skyZenith);
     skyMaterial.uniforms.uMidColor.value.set(theme.skyMid);
     skyMaterial.uniforms.uHorizonColor.value.set(theme.skyHorizon);
@@ -143,6 +143,11 @@ export function ProceduralSkyEnv() {
 
   return (
     <group name="Zone_E_Atmosphere">
+      <SkyUniformSync
+        material={skyMaterial}
+        theme={theme}
+        timeOfDay={settings.timeOfDay}
+      />
       <fogExp2 attach="fog" args={[theme.fogColor, theme.fogDensity]} />
       <ambientLight color={theme.ambientColor} intensity={theme.ambientIntensity} />
       <hemisphereLight
@@ -170,12 +175,8 @@ export function ProceduralSkyEnv() {
         intensity={theme.fillLightIntensity}
       />
 
-      {/* Drei Studio + Skyline HDR Lightformers for realistic glass & brushed titanium specular streaks */}
-      <Environment
-        key={`${settings.timeOfDay}-${quality.envMapResolution}`}
-        resolution={quality.envMapResolution}
-        frames={1}
-      >
+      {/* Permanent ULTRA HDR Environment updating in-place (zero unmount flash or stale cubemap race) */}
+      <Environment resolution={quality.envMapResolution} frames={1}>
         <color attach="background" args={[theme.skyMid]} />
         <mesh material={skyMaterial} scale={40}>
           <sphereGeometry args={[1, 24, 16]} />
@@ -223,4 +224,29 @@ export function ProceduralSkyEnv() {
       </mesh>
     </group>
   );
+}
+
+/**
+ * Child component mounted strictly ahead of <Environment> so its useLayoutEffect updates
+ * skyMaterial uniforms BEFORE Drei's EnvironmentPortal renders its 1-frame cubemap.
+ */
+function SkyUniformSync({
+  material,
+  theme,
+  timeOfDay,
+}: {
+  material: THREE.ShaderMaterial;
+  theme: (typeof LIGHTING_THEMES)[keyof typeof LIGHTING_THEMES];
+  timeOfDay: string;
+}) {
+  useLayoutEffect(() => {
+    material.uniforms.uZenithColor.value.set(theme.skyZenith);
+    material.uniforms.uMidColor.value.set(theme.skyMid);
+    material.uniforms.uHorizonColor.value.set(theme.skyHorizon);
+    material.uniforms.uSunDir.value.set(...theme.sunPosition).normalize();
+    material.uniforms.uSunColor.value.set(theme.sunColor);
+    material.uniforms.uCloudOpacity.value = timeOfDay === 'twilight' ? 0.22 : 0.52;
+    material.uniforms.uCloudBrightness.value = timeOfDay === 'twilight' ? 0.32 : 0.98;
+  }, [material, theme, timeOfDay]);
+  return null;
 }

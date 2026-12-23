@@ -52,7 +52,6 @@ export function WorldCanvas() {
   const settings = useWorldStore((s) => s.settings);
   const finishLoading = useWorldStore((s) => s.finishLoading);
   const quality = QUALITY_CONFIGS[settings.qualityPreset];
-  const enableComposer = quality.preset === 'ULTRA';
 
   return (
     <CanvasErrorBoundary>
@@ -62,9 +61,9 @@ export function WorldCanvas() {
           dpr={quality.dpr}
           camera={{ position: [136, 74, 178], fov: 42, near: 1.2, far: 3800 }}
           gl={{
-            antialias: !enableComposer,
+            antialias: false,
             powerPreference: 'high-performance',
-            toneMapping: enableComposer ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping,
+            toneMapping: THREE.NoToneMapping,
             toneMappingExposure: 1.05,
           }}
           onCreated={() => {
@@ -80,28 +79,26 @@ export function WorldCanvas() {
           <SpatialMarkers />
           <CameraRig />
 
-          {enableComposer && (
-            <EffectComposer multisampling={0}>
-              <N8AO
-                aoRadius={2.4}
-                intensity={1.55}
-                distanceFalloff={0.85}
-                aoSamples={quality.preset === 'ULTRA' ? 10 : 6}
-                denoiseSamples={quality.preset === 'ULTRA' ? 4 : 2}
-                quality="performance"
-                halfRes={quality.preset !== 'ULTRA'}
-              />
-              <Bloom
-                mipmapBlur
-                levels={4}
-                luminanceThreshold={1.65}
-                luminanceSmoothing={0.3}
-                intensity={0.22}
-              />
-              <Vignette eskil={false} offset={0.22} darkness={0.36} />
-              <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-            </EffectComposer>
-          )}
+          <EffectComposer multisampling={0}>
+            <N8AO
+              aoRadius={2.4}
+              intensity={1.5}
+              distanceFalloff={0.85}
+              aoSamples={8}
+              denoiseSamples={4}
+              quality="performance"
+              halfRes
+            />
+            <Bloom
+              mipmapBlur
+              levels={4}
+              luminanceThreshold={1.65}
+              luminanceSmoothing={0.3}
+              intensity={0.22}
+            />
+            <Vignette eskil={false} offset={0.22} darkness={0.36} />
+            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+          </EffectComposer>
         </Canvas>
       </div>
     </CanvasErrorBoundary>

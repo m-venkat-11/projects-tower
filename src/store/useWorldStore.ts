@@ -189,11 +189,11 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
     set({ experienceState: next });
   },
 
-  setQualityPreset: (preset) => {
-    worldRuntime.world.setQuality(preset);
-    worldRuntime.environment.setQuality(preset);
+  setQualityPreset: (_preset) => {
+    worldRuntime.world.setQuality('ULTRA');
+    worldRuntime.environment.setQuality('ULTRA');
     set((s) => ({
-      settings: { ...s.settings, qualityPreset: preset },
+      settings: { ...s.settings, qualityPreset: 'ULTRA' },
     }));
   },
 

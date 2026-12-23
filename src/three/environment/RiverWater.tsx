@@ -1,26 +1,23 @@
 import { useEffect, useMemo } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Water } from 'three/examples/jsm/objects/Water.js';
-import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
+import { LIGHTING_THEMES } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
 import { createWaterNormalsTexture } from '../../utils/proceduralTextures';
 
 export function RiverWater() {
   const settings = useWorldStore((s) => s.settings);
   const theme = LIGHTING_THEMES[settings.timeOfDay];
-  const quality = QUALITY_CONFIGS[settings.qualityPreset];
-  const { scene } = useThree();
 
   const normalsTex = useMemo(() => createWaterNormalsTexture(), []);
   useEffect(() => () => normalsTex.dispose(), [normalsTex]);
 
   const waterObj = useMemo(() => {
-    if (quality.preset === 'LITE') return null;
     const geo = new THREE.PlaneGeometry(5200, 5200);
     const water = new Water(geo, {
-      textureWidth: quality.preset === 'ULTRA' ? 512 : 256,
-      textureHeight: quality.preset === 'ULTRA' ? 512 : 256,
+      textureWidth: 384,
+      textureHeight: 384,
       waterNormals: normalsTex,
       sunDirection: new THREE.Vector3(...theme.sunPosition).normalize(),
       sunColor: new THREE.Color(theme.sunColor).getHex(),
@@ -33,14 +30,16 @@ export function RiverWater() {
     water.position.y = -1.5;
     water.material.uniforms.size.value = 6.8;
     return water;
-  }, [normalsTex, quality.preset, scene]);
+  }, [normalsTex]);
 
   useEffect(() => {
     if (!waterObj) return;
+    const isNight = settings.timeOfDay === 'twilight';
     waterObj.material.uniforms.sunDirection.value.set(...theme.sunPosition).normalize();
     waterObj.material.uniforms.sunColor.value.set(theme.sunColor);
     waterObj.material.uniforms.waterColor.value.set(theme.waterColor);
-  }, [theme, waterObj]);
+    waterObj.material.uniforms.distortionScale.value = isNight ? 0.42 : 0.72;
+  }, [settings.timeOfDay, theme, waterObj]);
 
   useEffect(() => {
     return () => {

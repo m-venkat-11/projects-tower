@@ -87,7 +87,22 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(useWorldStore.getState().projectExplodedState).toBe('collapsing');
     expect(useWorldStore.getState().selectedComponentId).toBeNull();
 
-    // 5. Switch to Accessible 2D Fallback and verify portfolio parity
+    // 5. Switch between Morning / Sunset / Night & verify ULTRA-only quality mode lock
+    expect(screen.queryByLabelText(/rendering quality preset/i)).toBeNull();
+    expect(useWorldStore.getState().settings.qualityPreset).toBe('ULTRA');
+    act(() => {
+      useWorldStore.getState().setQualityPreset('LITE');
+    });
+    expect(useWorldStore.getState().settings.qualityPreset).toBe('ULTRA');
+
+    fireEvent.click(screen.getByRole('button', { name: /morning/i }));
+    expect(useWorldStore.getState().settings.timeOfDay).toBe('daylight');
+    fireEvent.click(screen.getByRole('button', { name: /night/i }));
+    expect(useWorldStore.getState().settings.timeOfDay).toBe('twilight');
+    fireEvent.click(screen.getByRole('button', { name: /sunset/i }));
+    expect(useWorldStore.getState().settings.timeOfDay).toBe('golden_hour');
+
+    // 6. Switch to Accessible 2D Fallback and verify portfolio parity
     fireEvent.click(screen.getByRole('button', { name: /2d view/i }));
     expect(useWorldStore.getState().experienceState).toBe('fallback_2d');
     expect(screen.getByText(/accessible portfolio index/i)).toBeTruthy();

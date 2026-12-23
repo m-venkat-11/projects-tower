@@ -3,7 +3,7 @@ import type { QualityPreset, TimeOfDay } from '../types/worldport';
 
 export class EnvironmentEngine {
   private timeOfDay: TimeOfDay = 'golden_hour';
-  private quality: QualityPreset = 'BALANCED';
+  private quality: QualityPreset = 'ULTRA';
 
   setTimeOfDay(timeOfDay: TimeOfDay): void {
     this.timeOfDay = timeOfDay;

@@ -5,15 +5,11 @@ import type {
   WorldSettings,
 } from '../types/worldport';
 
-const IS_COMPACT_VIEWPORT =
-  typeof window !== 'undefined' &&
-  (window.innerWidth < 768 || Boolean(window.matchMedia?.('(pointer: coarse)')?.matches));
-
 export const DEFAULT_WORLD_SETTINGS: WorldSettings = {
   worldName: 'WORLDPORT',
   tagline: 'THE WORLD IS YOUR PORTFOLIO.',
   timeOfDay: 'golden_hour',
-  qualityPreset: IS_COMPACT_VIEWPORT ? 'LITE' : 'BALANCED',
+  qualityPreset: 'ULTRA',
   published: true,
   cameraStartPosition: [136, 74, 178],
   cameraStartTarget: [0, 66, 0],
