@@ -14,6 +14,7 @@ const SKY_VERTEX_SHADER = `
 `;
 
 const SKY_FRAGMENT_SHADER = `
+  precision highp float;
   uniform vec3 uZenithColor;
   uniform vec3 uMidColor;
   uniform vec3 uHorizonColor;
@@ -23,29 +24,33 @@ const SKY_FRAGMENT_SHADER = `
   uniform float uCloudBrightness;
   varying vec3 vWorldPos;
 
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  // Artifact-free polynomial hash (zero sin() precision seam/diamond glitches on ANGLE/D3D/mobile GPUs)
+  float hash21(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
   }
 
-  float noise(vec2 p) {
+  float valueNoise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-      u.y
-    );
+    // C2 quintic interpolation eliminates cell boundary creases completely
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
   }
 
   float fbm(vec2 p) {
     float v = 0.0;
-    float a = 0.5;
-    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    float amp = 0.52;
+    mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
     for (int i = 0; i < 5; i++) {
-      v += a * noise(p);
-      p = rot * p * 2.05;
-      a *= 0.5;
+      v += amp * valueNoise(p);
+      p = rot * p * 2.02 + vec2(11.3, 7.1);
+      amp *= 0.48;
     }
     return v;
   }
@@ -55,26 +60,28 @@ const SKY_FRAGMENT_SHADER = `
     float y = dir.y;
     float h = max(y, 0.0);
 
-    vec3 lowerBand = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.22, h));
+    vec3 lowerBand = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.24, h));
     vec3 sky = mix(lowerBand, uZenithColor, smoothstep(0.18, 0.78, h));
 
     if (y < 0.0) {
-      sky = mix(uHorizonColor, uMidColor * 0.78, clamp(-y * 2.5, 0.0, 1.0));
+      sky = mix(uHorizonColor, uMidColor * 0.72, clamp(-y * 2.2, 0.0, 1.0));
     }
 
     float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-    sky += uSunColor * (pow(sunDot, 10.0) * 0.34 + pow(sunDot, 180.0) * 0.95);
+    sky += uSunColor * (pow(sunDot, 10.0) * 0.30 + pow(sunDot, 180.0) * 0.90);
 
-    if (y > 0.015) {
-      vec2 cloudUv = dir.xz / (y + 0.14) * 1.15;
-      float n1 = fbm(cloudUv * 1.2 + vec2(2.4, -1.3));
-      float n2 = fbm(cloudUv * 2.8 - vec2(0.8, 3.1));
-      float density = smoothstep(0.47, 0.82, n1 * 0.72 + n2 * 0.35);
-      float horizonFade = smoothstep(0.015, 0.14, y) * (1.0 - smoothstep(0.65, 0.98, y));
+    if (y > 0.025) {
+      vec2 cloudUv = dir.xz / (y + 0.24) * 0.95;
+      float n1 = fbm(cloudUv * 1.15 + vec2(3.7, -2.1));
+      float n2 = fbm(cloudUv * 2.55 - vec2(1.9, 4.3));
+      float wisps = fbm(cloudUv * 0.65 + vec2(n1 * 0.55, n2 * 0.45));
+      float rawCloud = n1 * 0.54 + n2 * 0.24 + wisps * 0.26;
+      float density = smoothstep(0.50, 0.88, rawCloud);
+      float horizonFade = smoothstep(0.025, 0.18, y) * (1.0 - smoothstep(0.62, 0.96, y));
 
-      vec3 cloudShadow = mix(uMidColor * 0.85, vec3(0.45, 0.52, 0.64), 0.5) * uCloudBrightness;
-      vec3 cloudLit = mix(vec3(1.0, 0.95, 0.9), uSunColor * 1.25, pow(sunDot, 3.0) * 0.75 + 0.25) * uCloudBrightness;
-      vec3 cloudColor = mix(cloudShadow, cloudLit, smoothstep(0.3, 0.85, n2 + pow(sunDot, 4.0) * 0.45));
+      vec3 cloudShadow = mix(uMidColor * 0.88, vec3(0.46, 0.52, 0.62), 0.48) * uCloudBrightness;
+      vec3 cloudLit = mix(vec3(0.98, 0.95, 0.91), uSunColor * 1.18, pow(sunDot, 3.0) * 0.72 + 0.22) * uCloudBrightness;
+      vec3 cloudColor = mix(cloudShadow, cloudLit, smoothstep(0.28, 0.82, n2 + pow(sunDot, 4.0) * 0.42));
 
       sky = mix(sky, cloudColor, density * horizonFade * uCloudOpacity);
     }
@@ -112,8 +119,8 @@ export function ProceduralSkyEnv() {
     skyMaterial.uniforms.uHorizonColor.value.set(theme.skyHorizon);
     skyMaterial.uniforms.uSunDir.value.set(...theme.sunPosition).normalize();
     skyMaterial.uniforms.uSunColor.value.set(theme.sunColor);
-    skyMaterial.uniforms.uCloudOpacity.value = settings.timeOfDay === 'twilight' ? 0.24 : 0.74;
-    skyMaterial.uniforms.uCloudBrightness.value = settings.timeOfDay === 'twilight' ? 0.34 : 1.0;
+    skyMaterial.uniforms.uCloudOpacity.value = settings.timeOfDay === 'twilight' ? 0.22 : 0.52;
+    skyMaterial.uniforms.uCloudBrightness.value = settings.timeOfDay === 'twilight' ? 0.32 : 0.98;
   }, [settings.timeOfDay, skyMaterial, theme]);
 
   useEffect(() => {

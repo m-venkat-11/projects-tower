@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { createPlazaGraniteTextures } from '../../utils/realWorldTextures';
 import { MANHATTAN_GRID } from '../../utils/cityGenerator';
+import { GlbProp } from '../components/GlbProp';
 
 /**
  * Grounded Central Midtown Superblock Plaza + batched Bryant Park-style pocket parks.
@@ -57,12 +58,13 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
         parkPathXRef.current.setMatrixAt(i, dummy.matrix);
         parkPathZRef.current.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(cx, 0.54, cz);
+        const hasMiniFountain = !(cx === 0 && cz === 60);
+        dummy.position.set(cx, hasMiniFountain ? 0.54 : -10, cz);
         dummy.updateMatrix();
         parkFountainRimRef.current.setMatrixAt(i, dummy.matrix);
 
         dummy.rotation.set(-Math.PI / 2, 0, 0);
-        dummy.position.set(cx, 0.77, cz);
+        dummy.position.set(cx, hasMiniFountain ? 0.77 : -10, cz);
         dummy.updateMatrix();
         parkFountainWaterRef.current.setMatrixAt(i, dummy.matrix);
       });
@@ -205,14 +207,35 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
         <meshBasicMaterial color="#ffe8c2" />
       </instancedMesh>
 
-      {/* Instanced Granite & Timber Benches */}
-      <instancedMesh ref={benchSeatRef} args={[undefined, undefined, benchData.length]}>
-        <boxGeometry args={[0.72, 0.44, 3.2]} />
-        <meshStandardMaterial color="#6e4f34" roughness={0.62} />
+      {/* Real Polyfork Beaux-Arts Bronze Forecourt Sculptures flanking the grand arrival walkway */}
+      <GlbProp url="/models/interior/sculpture.glb" position={[-9.5, 0.24, 34.5]} scale={4.2} />
+      <GlbProp url="/models/interior/sculpture.glb" position={[9.5, 0.24, 34.5]} rotation={[0, Math.PI, 0]} scale={4.2} />
+
+      {/* Real Polyfork Park Benches & Classic NYC Globe Lamps along the promenade */}
+      <GlbProp url="/models/city/park-bench.glb" position={[-10.4, 0.24, 28]} rotation={[0, Math.PI / 2, 0]} scale={2.8} />
+      <GlbProp url="/models/city/park-bench.glb" position={[10.4, 0.24, 28]} rotation={[0, -Math.PI / 2, 0]} scale={2.8} />
+      <GlbProp url="/models/city/globe-lamp.glb" position={[-13.5, 0.24, 36.2]} scale={4.8} />
+      <GlbProp url="/models/city/globe-lamp.glb" position={[13.5, 0.24, 36.2]} scale={4.8} />
+      <GlbProp url="/models/city/globe-lamp.glb" position={[-33.0, 0.24, 24.0]} scale={4.8} />
+      <GlbProp url="/models/city/globe-lamp.glb" position={[33.0, 0.24, 24.0]} scale={4.8} />
+
+      {/* Real Polyfork Broad Canopy Shade Trees softening the granite plaza corners */}
+      <GlbProp url="/models/city/shade-tree.glb" position={[-39, 0.68, 18]} scale={7.8} />
+      <GlbProp url="/models/city/shade-tree.glb" position={[39, 0.68, 18]} rotation={[0, 1.4, 0]} scale={7.8} />
+      <GlbProp url="/models/city/shade-tree.glb" position={[-39, 0.68, -18]} rotation={[0, 2.5, 0]} scale={8.2} />
+      <GlbProp url="/models/city/shade-tree.glb" position={[39, 0.68, -18]} rotation={[0, 0.7, 0]} scale={8.2} />
+
+      {/* Real Polyfork Bethesda Terrace & Fountain centerpiece in the Front Pocket Park [0, 60] */}
+      <GlbProp url="/models/city/bethesda-fountain.glb" position={[0, 0.34, 60]} rotation={[0, 0, 0]} scale={18.5} />
+
+      {/* Hidden dummy refs kept zero-cost to keep instanced layout clean */}
+      <instancedMesh ref={benchSeatRef} args={[undefined, undefined, benchData.length]} visible={false}>
+        <boxGeometry args={[0.1, 0.1, 0.1]} />
+        <meshBasicMaterial />
       </instancedMesh>
-      <instancedMesh ref={benchBaseRef} args={[undefined, undefined, benchData.length]}>
-        <boxGeometry args={[0.56, 0.2, 2.8]} />
-        <meshStandardMaterial color="#3c434f" metalness={0.75} roughness={0.35} />
+      <instancedMesh ref={benchBaseRef} args={[undefined, undefined, benchData.length]} visible={false}>
+        <boxGeometry args={[0.1, 0.1, 0.1]} />
+        <meshBasicMaterial />
       </instancedMesh>
 
       {/* Instanced Bryant Park-style Pocket Parks & Esplanade Blocks */}

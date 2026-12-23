@@ -474,16 +474,25 @@ export function AvengersTowerGLB() {
     e.stopPropagation();
     const part = resolveEventPart(e);
     if (!part) return;
+    const isInteractiveFloor = part.category === 'entrance' || part.floorIndex !== null;
+    if (!isInteractiveFloor) {
+      if (useWorldStore.getState().towerHoveredPartId !== null) {
+        setTowerHoveredPartId(null);
+        setHoveredTarget(null);
+      }
+      document.body.style.cursor = 'auto';
+      return;
+    }
     if (useWorldStore.getState().towerHoveredPartId !== part.id) {
       setTowerHoveredPartId(part.id);
       setHoveredTarget({
         id: part.id,
-        kind: part.category === 'entrance' ? 'entrance' : part.floorIndex !== null ? 'floor' : 'tower_part',
+        kind: part.category === 'entrance' ? 'entrance' : 'floor',
         label: part.label,
-        subtitle: part.description,
+        subtitle: 'Click to explore interior',
       });
     }
-    document.body.style.cursor = part.selectable ? 'pointer' : 'auto';
+    document.body.style.cursor = 'pointer';
   };
 
   const handlePointerOut = () => {

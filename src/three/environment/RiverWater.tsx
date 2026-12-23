@@ -17,21 +17,21 @@ export function RiverWater() {
 
   const waterObj = useMemo(() => {
     if (quality.preset === 'LITE') return null;
-    const geo = new THREE.PlaneGeometry(3800, 3800);
+    const geo = new THREE.PlaneGeometry(5200, 5200);
     const water = new Water(geo, {
-      textureWidth: quality.preset === 'ULTRA' ? 320 : 160,
-      textureHeight: quality.preset === 'ULTRA' ? 320 : 160,
+      textureWidth: quality.preset === 'ULTRA' ? 512 : 256,
+      textureHeight: quality.preset === 'ULTRA' ? 512 : 256,
       waterNormals: normalsTex,
       sunDirection: new THREE.Vector3(...theme.sunPosition).normalize(),
       sunColor: new THREE.Color(theme.sunColor).getHex(),
       waterColor: new THREE.Color(theme.waterColor).getHex(),
-      distortionScale: 0.42,
-      clipBias: 0.003,
+      distortionScale: 0.72,
+      clipBias: 0.004,
       fog: true,
     });
     water.rotation.x = -Math.PI / 2;
     water.position.y = -1.5;
-    water.material.uniforms.size.value = 2.8;
+    water.material.uniforms.size.value = 6.8;
     return water;
   }, [normalsTex, quality.preset, scene]);
 

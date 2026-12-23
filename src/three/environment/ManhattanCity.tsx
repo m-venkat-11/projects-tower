@@ -19,12 +19,12 @@ import {
 } from '../../utils/realWorldTextures';
 import { CityTraffic } from './CityTraffic';
 import { createInteriorMappedBuildingMaterial } from './InteriorMappedMaterial';
+import { GlbProp } from '../components/GlbProp';
 import {
   DistantOneWTC,
   MidtownChryslerLandmark,
   MidtownCorporateOctagon,
   MidtownEmpireLandmark,
-  SuspensionBridge,
 } from './ManhattanLandmarks';
 import { ManhattanPlaza } from './ManhattanPlaza';
 import { RiverWater } from './RiverWater';
@@ -70,77 +70,6 @@ function InteriorMappedBatch({
     >
       <boxGeometry args={[1, 1, 1]} />
     </instancedMesh>
-  );
-}
-
-function DistantHorizonSkyline({
-  fogColor,
-  isNight,
-}: {
-  fogColor: string;
-  isNight: boolean;
-}) {
-  const meshRef = useRef<THREE.InstancedMesh>(null!);
-  const towers = useMemo(() => {
-    const out: Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; shade: number }> = [];
-    let s = 424242;
-    const rng = () => {
-      s = (s * 1664525 + 1013904223) >>> 0;
-      return s / 4294967296;
-    };
-    const count = 136;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.03;
-      const dist = 740 + rng() * 340;
-      const w = 24 + rng() * 44;
-      const d = 24 + rng() * 40;
-      // Realistic skyline silhouette peaking North/South & tapering across waterways
-      const ridgeBoost = 0.65 + 0.65 * Math.pow(Math.abs(Math.sin(a * 2 + 0.4)), 1.4);
-      const h = (18 + Math.pow(rng(), 1.8) * 115) * ridgeBoost;
-      out.push({
-        x: Math.cos(a) * dist,
-        y: h * 0.5 - 1.2,
-        z: Math.sin(a) * dist,
-        sx: w,
-        sy: h,
-        sz: d,
-        ry: a + Math.PI * 0.5,
-        shade: 0.55 + rng() * 0.3,
-      });
-    }
-    return out;
-  }, []);
-
-  useEffect(() => {
-    if (!meshRef.current) return;
-    const dummy = new THREE.Object3D();
-    const col = new THREE.Color();
-    const base = new THREE.Color(isNight ? '#1b2c47' : '#6c7a8d').lerp(new THREE.Color(fogColor), 0.38);
-    towers.forEach((t, i) => {
-      dummy.position.set(t.x, t.y, t.z);
-      dummy.rotation.set(0, t.ry, 0);
-      dummy.scale.set(t.sx, t.sy, t.sz);
-      dummy.updateMatrix();
-      meshRef.current.setMatrixAt(i, dummy.matrix);
-      col.copy(base).multiplyScalar(t.shade);
-      meshRef.current.setColorAt(i, col);
-    });
-    meshRef.current.instanceMatrix.needsUpdate = true;
-    if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true;
-  }, [fogColor, isNight, towers]);
-
-  return (
-    <group name="Zone_D_HorizonSilhouette">
-      {/* Ground plane skirt preventing any water-to-sky seam around outer horizon */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.55, 0]}>
-        <ringGeometry args={[680, 2400, 64]} />
-        <meshBasicMaterial color={fogColor} />
-      </mesh>
-      <instancedMesh ref={meshRef} args={[undefined, undefined, towers.length]}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial roughness={0.92} metalness={0.08} />
-      </instancedMesh>
-    </group>
   );
 }
 
@@ -632,29 +561,29 @@ export function ManhattanCity() {
         {[1, -1].map((bankSign) => (
           <group key={bankSign}>
             {/* Concrete waterfront bulkhead seawall rising cleanly out of East & Hudson Rivers */}
-            <mesh position={[bankSign * 640, -0.82, 0]} receiveShadow>
-              <boxGeometry args={[640, 1.55, 2200]} />
-              <meshStandardMaterial color="#3c424c" roughness={0.9} />
+            <mesh position={[bankSign * 920, -0.82, 0]} receiveShadow>
+              <boxGeometry args={[1200, 1.55, 3400]} />
+              <meshStandardMaterial color="#3c424c" roughness={0.92} />
             </mesh>
-            {/* Outer-borough asphalt deck fading naturally into horizon haze */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSign * 640, 0.0, 0]} receiveShadow>
-              <planeGeometry args={[636, 2190]} />
+            {/* Outer-borough asphalt deck fading smoothly into atmospheric horizon haze */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSign * 920, 0.0, 0]} receiveShadow>
+              <planeGeometry args={[1196, 3390]} />
               <meshStandardMaterial
                 map={asphaltTex.map}
-                color="#555b66"
-                roughness={0.9}
-                metalness={0.05}
+                color="#4d535e"
+                roughness={0.92}
+                metalness={0.04}
               />
             </mesh>
             {/* Stone riverfront coping edge along bulkhead */}
             <mesh position={[bankSign * 321, 0.08, 0]}>
-              <boxGeometry args={[2.2, 0.36, 2200]} />
+              <boxGeometry args={[2.2, 0.36, 3400]} />
               <meshStandardMaterial color="#8f9499" roughness={0.78} />
             </mesh>
-            {/* Waterfront green esplanade parks lining both outer banks */}
+            {/* Waterfront landscaped greenway esplanade lining both outer banks */}
             <mesh position={[bankSign * 332, 0.16, 0]} receiveShadow>
-              <boxGeometry args={[18, 0.34, 1800]} />
-              <meshStandardMaterial color="#3b5338" roughness={0.94} />
+              <boxGeometry args={[18, 0.34, 2400]} />
+              <meshStandardMaterial color="#354b35" roughness={0.95} />
             </mesh>
             {/* Outer-borough waterfront ferry piers supported on grounded timber pilings */}
             {[-275, -145, 10, 275].map((pz) => (
@@ -864,9 +793,6 @@ export function ManhattanCity() {
         </group>
       )}
 
-      {/* 360° Distant Metropolitan Horizon Skyline Ring dissolving organically into aerial haze */}
-      <DistantHorizonSkyline fogColor={theme.fogColor} isNight={settings.timeOfDay === 'twilight'} />
-
       {/* Natural Multi-Lobe Avenue Street Trees & Pocket Park Groves */}
       {layout.trees.length > 0 && naturalCanopyGeo && (
         <group name="Zone_C_UrbanTrees">
@@ -883,16 +809,70 @@ export function ManhattanCity() {
         </group>
       )}
 
-      {/* Hero Architectural NYC Landmarks */}
+      {/* Hero Architectural NYC Landmarks (Interior-Mapped + Real Polyfork CC-BY-4.0 GLBs!) */}
       <MidtownEmpireLandmark material={materials.single.limestone} emissiveMult={theme.buildingEmissiveMultiplier} />
       <MidtownChryslerLandmark material={materials.single.limestone} emissiveMult={theme.buildingEmissiveMultiplier} />
       <MidtownCorporateOctagon material={materials.single.bronze} />
       <DistantOneWTC />
 
-      {/* East River & Hudson River Suspension Bridges */}
-      <SuspensionBridge position={[292, 0, -50]} rotationY={0.05} />
-      <SuspensionBridge position={[292, 0, 175]} rotationY={-0.04} />
-      <SuspensionBridge position={[-292, 0, 55]} rotationY={0.04} />
+      <GlbProp
+        url="/models/city/flatiron.glb"
+        position={[76, 0.24, -90]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={44}
+      />
+      <GlbProp
+        url="/models/city/art-deco-tower.glb"
+        position={[-76, 0.24, -90]}
+        rotation={[0, 0, 0]}
+        scale={56}
+      />
+      <GlbProp
+        url="/models/city/office-tower.glb"
+        position={[76, 0.24, -120]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={52}
+      />
+
+      {/* Real Polyfork NYC Streetscape Vehicles parked along avenue curbs */}
+      <GlbProp
+        url="/models/city/city-bus.glb"
+        position={[52.6, 0.04, 18]}
+        rotation={[0, 0, 0]}
+        scale={10.4}
+      />
+      <GlbProp
+        url="/models/city/city-bus.glb"
+        position={[-52.6, 0.04, -12]}
+        rotation={[0, Math.PI, 0]}
+        scale={10.4}
+      />
+      <GlbProp
+        url="/models/city/food-truck.glb"
+        position={[18, 0.04, 47.4]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={5.8}
+      />
+
+      {/* Real Polyfork Brooklyn Bridge & Manhattan Bridge spanning the East & Hudson Rivers */}
+      <GlbProp
+        url="/models/city/brooklyn-bridge.glb"
+        position={[274, -1.5, -50]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={146}
+      />
+      <GlbProp
+        url="/models/city/manhattan-bridge.glb"
+        position={[274, -1.5, 175]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={148}
+      />
+      <GlbProp
+        url="/models/city/brooklyn-bridge.glb"
+        position={[-274, -1.5, 55]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={146}
+      />
 
       {/* Live Animated Manhattan Traffic (Yellow Cabs, Sedans, SUVs & Expressways!) */}
       <CityTraffic lanes={layout.trafficLanes} />

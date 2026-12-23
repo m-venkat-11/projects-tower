@@ -463,23 +463,37 @@ export function createCloudSpriteTexture(): THREE.CanvasTexture {
 
 
 /**
- * Generates a tileable 256x256 RGB tangent-space wave normal map for Three.js Water.js
- * using seamless periodic multi-octave sine wave interference.
+ * Generates a tileable 512x512 RGB tangent-space wave normal map for Three.js Water.js
+ * using isotropic multi-directional periodic sine waves (eliminates horizontal ribbed streaks).
  */
 export function createWaterNormalsTexture(): THREE.DataTexture {
-  const size = 256;
+  const size = 512;
   const data = new Uint8Array(size * size * 4);
   const twoPi = Math.PI * 2;
+  const waves = [
+    { fx: 3, fy: 2, amp: 0.20, phase: 0.3 },
+    { fx: -2, fy: 4, amp: 0.17, phase: 1.4 },
+    { fx: 5, fy: -3, amp: 0.13, phase: 2.2 },
+    { fx: -4, fy: -5, amp: 0.11, phase: 0.8 },
+    { fx: 7, fy: 6, amp: 0.08, phase: 3.1 },
+    { fx: -6, fy: 8, amp: 0.07, phase: 4.5 },
+    { fx: 9, fy: -7, amp: 0.055, phase: 1.9 },
+    { fx: -11, fy: -4, amp: 0.045, phase: 2.7 },
+    { fx: 13, fy: 11, amp: 0.032, phase: 5.1 },
+    { fx: -14, fy: 9, amp: 0.028, phase: 0.4 },
+    { fx: 17, fy: -15, amp: 0.02, phase: 3.9 },
+    { fx: -19, fy: 16, amp: 0.018, phase: 2.1 },
+  ];
 
   const heightAt = (u: number, v: number) => {
     const x = u * twoPi;
     const y = v * twoPi;
-    return (
-      Math.sin(x * 2 + y * 3) * 0.24 +
-      Math.cos(x * 4 - y * 3) * 0.16 +
-      Math.sin(x * 6 + y * 5) * 0.09 +
-      Math.cos(x * 8 - y * 7) * 0.04
-    );
+    let h = 0;
+    for (let i = 0; i < waves.length; i++) {
+      const w = waves[i];
+      h += Math.sin(x * w.fx + y * w.fy + w.phase) * w.amp;
+    }
+    return h;
   };
 
   const eps = 1 / size;
@@ -487,8 +501,8 @@ export function createWaterNormalsTexture(): THREE.DataTexture {
     const v = py / size;
     for (let px = 0; px < size; px++) {
       const u = px / size;
-      const dx = (heightAt(u + eps, v) - heightAt(u - eps, v)) * 1.1;
-      const dy = (heightAt(u, v + eps) - heightAt(u, v - eps)) * 1.1;
+      const dx = (heightAt(u + eps, v) - heightAt(u - eps, v)) * 1.45;
+      const dy = (heightAt(u, v + eps) - heightAt(u, v - eps)) * 1.45;
       const nx = -dx;
       const ny = -dy;
       const nz = 1.0;

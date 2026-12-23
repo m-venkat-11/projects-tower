@@ -153,6 +153,9 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
     '1,-4',  // Chrysler-inspired (flanks right behind cantilever)
     '0,-3',  // Midtown corporate slab behind lower arch
     '4,-9',  // One WTC-inspired distant glass antiprism
+    '2,-3',  // Polyfork Flatiron Building
+    '-2,-3', // Polyfork Art Deco Setback Tower
+    '2,-4',  // Polyfork Modern Office Tower
   ]);
 
   // Select authentic urban pocket parks (avoid repeating identical stamps across the city!)

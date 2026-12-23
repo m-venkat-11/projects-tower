@@ -17,150 +17,7 @@ import {
   createProjectPlaqueTexture,
 } from '../../utils/interiorDisplays';
 import { getProjectsOnFloorPage } from '../../utils/projectLayout';
-
-function ErgonomicChair({
-  position,
-  rotationY = 0,
-}: {
-  position: [number, number, number];
-  rotationY?: number;
-}) {
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {[0, 1, 2, 3, 4].map((i) => {
-        const a = (i / 5) * Math.PI * 2;
-        return (
-          <mesh key={i} position={[Math.cos(a) * 0.16, 0.04, Math.sin(a) * 0.16]} rotation={[0, -a, 0]}>
-            <boxGeometry args={[0.32, 0.04, 0.045]} />
-            <meshStandardMaterial color="#a8b3c2" metalness={0.9} roughness={0.2} />
-          </mesh>
-        );
-      })}
-      <mesh position={[0, 0.24, 0]}>
-        <cylinderGeometry args={[0.035, 0.045, 0.36, 8]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.9} roughness={0.2} />
-      </mesh>
-      <mesh position={[0, 0.44, 0]}>
-        <boxGeometry args={[0.48, 0.08, 0.46]} />
-        <meshStandardMaterial color="#232b36" roughness={0.48} />
-      </mesh>
-      {[-0.26, 0.26].map((ax) => (
-        <mesh key={ax} position={[ax, 0.56, 0]}>
-          <boxGeometry args={[0.04, 0.04, 0.32]} />
-          <meshStandardMaterial color="#64748b" metalness={0.85} roughness={0.25} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.72, -0.2]} rotation={[-0.14, 0, 0]}>
-        <boxGeometry args={[0.45, 0.52, 0.07]} />
-        <meshStandardMaterial color="#2a3342" roughness={0.48} />
-      </mesh>
-    </group>
-  );
-}
-
-/**
- * Cognac saddle-leather designer armchair inspired by the Avengers Tower lounge aesthetic.
- */
-function LoungeArmchair({
-  position,
-  rotationY = 0,
-}: {
-  position: [number, number, number];
-  rotationY?: number;
-}) {
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Dark bronze sled leg frame */}
-      {[-0.36, 0.36].map((lx) => (
-        <mesh key={lx} position={[lx, 0.19, 0]}>
-          <boxGeometry args={[0.045, 0.38, 0.68]} />
-          <meshStandardMaterial color="#374151" metalness={0.85} roughness={0.26} />
-        </mesh>
-      ))}
-      {/* Sculpted cognac leather seat & reclined backrest */}
-      <mesh position={[0, 0.41, 0.02]}>
-        <boxGeometry args={[0.78, 0.14, 0.74]} />
-        <meshStandardMaterial color="#9e4b28" roughness={0.56} />
-      </mesh>
-      <mesh position={[0, 0.68, -0.3]} rotation={[-0.22, 0, 0]}>
-        <boxGeometry args={[0.76, 0.54, 0.14]} />
-        <meshStandardMaterial color="#8f4222" roughness={0.58} />
-      </mesh>
-      {[-0.41, 0.41].map((ax) => (
-        <mesh key={ax} position={[ax, 0.56, -0.02]}>
-          <boxGeometry args={[0.08, 0.24, 0.66]} />
-          <meshStandardMaterial color="#823b1e" roughness={0.58} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function DesignerSofa({
-  position,
-  rotationY = 0,
-  width = 2.9,
-}: {
-  position: [number, number, number];
-  rotationY?: number;
-  width?: number;
-}) {
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      <mesh position={[0, 0.07, 0]}>
-        <boxGeometry args={[width - 0.16, 0.14, 0.88]} />
-        <meshStandardMaterial color="#586375" metalness={0.82} roughness={0.28} />
-      </mesh>
-      <mesh position={[0, 0.29, 0]}>
-        <boxGeometry args={[width, 0.3, 1.04]} />
-        <meshStandardMaterial color="#3c4452" roughness={0.78} />
-      </mesh>
-      <mesh position={[0, 0.59, -0.4]}>
-        <boxGeometry args={[width, 0.46, 0.22]} />
-        <meshStandardMaterial color="#454e5e" roughness={0.76} />
-      </mesh>
-      {[-width / 2 + 0.12, width / 2 - 0.12].map((ax) => (
-        <mesh key={ax} position={[ax, 0.45, 0]}>
-          <boxGeometry args={[0.24, 0.38, 1.04]} />
-          <meshStandardMaterial color="#454e5e" roughness={0.76} />
-        </mesh>
-      ))}
-      {[-width / 2 + 0.46, width / 2 - 0.46].map((px) => (
-        <mesh key={`pil-${px}`} position={[px, 0.55, -0.22]} rotation={[0.18, px > 0 ? -0.25 : 0.25, 0]}>
-          <boxGeometry args={[0.38, 0.32, 0.1]} />
-          <meshStandardMaterial color="#9e5a38" roughness={0.82} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function IndoorPlanterTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  return (
-    <group position={position} scale={scale}>
-      <mesh position={[0, 0.34, 0]}>
-        <cylinderGeometry args={[0.42, 0.32, 0.68, 12]} />
-        <meshStandardMaterial color="#a8a298" roughness={0.72} />
-      </mesh>
-      <mesh position={[0, 0.67, 0]}>
-        <cylinderGeometry args={[0.38, 0.38, 0.04, 12]} />
-        <meshStandardMaterial color="#3b2f26" roughness={0.92} />
-      </mesh>
-      <mesh position={[0, 1.2, 0]}>
-        <cylinderGeometry args={[0.04, 0.07, 1.1, 6]} />
-        <meshStandardMaterial color="#594534" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 1.95, 0]}>
-        <icosahedronGeometry args={[0.62, 1]} />
-        <meshStandardMaterial color="#386135" roughness={0.84} />
-      </mesh>
-      <mesh position={[0.28, 1.72, 0.18]}>
-        <icosahedronGeometry args={[0.42, 1]} />
-        <meshStandardMaterial color="#44733d" roughness={0.84} />
-      </mesh>
-    </group>
-  );
-}
+import { GlbProp } from '../components/GlbProp';
 
 /**
  * Tailored low-profile woven architectural rug with contrasting mitered trim band.
@@ -195,46 +52,86 @@ function AreaRug({
 }
 
 /**
- * Sculpted brushed-brass cantilevered floor lamp with warm linen drum shade.
+ * Brushed-brass / Polyfork arc floor lamp wrapper grounded cleanly with optional AO contact shadow.
  */
 function BrassArcFloorLamp({
   position,
   rotationY = 0,
-  shadeColor = '#f5ecd9',
 }: {
   position: [number, number, number];
   rotationY?: number;
   shadeColor?: string;
 }) {
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      <mesh position={[0, 0.03, 0]}>
-        <cylinderGeometry args={[0.28, 0.3, 0.06, 16]} />
-        <meshStandardMaterial color="#272e3a" roughness={0.35} metalness={0.6} />
-      </mesh>
-      <mesh position={[0, 1.15, 0]}>
-        <cylinderGeometry args={[0.024, 0.028, 2.25, 8]} />
-        <meshStandardMaterial color="#c9a56b" metalness={0.86} roughness={0.26} />
-      </mesh>
-      <mesh position={[0.36, 2.28, 0]} rotation={[0, 0, Math.PI / 2 - 0.14]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.78, 8]} />
-        <meshStandardMaterial color="#c9a56b" metalness={0.86} roughness={0.26} />
-      </mesh>
-      <mesh position={[0.7, 2.18, 0]}>
-        <cylinderGeometry args={[0.24, 0.3, 0.32, 16, 1, true]} />
-        <meshStandardMaterial
-          color={shadeColor}
-          emissive="#ffdca6"
-          emissiveIntensity={0.48}
-          roughness={0.78}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      <mesh position={[0.7, 2.15, 0]}>
-        <sphereGeometry args={[0.08, 8, 8]} />
-        <meshBasicMaterial color="#fff3d6" />
-      </mesh>
-    </group>
+    <GlbProp
+      url="/models/interior/arc-floor-lamp.glb"
+      position={position}
+      rotation={[0, rotationY, 0]}
+      scale={2.35}
+    />
+  );
+}
+
+function ErgonomicChair({
+  position,
+  rotationY = 0,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+}) {
+  return (
+    <GlbProp
+      url="/models/interior/meeting-chair.glb"
+      position={position}
+      rotation={[0, rotationY, 0]}
+      scale={1.06}
+    />
+  );
+}
+
+function LoungeArmchair({
+  position,
+  rotationY = 0,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+}) {
+  return (
+    <GlbProp
+      url="/models/interior/lounge-armchair.glb"
+      position={position}
+      rotation={[0, rotationY, 0]}
+      scale={1.05}
+    />
+  );
+}
+
+function DesignerSofa({
+  position,
+  rotationY = 0,
+  width = 2.9,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  width?: number;
+}) {
+  return (
+    <GlbProp
+      url={width >= 3.0 ? '/models/interior/lounge-sofa.glb' : '/models/interior/sofa.glb'}
+      position={position}
+      rotation={[0, rotationY, 0]}
+      scale={width}
+    />
+  );
+}
+
+function IndoorPlanterTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  return (
+    <GlbProp
+      url="/models/interior/houseplant.glb"
+      position={position}
+      scale={2.15 * scale}
+    />
   );
 }
 
@@ -262,61 +159,6 @@ function GallerySpotBarrel({
         <cylinderGeometry args={[0.068, 0.068, 0.02, 10]} />
         <meshBasicMaterial color="#fef08a" />
       </mesh>
-    </group>
-  );
-}
-
-/**
- * Suspended architectural rectangular LED luminaire chandelier matching the Stark penthouse ceiling frame.
- */
-function RectangularPendantChandelier({
-  position,
-  width = 5.4,
-  depth = 3.2,
-  dropY = 1.6,
-}: {
-  position: [number, number, number];
-  width?: number;
-  depth?: number;
-  dropY?: number;
-}) {
-  return (
-    <group position={position}>
-      {[
-        [-width / 2, -depth / 2],
-        [width / 2, -depth / 2],
-        [-width / 2, depth / 2],
-        [width / 2, depth / 2],
-      ].map(([cx, cz], idx) => (
-        <mesh key={idx} position={[cx, dropY / 2, cz]}>
-          <cylinderGeometry args={[0.02, 0.02, dropY, 6]} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.9} roughness={0.2} />
-        </mesh>
-      ))}
-      {[-depth / 2, depth / 2].map((bz, idx) => (
-        <group key={`xbar-${idx}`} position={[0, 0, bz]}>
-          <mesh>
-            <boxGeometry args={[width, 0.12, 0.16]} />
-            <meshStandardMaterial color="#475569" metalness={0.88} roughness={0.22} />
-          </mesh>
-          <mesh position={[0, -0.05, 0]}>
-            <boxGeometry args={[width - 0.12, 0.03, 0.1]} />
-            <meshStandardMaterial color="#fff3dc" emissive="#ffe5b8" emissiveIntensity={0.75} />
-          </mesh>
-        </group>
-      ))}
-      {[-width / 2, width / 2].map((bx, idx) => (
-        <group key={`zbar-${idx}`} position={[bx, 0, 0]}>
-          <mesh>
-            <boxGeometry args={[0.16, 0.12, depth]} />
-            <meshStandardMaterial color="#475569" metalness={0.88} roughness={0.22} />
-          </mesh>
-          <mesh position={[0, -0.05, 0]}>
-            <boxGeometry args={[0.1, 0.03, depth - 0.12]} />
-            <meshStandardMaterial color="#fff3dc" emissive="#ffe5b8" emissiveIntensity={0.75} />
-          </mesh>
-        </group>
-      ))}
     </group>
   );
 }
@@ -412,23 +254,19 @@ function InteriorRoomShell({
 }
 
 /**
- * Framed brushed-steel portal surrounding the elevator cabin reveal without obstructing the glass shaft.
+ * Real Polyfork stainless lift landing door framing the elevator reveal flush to the core.
  */
 function ElevatorVestibuleFrame({ floorY = 0.08, xPos = -4.38 }: { floorY?: number; xPos?: number }) {
   return (
     <group position={[xPos, floorY, 0]}>
-      {[-1.24, 1.24].map((pz) => (
-        <mesh key={pz} position={[0, 1.85, pz]} castShadow>
-          <boxGeometry args={[0.28, 3.7, 0.18]} />
-          <meshStandardMaterial color="#64748b" metalness={0.86} roughness={0.24} />
-        </mesh>
-      ))}
-      <mesh position={[0, 3.72, 0]}>
-        <boxGeometry args={[0.32, 0.22, 2.68]} />
-        <meshStandardMaterial color="#475569" metalness={0.88} roughness={0.22} />
-      </mesh>
-      <mesh position={[0.16, 3.64, 0]}>
-        <boxGeometry args={[0.04, 0.06, 2.3]} />
+      <GlbProp
+        url="/models/interior/lift-door.glb"
+        position={[0, 0, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={3.65}
+      />
+      <mesh position={[0.32, 3.64, 0]}>
+        <boxGeometry args={[0.04, 0.06, 2.2]} />
         <meshStandardMaterial color="#7dd3fc" emissive="#38bdf8" emissiveIntensity={0.65} />
       </mesh>
     </group>
@@ -794,30 +632,34 @@ export function TowerInteriors() {
           </group>
         ))}
 
-        {/* Waterfall Concierge Desk + Dual Monitors + Seating */}
+        {/* Real Polyfork Reception Desk + Workstation Peripherals + Directory Totem */}
         <group
-          position={[0.5, 0.62, 8.6]}
+          position={[0.5, 0.1, 8.6]}
           onClick={(e) => {
             e.stopPropagation();
             selectFloor(0, true);
           }}
         >
-          <mesh castShadow>
-            <boxGeometry args={[7.4, 1.05, 1.85]} />
-            <meshStandardMaterial color="#d2d8e0" metalness={0.68} roughness={0.26} />
-          </mesh>
-          <mesh position={[0, 0.56, 0]}>
-            <boxGeometry args={[7.7, 0.12, 2.1]} />
-            <meshStandardMaterial color="#252e3d" metalness={0.82} roughness={0.2} />
-          </mesh>
-          {[-1.7, 1.7].map((mx) => (
-            <mesh key={mx} position={[mx, 0.88, -0.25]} rotation={[-0.22, 0, 0]}>
-              <boxGeometry args={[1.05, 0.52, 0.05]} />
-              <meshStandardMaterial color="#1e293b" emissive="#38bdf8" emissiveIntensity={0.35} />
-            </mesh>
-          ))}
+          <GlbProp
+            url="/models/interior/office-desk.glb"
+            position={[0, 0, 0]}
+            rotation={[0, Math.PI, 0]}
+            scale={3.6}
+            shadowMap={contactShadowTex}
+            shadowRadius={2.2}
+          />
+          <GlbProp url="/models/interior/desk-monitor.glb" position={[-0.75, 1.12, -0.05]} rotation={[0, Math.PI, 0]} scale={0.68} />
+          <GlbProp url="/models/interior/desk-monitor.glb" position={[0.75, 1.12, -0.05]} rotation={[0, Math.PI, 0]} scale={0.68} />
+          <GlbProp url="/models/interior/desk-keyboard.glb" position={[0, 1.12, -0.35]} rotation={[0, Math.PI, 0]} scale={0.48} />
+          <GlbProp url="/models/interior/desk-mouse.glb" position={[0.42, 1.12, -0.35]} rotation={[0, Math.PI, 0]} scale={0.14} />
         </group>
         <ErgonomicChair position={[0.5, 0.1, 7.1]} rotationY={0} />
+        <GlbProp url="/models/interior/directory-totem.glb" position={[-3.2, 0.1, 6.2]} rotation={[0, 0.45, 0]} scale={2.2} shadowMap={contactShadowTex} shadowRadius={0.6} />
+        <GlbProp url="/models/interior/planter-divider.glb" position={[-6.8, 0.1, 0.4]} rotation={[0, 0.35, 0]} scale={2.2} shadowMap={contactShadowTex} shadowRadius={1.3} />
+        <GlbProp url="/models/interior/planter-divider.glb" position={[7.2, 0.1, 0.4]} rotation={[0, -0.35, 0]} scale={2.2} shadowMap={contactShadowTex} shadowRadius={1.3} />
+        <GlbProp url="/models/interior/wall-art.glb" position={[-7.8, 1.5, -5.6]} rotation={[0, 0.55, 0]} scale={2.2} />
+        <GlbProp url="/models/interior/wall-art.glb" position={[8.2, 1.5, -5.6]} rotation={[0, -0.55, 0]} scale={2.2} />
+        <GlbProp url="/models/interior/sculpture.glb" position={[6.2, 0.1, 7.6]} scale={2.2} shadowMap={contactShadowTex} shadowRadius={0.9} />
 
         <AreaRug position={[0.8, 0.132, 3.6]} width={6.8} depth={3.4} color="#263140" borderColor="#9a7d56" />
         <DesignerSofa position={[-5.4, 0.1, 10.6]} rotationY={0.35} width={2.8} />
@@ -825,11 +667,8 @@ export function TowerInteriors() {
         <LoungeArmchair position={[-3.2, 0.1, 3.6]} rotationY={0.55} />
         <LoungeArmchair position={[4.8, 0.1, 3.6]} rotationY={-0.55} />
         <BrassArcFloorLamp position={[-5.1, 0.1, 4.6]} rotationY={0.8} />
-        <mesh position={[0.8, 0.42, 3.4]}>
-          <cylinderGeometry args={[1.1, 1.1, 0.08, 24]} />
-          <meshStandardMaterial color="#1f2937" roughness={0.12} metalness={0.65} />
-        </mesh>
-        <RectangularPendantChandelier position={[0.8, 6.2, 4.2]} width={5.2} depth={3.4} dropY={1.4} />
+        <GlbProp url="/models/interior/coffee-table.glb" position={[0.8, 0.12, 3.4]} scale={1.9} shadowMap={contactShadowTex} shadowRadius={1.3} />
+        <GlbProp url="/models/interior/ceiling-pendant.glb" position={[0.8, 5.2, 3.8]} scale={1.55} />
 
         <IndoorPlanterTree position={[-8.6, 0.1, 5.2]} scale={1.2} />
         <IndoorPlanterTree position={[8.6, 0.1, 5.2]} scale={1.2} />
@@ -919,9 +758,15 @@ export function TowerInteriors() {
           activePage={floorPageByIndex[1] ?? 0}
         />
 
-        {/* Central Exhibition Viewing Lounge positioned cleanly behind East Triad */}
-        <DesignerSofa position={[-1.8, 0.1, 0]} rotationY={Math.PI / 2} width={3.2} />
-        <BrassArcFloorLamp position={[-2.2, 0.09, -2.2]} rotationY={0.75} />
+        {/* Real Polyfork Exhibition Lounge behind East Display Arc */}
+        <AreaRug position={[-2.0, 0.098, 0]} width={3.6} depth={4.4} color="#212b3a" borderColor="#967a54" />
+        <DesignerSofa position={[-2.2, 0.1, 0]} rotationY={Math.PI / 2} width={3.1} />
+        <GlbProp url="/models/interior/coffee-table.glb" position={[-0.95, 0.1, 0]} rotation={[0, Math.PI / 2, 0]} scale={1.45} shadowMap={contactShadowTex} shadowRadius={1.0} />
+        <GlbProp url="/models/interior/directory-totem.glb" position={[-3.8, 0.1, -3.2]} rotation={[0, 0.65, 0]} scale={2.0} shadowMap={contactShadowTex} shadowRadius={0.5} />
+        <GlbProp url="/models/interior/planter-divider.glb" position={[-5.4, 0.1, 3.6]} rotation={[0, 0.55, 0]} scale={2.0} />
+        <GlbProp url="/models/interior/wall-art.glb" position={[-6.8, 1.8, -5.2]} rotation={[0, 0.65, 0]} scale={2.0} />
+        <GlbProp url="/models/interior/ceiling-pendant.glb" position={[1.4, 6.6, 0]} scale={1.5} />
+        <BrassArcFloorLamp position={[-2.6, 0.09, -2.3]} rotationY={0.75} />
         <IndoorPlanterTree position={[-3.2, 0.1, -6.2]} scale={1.0} />
         <IndoorPlanterTree position={[-3.2, 0.1, 6.2]} scale={1.0} />
         {(selectedFloorIndex === 1 || towerExplodedState !== 'idle') && (
@@ -967,36 +812,25 @@ export function TowerInteriors() {
           </group>
         ))}
 
-        {/* Central Holographic Engineering Table + Suspended Chandelier + 4 Chairs */}
+        {/* Real Polyfork Executive Boardroom Table + Bookcases + Collaboration Chairs */}
         <AreaRug position={[-2.6, 0.116, 0]} width={4.8} depth={4.8} color="#1f2937" borderColor="#64748b" />
-        <group position={[-2.6, 0.86, 0]}>
-          <mesh>
-            <cylinderGeometry args={[1.65, 1.5, 0.12, 28]} />
-            <meshStandardMaterial color="#3c526b" transparent opacity={0.65} roughness={0.1} metalness={0.7} />
-          </mesh>
-          <mesh position={[0, -0.38, 0]}>
-            <cylinderGeometry args={[0.68, 0.86, 0.72, 16]} />
-            <meshStandardMaterial color="#475569" metalness={0.82} roughness={0.26} />
-          </mesh>
-          {/* Floating Geometric Hologram Core above collaboration table */}
-          <mesh position={[0, 0.68, 0]} rotation={[0.4, 0.6, 0]}>
-            <icosahedronGeometry args={[0.45, 0]} />
-            <meshStandardMaterial color="#7dd3fc" emissive="#38bdf8" emissiveIntensity={0.85} wireframe />
-          </mesh>
-          {[0, 1, 2, 3].map((ci) => {
-            const ca = (ci / 4) * Math.PI * 2 + Math.PI / 4;
-            return (
-              <ErgonomicChair
-                key={ci}
-                position={[Math.cos(ca) * 2.1, -0.78, Math.sin(ca) * 2.1]}
-                rotationY={-ca - Math.PI / 2}
-              />
-            );
-          })}
-        </group>
-        <RectangularPendantChandelier position={[-2.6, 6.1, 0]} width={3.6} depth={3.6} dropY={1.1} />
+        <GlbProp url="/models/interior/boardroom-table.glb" position={[-2.6, 0.1, 0]} rotation={[0, Math.PI / 2, 0]} scale={3.3} shadowMap={contactShadowTex} shadowRadius={2.0} />
+        {[0, 1, 2, 3].map((ci) => {
+          const ca = (ci / 4) * Math.PI * 2 + Math.PI / 4;
+          return (
+            <ErgonomicChair
+              key={ci}
+              position={[-2.6 + Math.cos(ca) * 1.9, 0.1, Math.sin(ca) * 1.9]}
+              rotationY={-ca - Math.PI / 2}
+            />
+          );
+        })}
+        <GlbProp url="/models/interior/pendant-strip.glb" position={[-2.6, 5.5, 0]} rotation={[0, Math.PI / 2, 0]} scale={2.8} />
+        <GlbProp url="/models/interior/bookcase.glb" position={[-6.4, 0.1, -3.4]} rotation={[0, 0.72, 0]} scale={2.4} shadowMap={contactShadowTex} shadowRadius={1.0} />
+        <GlbProp url="/models/interior/bookcase.glb" position={[2.8, 0.1, -7.2]} rotation={[0, -0.25, 0]} scale={2.4} shadowMap={contactShadowTex} shadowRadius={1.0} />
+        <GlbProp url="/models/interior/tv-screen.glb" position={[3.6, 1.8, -5.6]} rotation={[0, -0.5, 0]} scale={2.2} />
 
-        {/* 2 Dedicated North Workstation Pods + 2 Wall Telemetry Panels (clears all 3 East stations!) */}
+        {/* Real Polyfork North Workstation Pods (clears all East exhibition bays!) */}
         {displayTextures.skills.slice(0, 2).map((tex, i) => {
           const positions: Array<[number, number, number]> = [
             [-4.2, 0.1, -5.6],
@@ -1006,42 +840,21 @@ export function TowerInteriors() {
           const [px, py, pz] = positions[i] ?? [0, 0.1, 0];
           return (
             <group key={i} position={[px, py, pz]} rotation={[0, rots[i] ?? 0, 0]}>
-              <mesh position={[0, 0.74, 0]} castShadow>
-                <boxGeometry args={[2.8, 0.1, 1.05]} />
-                <meshStandardMaterial color="#3f4a59" metalness={0.76} roughness={0.28} />
-              </mesh>
-              <mesh position={[-1.2, 0.36, 0]}>
-                <boxGeometry args={[0.12, 0.72, 0.85]} />
-                <meshStandardMaterial color="#64748b" metalness={0.82} roughness={0.26} />
-              </mesh>
-              <mesh position={[1.2, 0.36, 0]}>
-                <boxGeometry args={[0.12, 0.72, 0.85]} />
-                <meshStandardMaterial color="#64748b" metalness={0.82} roughness={0.26} />
-              </mesh>
-              {/* Under-desk compute workstation tower */}
-              <mesh position={[-0.85, 0.34, 0]}>
-                <boxGeometry args={[0.32, 0.62, 0.56]} />
-                <meshStandardMaterial color="#1f2937" metalness={0.7} roughness={0.32} />
-              </mesh>
-              {/* Frosted acoustic glass divider panel + brushed aluminum cap rail */}
-              <mesh position={[0, 1.04, -0.48]}>
-                <boxGeometry args={[2.72, 0.48, 0.04]} />
-                <meshStandardMaterial color="#bae6fd" transparent opacity={0.24} roughness={0.18} metalness={0.45} />
-              </mesh>
-              <mesh position={[0, 1.29, -0.48]}>
-                <boxGeometry args={[2.74, 0.035, 0.055]} />
-                <meshStandardMaterial color="#94a3b8" metalness={0.86} roughness={0.24} />
-              </mesh>
+              <GlbProp url="/models/interior/bench-desk.glb" position={[0, 0, 0]} scale={2.35} shadowMap={contactShadowTex} shadowRadius={1.4} />
+              <GlbProp url="/models/interior/desk-monitor.glb" position={[-0.45, 0.96, -0.15]} scale={0.62} />
+              <GlbProp url="/models/interior/desk-monitor.glb" position={[0.45, 0.96, -0.15]} scale={0.62} />
+              <GlbProp url="/models/interior/desk-keyboard.glb" position={[0, 0.96, 0.25]} scale={0.44} />
+              <GlbProp url="/models/interior/desk-mouse.glb" position={[0.38, 0.96, 0.25]} scale={0.13} />
               {/* Dual Widescreen Domain Dashboards */}
-              <mesh position={[0, 1.75, -0.3]}>
+              <mesh position={[0, 2.05, -0.45]}>
                 <boxGeometry args={[2.6, 1.62, 0.08]} />
                 <meshStandardMaterial color="#273140" metalness={0.8} roughness={0.25} />
               </mesh>
-              <mesh position={[0, 1.75, -0.24]}>
+              <mesh position={[0, 2.05, -0.39]}>
                 <planeGeometry args={[2.46, 1.5]} />
                 <meshStandardMaterial map={tex} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={0.42} />
               </mesh>
-              <ErgonomicChair position={[0.25, 0, 0.92]} rotationY={Math.PI} />
+              <ErgonomicChair position={[0.25, 0, 1.05]} rotationY={Math.PI} />
             </group>
           );
         })}
@@ -1111,14 +924,14 @@ export function TowerInteriors() {
         })}
 
         <AreaRug position={[-1.2, 0.088, 5.2]} width={5.2} depth={2.4} color="#2c2420" borderColor="#a88c5d" />
-        <mesh position={[-1.2, 0.42, 5.2]} castShadow>
-          <boxGeometry args={[3.6, 0.42, 1.0]} />
-          <meshStandardMaterial color="#3c4452" roughness={0.72} />
-        </mesh>
+        <DesignerSofa position={[-1.2, 0.1, 5.4]} rotationY={Math.PI} width={2.8} />
+        <GlbProp url="/models/interior/coffee-table.glb" position={[-1.2, 0.1, 4.1]} scale={1.55} shadowMap={contactShadowTex} shadowRadius={1.0} />
         <LoungeArmchair position={[-3.8, 0.1, 4.8]} rotationY={2.4} />
         <LoungeArmchair position={[1.4, 0.1, 4.8]} rotationY={-2.4} />
         <BrassArcFloorLamp position={[-4.3, 0.08, 3.8]} rotationY={0.85} />
-        <RectangularPendantChandelier position={[0.4, 5.8, 0.4]} width={5.6} depth={2.4} dropY={1.1} />
+        <GlbProp url="/models/interior/bookcase.glb" position={[-5.4, 0.1, -3.4]} rotation={[0, 0.72, 0]} scale={2.3} />
+        <GlbProp url="/models/interior/wall-art.glb" position={[3.2, 1.7, -5.6]} rotation={[0, -0.45, 0]} scale={2.0} />
+        <GlbProp url="/models/interior/ceiling-pendant.glb" position={[0.4, 5.1, 0.4]} scale={1.4} />
         <IndoorPlanterTree position={[2.2, 0.1, 4.8]} scale={0.9} />
         <FloorProjectStations
           floorIndex={3}
@@ -1183,22 +996,15 @@ export function TowerInteriors() {
           );
         })}
 
-        {/* Luxury Break Lounge positioned cleanly behind East Exhibition Triad */}
+        {/* Real Polyfork Break Lounge positioned cleanly behind East Exhibition Arc */}
         <AreaRug position={[-2.0, 0.116, 0]} width={3.6} depth={4.0} color="#1f2d2b" borderColor="#8f7a56" />
         <DesignerSofa position={[-2.7, 0.1, 0]} rotationY={Math.PI / 2} width={2.8} />
         <LoungeArmchair position={[-1.6, 0.1, 1.8]} rotationY={2.15} />
         <BrassArcFloorLamp position={[-2.8, 0.11, -1.7]} rotationY={0.9} />
-        <group position={[-1.2, 0.56, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[1.1, 0.14, 1.4]} />
-            <meshStandardMaterial color="#2d3748" metalness={0.8} roughness={0.25} />
-          </mesh>
-          <mesh position={[0, 0.08, 0]}>
-            <boxGeometry args={[0.85, 0.02, 1.15]} />
-            <meshStandardMaterial color="#1f513b" roughness={0.88} />
-          </mesh>
-        </group>
-        <RectangularPendantChandelier position={[1.0, 5.8, 0.2]} width={5.0} depth={3.0} dropY={1.1} />
+        <GlbProp url="/models/interior/coffee-table.glb" position={[-1.15, 0.11, 0]} rotation={[0, Math.PI / 2, 0]} scale={1.5} shadowMap={contactShadowTex} shadowRadius={1.0} />
+        <GlbProp url="/models/interior/planter-divider.glb" position={[-4.8, 0.1, 2.8]} rotation={[0, 0.65, 0]} scale={2.0} />
+        <GlbProp url="/models/interior/wall-art.glb" position={[-5.4, 1.65, -4.4]} rotation={[0, 0.72, 0]} scale={1.9} />
+        <GlbProp url="/models/interior/ceiling-pendant.glb" position={[1.0, 5.2, 0.2]} scale={1.45} />
         <IndoorPlanterTree position={[-4.6, 0.1, -3.6]} scale={0.9} />
         <FloorProjectStations
           floorIndex={4}
@@ -1257,15 +1063,9 @@ export function TowerInteriors() {
               </mesh>
             </group>
           ))}
-          {/* Upper Mezzanine Strategy Desk + Dual Cognac Lounge Armchairs */}
-          <mesh position={[0.4, 0.56, -1.6]} castShadow>
-            <boxGeometry args={[3.4, 0.85, 1.2]} />
-            <meshStandardMaterial color="#273140" metalness={0.8} roughness={0.26} />
-          </mesh>
-          <mesh position={[0.4, 1.25, -1.6]} rotation={[0.2, 0.4, 0]}>
-            <octahedronGeometry args={[0.38, 0]} />
-            <meshStandardMaterial color="#7dd3fc" emissive="#38bdf8" emissiveIntensity={0.78} wireframe />
-          </mesh>
+          {/* Upper Mezzanine Strategy Desk + Dual Lounge Armchairs */}
+          <GlbProp url="/models/interior/office-desk.glb" position={[0.4, 0.14, -1.6]} scale={2.5} shadowMap={contactShadowTex} shadowRadius={1.6} />
+          <GlbProp url="/models/interior/desk-monitor.glb" position={[0.4, 1.16, -1.65]} scale={0.72} />
           <LoungeArmchair position={[-2.2, 0.14, 1.6]} rotationY={0.5} />
           <LoungeArmchair position={[1.8, 0.14, 1.6]} rotationY={-0.5} />
         </group>
@@ -1302,38 +1102,23 @@ export function TowerInteriors() {
           ))}
         </group>
 
-        {/* Iconic Suspended Rectangular Penthouse Pendant Frame over Briefing Table */}
-        <RectangularPendantChandelier position={[2.4, 7.6, 0]} width={5.4} depth={4.4} dropY={2.4} />
+        {/* Real Polyfork Suspended Linear Pendant Strips over Executive Boardroom Table */}
+        <GlbProp url="/models/interior/pendant-strip.glb" position={[2.4, 6.2, -1.1]} rotation={[0, Math.PI / 2, 0]} scale={3.6} />
+        <GlbProp url="/models/interior/pendant-strip.glb" position={[2.4, 6.2, 1.1]} rotation={[0, Math.PI / 2, 0]} scale={3.6} />
 
-        {/* Central Executive Glass Briefing Table + Holo Core + 6 Chairs */}
-        <group position={[2.4, 0.86, 0]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[2.5, 2.35, 0.14, 32]} />
-            <meshStandardMaterial color="#2c3542" metalness={0.76} roughness={0.24} />
-          </mesh>
-          <mesh position={[0, -0.38, 0]}>
-            <cylinderGeometry args={[0.92, 1.25, 0.72, 18]} />
-            <meshStandardMaterial color="#475569" metalness={0.84} roughness={0.24} />
-          </mesh>
-          <mesh position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[1.05, 1.2, 24]} />
-            <meshBasicMaterial color="#7dd3fc" />
-          </mesh>
-          <mesh position={[0, 0.52, 0]} rotation={[0.3, 0.5, 0]}>
-            <octahedronGeometry args={[0.42, 0]} />
-            <meshStandardMaterial color="#7dd3fc" emissive="#38bdf8" emissiveIntensity={0.75} wireframe />
-          </mesh>
-          {[0, 1, 2, 3, 4, 5].map((ci) => {
-            const a = (ci / 6) * Math.PI * 2;
-            return (
-              <ErgonomicChair
-                key={ci}
-                position={[Math.cos(a) * 3.05, -0.7, Math.sin(a) * 3.05]}
-                rotationY={-a - Math.PI / 2}
-              />
-            );
-          })}
-        </group>
+        {/* Real Polyfork Executive Boardroom Table + Conference Bar + 6 Chairs */}
+        <GlbProp url="/models/interior/boardroom-table.glb" position={[2.4, 0.16, 0]} rotation={[0, Math.PI / 2, 0]} scale={4.6} shadowMap={contactShadowTex} shadowRadius={2.8} />
+        <GlbProp url="/models/interior/conference-cam.glb" position={[2.4, 1.48, -1.55]} rotation={[0, Math.PI / 2, 0]} scale={0.52} />
+        {[0, 1, 2, 3, 4, 5].map((ci) => {
+          const a = (ci / 6) * Math.PI * 2;
+          return (
+            <ErgonomicChair
+              key={ci}
+              position={[2.4 + Math.cos(a) * 2.55, 0.16, Math.sin(a) * 2.55]}
+              rotationY={-a - Math.PI / 2}
+            />
+          );
+        })}
 
         {/* East Panoramic Sky Lounge */}
         <AreaRug position={[9.8, 0.166, 0]} width={5.4} depth={8.6} color="#222a38" borderColor="#9e8259" />
@@ -1344,17 +1129,14 @@ export function TowerInteriors() {
         <LoungeArmchair position={[11.8, 0.16, 0]} rotationY={-Math.PI / 2} />
         <BrassArcFloorLamp position={[12.5, 0.16, -4.6]} rotationY={-2.3} />
         <BrassArcFloorLamp position={[12.5, 0.16, 4.6]} rotationY={2.3} />
-        <mesh position={[9.4, 0.42, 0]}>
-          <boxGeometry args={[1.35, 0.08, 2.6]} />
-          <meshStandardMaterial color="#1f2937" roughness={0.12} metalness={0.65} />
-        </mesh>
+        <GlbProp url="/models/interior/coffee-table.glb" position={[9.4, 0.16, 0]} rotation={[0, Math.PI / 2, 0]} scale={2.4} shadowMap={contactShadowTex} shadowRadius={1.6} />
         <IndoorPlanterTree position={[12.4, 0.16, -5.8]} scale={1.15} />
         <IndoorPlanterTree position={[12.4, 0.16, 5.8]} scale={1.15} />
         {(selectedFloorIndex === 5 || towerExplodedState !== 'idle') && (
           <pointLight position={[8.2, 6.2, 0]} color="#f8fafc" intensity={24 * nightBoost} distance={28} decay={2} />
         )}
 
-        {/* Rear Left High-Tech Contact Command Console & Illuminated Equipment Bays (Ref 83ab5c97) */}
+        {/* Rear Left High-Tech Contact Command Console & Bookcases */}
         <group position={[-4.4, 0.16, 0]}>
           <mesh position={[0, 0.72, 0]} castShadow>
             <boxGeometry args={[1.4, 1.44, 6.2]} />
@@ -1373,21 +1155,8 @@ export function TowerInteriors() {
               emissiveIntensity={0.45}
             />
           </mesh>
-          {/* Flanking Illuminated Tech Alcove Shelving Units */}
-          {[-4.2, 4.2].map((az) => (
-            <group key={az} position={[-0.2, 1.8, az]}>
-              <mesh castShadow>
-                <boxGeometry args={[0.9, 3.6, 1.8]} />
-                <meshStandardMaterial color="#252e3c" metalness={0.8} roughness={0.28} />
-              </mesh>
-              {[0.7, 1.6, 2.5].map((sy) => (
-                <mesh key={sy} position={[0.47, sy - 1.8, 0]}>
-                  <boxGeometry args={[0.04, 0.06, 1.5]} />
-                  <meshStandardMaterial color="#7dd3fc" emissive="#38bdf8" emissiveIntensity={0.6} />
-                </mesh>
-              ))}
-            </group>
-          ))}
+          <GlbProp url="/models/interior/bookcase.glb" position={[-0.2, 0, -4.4]} rotation={[0, Math.PI / 2, 0]} scale={2.8} />
+          <GlbProp url="/models/interior/bookcase.glb" position={[-0.2, 0, 4.4]} rotation={[0, Math.PI / 2, 0]} scale={2.8} />
         </group>
 
         <pointLight position={[5, 8.8, 0]} color="#ffe5c4" intensity={30 * nightBoost} distance={44} decay={2} />
