@@ -122,8 +122,8 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
           metalness={0.18}
         />
       </mesh>
-      <mesh position={[0, 0.11, 0]} receiveShadow>
-        <boxGeometry args={[superW + 0.55, 0.22, superD + 0.55]} />
+      <mesh position={[0, 0.06, 0]} receiveShadow>
+        <boxGeometry args={[superW + 0.55, 0.18, superD + 0.55]} />
         <meshStandardMaterial color="#8c8e91" roughness={0.78} />
       </mesh>
 

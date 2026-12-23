@@ -177,30 +177,62 @@ function InteractiveProjectStructure({
     }
   }, [isSelectedProject, project]);
 
-  // Highlight only active exploded components (subtle + clean when un-exploded via whole-group lift!)
+  const isHoveredWhole = hoveredCompId !== null;
+  const originalColorRef = useRef<Map<THREE.Material, THREE.Color>>(new Map());
+
+  // Highlight hovered & selected projects clearly AND highlight active exploded component distinctly
   useEffect(() => {
     if (!loadedGroups) return;
     for (const comp of project.components) {
       const grp = compRefs.current.get(comp.id);
       if (!grp) continue;
-      const isHighlighted =
+      const isActiveComp =
         isSelectedProject &&
-        (selectedComponentId === comp.id || (projectExplodedState === 'expanded' && hoveredCompId === comp.id));
+        projectExplodedState === 'expanded' &&
+        (selectedComponentId === comp.id || hoveredCompId === comp.id);
+      const isWholeFocus =
+        (isSelectedProject && projectExplodedState !== 'expanded') ||
+        (!isSelectedProject && isHoveredWhole);
+      const shouldDim =
+        isSelectedProject &&
+        projectExplodedState === 'expanded' &&
+        (selectedComponentId !== null || hoveredCompId !== null) &&
+        !isActiveComp;
 
       grp.traverse((child) => {
         if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
-          const orig = originalEmissiveRef.current.get(child.material);
-          if (isHighlighted) {
+          if (!originalColorRef.current.has(child.material)) {
+            originalColorRef.current.set(child.material, child.material.color.clone());
+          }
+          const origCol = originalColorRef.current.get(child.material)!;
+          const origEm = originalEmissiveRef.current.get(child.material);
+          if (isActiveComp) {
+            child.material.color.copy(origCol).multiplyScalar(1.12);
             child.material.emissive.set('#38bdf8');
-            child.material.emissiveIntensity = 0.45;
-          } else if (orig) {
-            child.material.emissive.copy(orig);
-            child.material.emissiveIntensity = orig.getHex() === 0 ? 0 : 0.85;
+            child.material.emissiveIntensity = 0.72;
+          } else if (isWholeFocus && hoveredCompId !== null) {
+            child.material.color.copy(origCol).multiplyScalar(1.08);
+            child.material.emissive.set('#38bdf8');
+            child.material.emissiveIntensity = 0.36;
+          } else if (isSelectedProject && projectExplodedState !== 'expanded') {
+            child.material.color.copy(origCol).multiplyScalar(1.04);
+            child.material.emissive.set('#38bdf8');
+            child.material.emissiveIntensity = 0.18;
+          } else if (shouldDim) {
+            child.material.color.copy(origCol).multiplyScalar(0.7);
+            if (origEm) child.material.emissive.copy(origEm);
+            child.material.emissiveIntensity = origEm && origEm.getHex() !== 0 ? 0.25 : 0;
+          } else {
+            child.material.color.copy(origCol);
+            if (origEm) {
+              child.material.emissive.copy(origEm);
+              child.material.emissiveIntensity = origEm.getHex() === 0 ? 0 : 0.85;
+            }
           }
         }
       });
     }
-  }, [hoveredCompId, isSelectedProject, loadedGroups, project.components, projectExplodedState, selectedComponentId]);
+  }, [hoveredCompId, isHoveredWhole, isSelectedProject, loadedGroups, project.components, projectExplodedState, selectedComponentId]);
 
   // Execute reversible GSAP expansion / collapse timeline
   useEffect(() => {
@@ -283,15 +315,21 @@ function InteractiveProjectStructure({
   useFrame((_, delta) => {
     if (!isInsideTower) return;
 
-    // Stationary museum exhibition poise with gentle hover lift (no dizzying turntable spin)
+    // Museum exhibition poise with smooth hover lift & gentle scale emphasis
     if (spinGroupRef.current) {
-      const targetHoverY = baseWorldY + (!isSelectedProject && hoveredCompId !== null ? 0.07 : 0);
+      const targetHoverY = baseWorldY + (hoveredCompId !== null && !isSelectedProject ? 0.1 : 0);
       if (Math.abs(spinGroupRef.current.position.y - targetHoverY) > 0.001) {
         spinGroupRef.current.position.y = THREE.MathUtils.lerp(
           spinGroupRef.current.position.y,
           targetHoverY,
           Math.min(1, delta * 10)
         );
+      }
+      const targetScale =
+        PROJECT_OBJECT_SCALE * (isSelectedProject ? 1.03 : hoveredCompId !== null ? 1.055 : 1.0);
+      if (Math.abs(spinGroupRef.current.scale.x - targetScale) > 0.001) {
+        const nextS = THREE.MathUtils.lerp(spinGroupRef.current.scale.x, targetScale, Math.min(1, delta * 10));
+        spinGroupRef.current.scale.setScalar(nextS);
       }
       if (Math.abs(spinGroupRef.current.rotation.y - anchorRotY) > 0.002) {
         spinGroupRef.current.rotation.y = THREE.MathUtils.lerp(
@@ -375,6 +413,18 @@ function InteractiveProjectStructure({
       scale={PROJECT_OBJECT_SCALE}
       name={`Project_${project.id}`}
     >
+      {/* Illuminated Selection & Hover Halo Ring flush around diorama base */}
+      {(isSelectedProject || isHoveredWhole) && (
+        <mesh position={[0, 0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.03, 1.15, 48]} />
+          <meshBasicMaterial
+            color={isSelectedProject ? '#38bdf8' : '#7dd3fc'}
+            transparent
+            opacity={isSelectedProject ? 0.92 : 0.72}
+            toneMapped={false}
+          />
+        </mesh>
+      )}
       {project.components.map((comp) => {
         const obj = loadedGroups.get(comp.id);
         if (!obj) return null;

@@ -265,19 +265,23 @@ export function AvengersTowerGLB() {
     };
   }, [glassMaps, metalBumpTex, quality.enableGlassClearcoat, setAssetProgress]);
 
-  // Synchronize time-of-day interior glow, Stark beacon luminescence & clearcoat settings
+  // Synchronize time-of-day interior glow, Stark beacon luminescence, envMap reflections & clearcoat
   useEffect(() => {
     const isNight = settings.timeOfDay === 'twilight';
     const isSunset = settings.timeOfDay === 'golden_hour';
     for (const mat of glassMaterialsRef.current) {
       mat.clearcoat = quality.enableGlassClearcoat ? 1.0 : 0;
+      mat.envMapIntensity = isNight ? 0.65 : isSunset ? 1.85 : 2.35;
       mat.needsUpdate = true;
     }
+    for (const mat of titaniumMaterialsRef.current) {
+      mat.envMapIntensity = isNight ? 0.42 : isSunset ? 1.05 : 1.35;
+    }
     for (const mat of warmGlowMaterialsRef.current) {
-      mat.emissiveIntensity = isNight ? 1.75 : isSunset ? 0.72 : 0.25;
+      mat.emissiveIntensity = isNight ? 1.9 : isSunset ? 0.72 : 0.25;
     }
     for (const mat of beaconGlowMaterialsRef.current) {
-      mat.emissiveIntensity = isNight ? 1.82 : isSunset ? 0.88 : 0.42;
+      mat.emissiveIntensity = isNight ? 2.1 : isSunset ? 0.88 : 0.42;
     }
   }, [quality.enableGlassClearcoat, settings.timeOfDay, theme.towerWindowGlow]);
 

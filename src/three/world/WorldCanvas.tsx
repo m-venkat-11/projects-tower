@@ -12,6 +12,7 @@ import { ProceduralSkyEnv } from '../environment/ProceduralSkyEnv';
 import { TowerInteriors } from '../interiors/TowerInteriors';
 import { ProjectExhibition } from '../objects/ProjectExhibition';
 import { AvengersTowerGLB } from '../tower/AvengersTowerGLB';
+import { IronManSuit } from '../tower/IronManSuit';
 
 interface CanvasErrorBoundaryState {
   hasError: boolean;
@@ -59,7 +60,7 @@ export function WorldCanvas() {
         <Canvas
           shadows={quality.shadows}
           dpr={quality.dpr}
-          camera={{ position: [136, 74, 178], fov: 42, near: 0.5, far: 4800 }}
+          camera={{ position: [136, 74, 178], fov: 42, near: 1.2, far: 3800 }}
           gl={{
             antialias: !enableComposer,
             powerPreference: 'high-performance',
@@ -73,6 +74,7 @@ export function WorldCanvas() {
           <ProceduralSkyEnv />
           <ManhattanCity />
           <AvengersTowerGLB />
+          <IronManSuit />
           <TowerInteriors />
           <ProjectExhibition />
           <SpatialMarkers />

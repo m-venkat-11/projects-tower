@@ -170,6 +170,7 @@ export function patchInteriorMappedShader(
        uniform float uFrameMetalness;
        uniform float uGlassMetalness;
        uniform float uNightGlow;
+       uniform float uDayFactor;
 
        varying vec3 vObjNormalIM;
        varying vec2 vWallMetricUvIM;
@@ -258,24 +259,27 @@ export function patchInteriorMappedShader(
          float ndv = max(dot(-viewDir, nWS), 0.0);
          float fresnel = pow(1.0 - ndv, 2.4);
 
-         // Photoreal sky-and-sunlight Fresnel reflection (eliminates flat black window cutouts!)
+         // Photoreal sky-and-sunlight Fresnel reflection scaled by time-of-day (deep midnight indigo at Night!)
          vec3 reflDir = reflect(viewDir, nWS);
          float skyBand = clamp(reflDir.y * 1.4 + 0.28, 0.0, 1.0);
-         vec3 skyReflCol = mix(vec3(0.48, 0.56, 0.67), vec3(0.24, 0.4, 0.6), skyBand);
+         vec3 dayReflCol = mix(vec3(0.48, 0.56, 0.67), vec3(0.24, 0.4, 0.6), skyBand);
+         vec3 nightReflCol = mix(vec3(0.03, 0.055, 0.11), vec3(0.015, 0.035, 0.08), skyBand);
+         vec3 skyReflCol = mix(nightReflCol, dayReflCol, uDayFactor);
          float sunGlint = max(dot(reflDir, normalize(vec3(0.75, 0.35, 0.52))), 0.0);
-         skyReflCol += vec3(0.44, 0.32, 0.2) * pow(sunGlint, 6.0);
+         skyReflCol += vec3(0.44, 0.32, 0.2) * pow(sunGlint, 6.0) * uDayFactor;
          float headerShadow = mix(0.82, 1.0, smoothstep(0.0, 0.25, 1.0 - cellUv.y));
 
          float paneVar = 0.88 + 0.24 * fract(sin(dot(roomId + vInstanceSeedIM * 11.0, vec2(41.2, 17.7))) * 9123.5);
          vec3 glassColor = mix(
-           (roomColor * 0.56 + uGlassTint * 0.44) * headerShadow,
-           (skyReflCol * 0.68 + uGlassTint * 0.32) * paneVar,
+           (roomColor * 0.56 + uGlassTint * 0.44 * mix(0.22, 1.0, uDayFactor)) * headerShadow,
+           (skyReflCol * 0.72 + uGlassTint * 0.28 * mix(0.18, 1.0, uDayFactor)) * paneVar,
            clamp(0.32 + fresnel * 0.64, 0.0, 0.96)
          );
 
-         // Subtle street-level canyon Ambient Occlusion
-         float streetAO = mix(0.6, 1.0, smoothstep(0.0, 13.0, wallY));
-         diffuseColor.rgb *= mix(frameCol, glassColor, imIsWindow) * streetAO;
+         // Subtle street-level canyon Ambient Occlusion (darker architectural contrast at night!)
+         float streetAO = mix(0.55, 1.0, smoothstep(0.0, 14.0, wallY));
+         float nightFacadeDim = mix(0.32, 1.0, uDayFactor);
+         diffuseColor.rgb *= mix(frameCol * nightFacadeDim, glassColor, imIsWindow) * streetAO;
 
          float storefrontWarm = isStorefront * 0.95;
          imRoomLight = roomColor * imIsWindow * (uNightGlow * 0.72 + storefrontWarm * uNightGlow * 0.45);
@@ -331,6 +335,7 @@ export function createInteriorMappedBuildingMaterial(
   });
 
   mat.userData.uNightGlow = { value: opts.nightGlow };
+  mat.userData.uDayFactor = { value: opts.nightGlow > 0.95 ? 0.08 : opts.nightGlow > 0.25 ? 0.72 : 1.0 };
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRoomAtlas = { value: opts.roomAtlas };
@@ -346,6 +351,7 @@ export function createInteriorMappedBuildingMaterial(
     shader.uniforms.uFrameMetalness = { value: cfg.frameMetalness };
     shader.uniforms.uGlassMetalness = { value: cfg.glassMetalness };
     shader.uniforms.uNightGlow = mat.userData.uNightGlow;
+    shader.uniforms.uDayFactor = mat.userData.uDayFactor;
 
     const patched = patchInteriorMappedShader(
       shader.vertexShader,
@@ -356,6 +362,6 @@ export function createInteriorMappedBuildingMaterial(
     shader.fragmentShader = patched.fragmentShader;
   };
 
-  mat.customProgramCacheKey = () => `wp-interior-mapped-v5-${opts.facadeStyle}-${opts.instanced}-${Boolean(opts.isCrown)}`;
+  mat.customProgramCacheKey = () => `wp-interior-mapped-v6-${opts.facadeStyle}-${opts.instanced}-${Boolean(opts.isCrown)}`;
   return mat;
 }

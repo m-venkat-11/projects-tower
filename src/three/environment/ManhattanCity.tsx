@@ -304,16 +304,19 @@ export function ManhattanCity() {
 
   useEffect(() => {
     const glow = 0.72 * theme.buildingEmissiveMultiplier;
-    Object.values(materials.instanced).forEach((m) => {
+    const isNight = settings.timeOfDay === 'twilight';
+    const isSunset = settings.timeOfDay === 'golden_hour';
+    const dayFactor = isNight ? 0.06 : isSunset ? 0.72 : 1.0;
+    const envIntensity = isNight ? 0.28 : isSunset ? 1.18 : 1.65;
+    const apply = (m: THREE.MeshStandardMaterial) => {
       m.userData.uNightGlow.value = glow;
-    });
-    Object.values(materials.crowns).forEach((m) => {
-      m.userData.uNightGlow.value = glow;
-    });
-    Object.values(materials.single).forEach((m) => {
-      m.userData.uNightGlow.value = glow;
-    });
-  }, [materials, theme.buildingEmissiveMultiplier]);
+      m.userData.uDayFactor.value = dayFactor;
+      m.envMapIntensity = envIntensity;
+    };
+    Object.values(materials.instanced).forEach(apply);
+    Object.values(materials.crowns).forEach(apply);
+    Object.values(materials.single).forEach(apply);
+  }, [materials, settings.timeOfDay, theme.buildingEmissiveMultiplier]);
 
   useEffect(() => {
     return () => {
@@ -633,7 +636,7 @@ export function ManhattanCity() {
       </group>
 
       {/* Manhattan Concrete Bulkhead & Island Roadway Base (World-aligned Weathered Asphalt!) */}
-      <mesh position={[0, -0.82, 0]} receiveShadow name="Zone_C_Seawall">
+      <mesh position={[0, -1.0, 0]} receiveShadow name="Zone_C_Seawall">
         <boxGeometry args={[MANHATTAN_GRID.islandW + 6, 1.5, MANHATTAN_GRID.islandD + 6]} />
         <meshStandardMaterial color="#3c414a" roughness={0.86} />
       </mesh>
@@ -687,17 +690,29 @@ export function ManhattanCity() {
         />
       </instancedMesh>
 
-      {/* Exact Segmented Weathered Road Markings */}
+      {/* Exact Segmented Weathered Road Markings (raised + polygonOffset eliminates distant road flicker!) */}
       {yellowMarkings.length > 0 && (
         <instancedMesh ref={yellowMarkRef} args={[undefined, undefined, yellowMarkings.length]} name="Zone_C_YellowLines">
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial color="#b38b34" roughness={0.82} />
+          <meshStandardMaterial
+            color="#b88e36"
+            roughness={0.82}
+            polygonOffset
+            polygonOffsetFactor={-2}
+            polygonOffsetUnits={-2}
+          />
         </instancedMesh>
       )}
       {whiteMarkings.length > 0 && (
         <instancedMesh ref={whiteMarkRef} args={[undefined, undefined, whiteMarkings.length]} name="Zone_C_WhiteMarkings">
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial color="#939aa4" roughness={0.84} />
+          <meshStandardMaterial
+            color="#98a0aa"
+            roughness={0.84}
+            polygonOffset
+            polygonOffsetFactor={-3}
+            polygonOffsetUnits={-3}
+          />
         </instancedMesh>
       )}
 

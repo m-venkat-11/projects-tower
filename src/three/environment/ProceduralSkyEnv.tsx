@@ -134,6 +134,12 @@ export function ProceduralSkyEnv() {
     () => new THREE.Vector3(...theme.sunPosition).normalize(),
     [theme.sunPosition]
   );
+  const envBoost =
+    settings.timeOfDay === 'twilight'
+      ? 0.12
+      : settings.timeOfDay === 'golden_hour'
+        ? 0.72
+        : 1.0;
 
   return (
     <group name="Zone_E_Atmosphere">
@@ -174,10 +180,10 @@ export function ProceduralSkyEnv() {
         <mesh material={skyMaterial} scale={40}>
           <sphereGeometry args={[1, 24, 16]} />
         </mesh>
-        {/* High-luminance Solar Key Highlight */}
+        {/* High-luminance Solar Key Highlight (attenuated at Night so facades stay dark moody!) */}
         <Lightformer
           form="circle"
-          intensity={10}
+          intensity={10 * envBoost}
           color={theme.sunColor}
           scale={10}
           position={[sunDirNorm.x * 26, sunDirNorm.y * 26, sunDirNorm.z * 26]}
@@ -186,7 +192,7 @@ export function ProceduralSkyEnv() {
         {/* Golden Sunset Horizon Architectural Reflection Ribbon */}
         <Lightformer
           form="rect"
-          intensity={3.5}
+          intensity={3.5 * envBoost}
           color={theme.skyHorizon}
           scale={[38, 4.5, 1]}
           position={[18, 2, 16]}
@@ -195,7 +201,7 @@ export function ProceduralSkyEnv() {
         {/* Cool Sky Zenith Softbox */}
         <Lightformer
           form="rect"
-          intensity={2.6}
+          intensity={2.6 * envBoost}
           color={theme.hemisphereSky}
           scale={[24, 24, 1]}
           position={[0, 24, 0]}
@@ -204,7 +210,7 @@ export function ProceduralSkyEnv() {
         {/* Opposite Cool Fill Strip */}
         <Lightformer
           form="rect"
-          intensity={2.8}
+          intensity={2.8 * envBoost}
           color={theme.fillLightColor}
           scale={[26, 8, 1]}
           position={[-20, 6, -14]}
