@@ -7,4 +7,4 @@ Project exhibition dioramas (`public/models/projects/*.glb`), tower interior fur
 - **Kayquer — Kit Cidade LowPoly** (`https://github.com/kayquer/kit-cidade-lowpoly`) — Open-licensed architectural models (`hospital.glb`, `biblioteca.glb`).
 
 ## Hero Rooftop Armor Display
-- **"Iron Man Mark 85"** (`https://sketchfab.com/3d-models/iron-man-mark-85-8da781aa74024366844b36444c650d69`) by **LLIypuk** (`https://sketchfab.com/LLIypuk`), sourced via `xxjun9527/jarvis-holographic` (MIT License) — Licensed under **CC-BY-4.0** (`http://creativecommons.org/licenses/by/4.0/`), decimated & compressed to `public/models/hero/ironman-suit.glb`.
+- **"Iron Man Mark 85"** (`https://sketchfab.com/3d-models/iron-man-mark-85-8da781aa74024366844b36444c650d69`) by **LLIypuk** (`https://sketchfab.com/LLIypuk`), sourced via `xxjun9527/jarvis-holographic` (MIT License) — Licensed under **CC-BY-4.0** (`http://creativecommons.org/licenses/by/4.0/`), decimated & compressed to `public/models/hero/ironman-mark85.glb`.

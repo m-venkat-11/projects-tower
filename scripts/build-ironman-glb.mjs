@@ -1,7 +1,7 @@
 /**
  * Compiles & optimizes the LLIypuk CC-BY-4.0 Iron Man Mark 85 PBR model
  * (sourced from `xxjun9527/jarvis-holographic` MIT repo -> Sketchfab `8da781aa74024366844b36444c650d69`)
- * into a crisp, web-ready Meshopt-compressed GLB at `public/models/hero/ironman-suit.glb`.
+ * into a crisp, web-ready Meshopt-compressed GLB at `public/models/hero/ironman-mark85.glb`.
  *
  * Strips unstable external MR/gem clutter and bakes 4 explicit PBR materials directly into the GLB:
  *  - `IM_Armor_Red` (satin candy-crimson automotive armor)
@@ -22,7 +22,7 @@ await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 
 const RAW_FILE = path.resolve('.cache/vendor-glbs/ironman-mark85-raw.glb');
-const OUT_FILE = path.resolve('public/models/hero/ironman-suit.glb');
+const OUT_FILE = path.resolve('public/models/hero/ironman-mark85.glb');
 
 if (!fs.existsSync(RAW_FILE)) {
   throw new Error('Missing .cache/vendor-glbs/ironman-mark85-raw.glb');
@@ -94,34 +94,34 @@ const outScene = outDoc.createScene('IronMan_Mark85');
 const rootNode = outDoc.createNode('IronMan_Suit');
 outScene.addChild(rootNode);
 
-// Calibrated Linear-RGB PBR Materials baked cleanly into the GLB
+// Calibrated Linear-RGB PBR Materials matching Mark III/IV warm gold, candy crimson, and brushed silver-titanium
 const matRed = outDoc
   .createMaterial('IM_Armor_Red')
-  .setBaseColorFactor([0.52, 0.015, 0.018, 1])
-  .setMetallicFactor(0.72)
-  .setRoughnessFactor(0.30)
+  .setBaseColorFactor([0.58, 0.018, 0.02, 1])
+  .setMetallicFactor(0.36)
+  .setRoughnessFactor(0.32)
   .setEmissiveFactor([0, 0, 0]);
 
 const matGold = outDoc
   .createMaterial('IM_Armor_Gold')
-  .setBaseColorFactor([0.86, 0.48, 0.036, 1])
-  .setMetallicFactor(0.78)
-  .setRoughnessFactor(0.25)
+  .setBaseColorFactor([0.84, 0.46, 0.026, 1])
+  .setMetallicFactor(0.52)
+  .setRoughnessFactor(0.26)
   .setEmissiveFactor([0, 0, 0]);
 
 const matGunmetal = outDoc
   .createMaterial('IM_Armor_Gunmetal')
-  .setBaseColorFactor([0.055, 0.068, 0.09, 1])
-  .setMetallicFactor(0.76)
-  .setRoughnessFactor(0.38)
+  .setBaseColorFactor([0.14, 0.16, 0.19, 1])
+  .setMetallicFactor(0.74)
+  .setRoughnessFactor(0.34)
   .setEmissiveFactor([0, 0, 0]);
 
 const matGlow = outDoc
   .createMaterial('IM_Core_Glow')
-  .setBaseColorFactor([0.85, 0.96, 1.0, 1])
+  .setBaseColorFactor([0.92, 0.98, 1.0, 1])
   .setMetallicFactor(0.0)
-  .setRoughnessFactor(0.15)
-  .setEmissiveFactor([0.75, 0.93, 1.0]);
+  .setRoughnessFactor(0.12)
+  .setEmissiveFactor([0.85, 0.96, 1.0]);
 
 const buckets = new Map([
   ['IM_Armor_Red', { mat: matRed, pos: [], norm: [], idx: [], vertexOffset: 0 }],
@@ -130,9 +130,13 @@ const buckets = new Map([
   ['IM_Core_Glow', { mat: matGlow, pos: [], norm: [], idx: [], vertexOffset: 0 }],
 ]);
 
-const vecPos = new THREE.Vector3();
-const vecNorm = new THREE.Vector3();
 const normMat = new THREE.Matrix3();
+const pA = new THREE.Vector3();
+const pB = new THREE.Vector3();
+const pC = new THREE.Vector3();
+const nA = new THREE.Vector3();
+const nB = new THREE.Vector3();
+const nC = new THREE.Vector3();
 
 for (const { mesh, worldMat } of worldMeshes) {
   const totalMat = shiftMat.clone().multiply(worldMat);
@@ -145,41 +149,40 @@ for (const { mesh, worldMat } of worldMeshes) {
     else if (srcName === 'Mat.2') targetKey = 'IM_Armor_Gold';
     else if (srcName === 'material') targetKey = 'IM_Armor_Gunmetal';
     else if (srcName === 'material_3') targetKey = 'IM_Core_Glow';
-    // Skip material_4..10 infinity gem dust & broken alpha shards cleanly
     if (!targetKey) continue;
 
     const posAttr = srcPrim.getAttribute('POSITION');
     if (!posAttr) continue;
     const normAttr = srcPrim.getAttribute('NORMAL');
     const idxAttr = srcPrim.getIndices();
+    const triTotal = idxAttr ? idxAttr.getCount() : posAttr.getCount();
+
+    const readV = (vi, outP, outN) => {
+      posAttr.getElement(vi, tmp3);
+      outP.set(tmp3[0], tmp3[1], tmp3[2]).applyMatrix4(totalMat);
+      if (normAttr) {
+        normAttr.getElement(vi, tmp3);
+        outN.set(tmp3[0], tmp3[1], tmp3[2]).applyMatrix3(normMat).normalize();
+      } else {
+        outN.set(0, 1, 0);
+      }
+    };
 
     const bucket = buckets.get(targetKey);
-    const count = posAttr.getCount();
-    const baseOffset = bucket.vertexOffset;
+    for (let k = 0; k < triTotal; k += 3) {
+      const i0 = idxAttr ? idxAttr.getScalar(k) : k;
+      const i1 = idxAttr ? idxAttr.getScalar(k + 1) : k + 1;
+      const i2 = idxAttr ? idxAttr.getScalar(k + 2) : k + 2;
+      readV(i0, pA, nA);
+      readV(i1, pB, nB);
+      readV(i2, pC, nC);
 
-    for (let i = 0; i < count; i++) {
-      posAttr.getElement(i, tmp3);
-      vecPos.set(tmp3[0], tmp3[1], tmp3[2]).applyMatrix4(totalMat);
-      bucket.pos.push(vecPos.x, vecPos.y, vecPos.z);
-
-      if (normAttr) {
-        normAttr.getElement(i, tmp3);
-        vecNorm.set(tmp3[0], tmp3[1], tmp3[2]).applyMatrix3(normMat).normalize();
-        bucket.norm.push(vecNorm.x, vecNorm.y, vecNorm.z);
-      } else {
-        bucket.norm.push(0, 1, 0);
-      }
+      const off = bucket.vertexOffset;
+      bucket.pos.push(pA.x, pA.y, pA.z, pB.x, pB.y, pB.z, pC.x, pC.y, pC.z);
+      bucket.norm.push(nA.x, nA.y, nA.z, nB.x, nB.y, nB.z, nC.x, nC.y, nC.z);
+      bucket.idx.push(off, off + 1, off + 2);
+      bucket.vertexOffset += 3;
     }
-
-    if (idxAttr) {
-      for (let i = 0; i < idxAttr.getCount(); i++) {
-        bucket.idx.push(baseOffset + idxAttr.getScalar(i));
-      }
-    } else {
-      for (let i = 0; i < count; i++) bucket.idx.push(baseOffset + i);
-    }
-
-    bucket.vertexOffset += count;
   }
 }
 

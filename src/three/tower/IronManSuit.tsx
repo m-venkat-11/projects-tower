@@ -6,15 +6,15 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { useWorldStore } from '../../store/useWorldStore';
 
 /**
- * Shared eye-level cinematic inspection pose framing the entire suit + gantry clear of top/bottom HUDs.
+ * Shared eye-level cinematic inspection pose facing straight +Z aligned with the building front.
  */
 export const ARMOR_BAY_INSPECT_POSE = {
-  position: [28.6, 94.2, 8.2] as [number, number, number],
-  target: [15.8, 94.1, 0] as [number, number, number],
+  position: [16.2, 94.3, 13.8] as [number, number, number],
+  target: [16.2, 94.2, -1.5] as [number, number, number],
 };
 
 /**
- * High-detail CC-BY-4.0 Iron Man Mark 85 Armor Suit (`/models/hero/ironman-suit.glb` by LLIypuk)
+ * High-detail CC-BY-4.0 Iron Man Mark 85 Armor Suit (`/models/hero/ironman-mark85.glb` by LLIypuk)
  * rendered with calibrated GLB PBR materials (`IM_Armor_Red`, `IM_Armor_Gold`, `IM_Armor_Gunmetal`, `IM_Core_Glow`)
  * seated flush inside the horizontal-slatted Stark Hall-of-Armor bay on the upper cantilever roof deck (Y = 89.735).
  */
@@ -37,7 +37,7 @@ export function IronManSuit() {
     loader.setMeshoptDecoder(MeshoptDecoder);
 
     loader.load(
-      '/models/hero/ironman-suit.glb',
+      '/models/hero/ironman-mark85.glb',
       (gltf) => {
         if (cancelled) return;
         const root = gltf.scene;
@@ -63,16 +63,16 @@ export function IronManSuit() {
           if (!(mat instanceof THREE.MeshStandardMaterial)) return;
 
           if (mat.name === 'IM_Core_Glow') {
-            mat.color.set('#d9f5ff');
-            mat.emissive.set('#9ce7ff');
-            mat.emissiveIntensity = 2.4;
+            mat.color.set('#f2fbff');
+            mat.emissive.set('#c4f0ff');
+            mat.emissiveIntensity = 3.2;
             mat.toneMapped = false;
             emissives.push(mat);
           } else {
-            // Preserve authentic Crimson, Gold & Gunmetal PBR colors baked directly in the GLB
+            // Preserve authentic Mark III/IV Candy Crimson, Warm 24K Gold & Silver-Titanium finish
             mat.emissive.setHex(0x000000);
             mat.emissiveIntensity = 0;
-            mat.envMapIntensity = 1.35;
+            mat.envMapIntensity = mat.name === 'IM_Armor_Gold' ? 0.85 : 1.05;
             metals.push(mat);
           }
         });
@@ -83,7 +83,7 @@ export function IronManSuit() {
       },
       undefined,
       (err) => {
-        console.warn('Failed to load /models/hero/ironman-suit.glb:', err);
+        console.warn('Failed to load /models/hero/ironman-mark85.glb:', err);
       }
     );
 
@@ -127,26 +127,26 @@ export function IronManSuit() {
   const isNight = settings.timeOfDay === 'twilight';
   useEffect(() => {
     for (const mat of armorMetalsRef.current) {
-      mat.envMapIntensity = isNight ? 1.05 : 1.45;
+      mat.envMapIntensity = isNight ? 0.78 : mat.name === 'IM_Armor_Gold' ? 0.85 : 1.05;
     }
   }, [isNight, suitScene]);
 
   const targetOffset = useMemo(() => new THREE.Vector3(), []);
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
-    const pulse = 2.15 + Math.sin(t * 2.2) * 0.32;
+    const pulse = 3.0 + Math.sin(t * 2.2) * 0.35;
     for (const mat of emissivePartsRef.current) {
       mat.emissiveIntensity = pulse;
     }
     if (arcLightRef.current) {
-      arcLightRef.current.intensity = (isNight ? 14 : 8) + Math.sin(t * 2.2) * 2.0;
+      arcLightRef.current.intensity = (isNight ? 12 : 6) + Math.sin(t * 2.2) * 1.5;
     }
     if (suitGroupRef.current) {
       suitGroupRef.current.rotation.y = Math.sin(t * 0.35) * 0.012;
     }
     if (outerBayRef.current) {
-      if (towerExplodedState === 'expanded') targetOffset.set(15.8 + 22, 89.735 + 52, -4);
-      else targetOffset.set(15.8, 89.735, 0);
+      if (towerExplodedState === 'expanded') targetOffset.set(16.2 + 22, 89.735 + 52, -1.5 - 4);
+      else targetOffset.set(16.2, 89.735, -1.5);
       outerBayRef.current.position.lerp(targetOffset, Math.min(1, delta * 5));
     }
   });
@@ -161,8 +161,8 @@ export function IronManSuit() {
   return (
     <group
       ref={outerBayRef}
-      position={[15.8, 89.735, 0]}
-      rotation={[0, Math.PI * 0.32, 0]}
+      position={[16.2, 89.735, -1.5]}
+      rotation={[0, 0, 0]}
       name="Roof_IronMan_ArmorBay"
       onClick={handleClick}
       onPointerOver={(e) => {
