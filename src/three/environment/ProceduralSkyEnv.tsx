@@ -136,7 +136,7 @@ export function ProceduralSkyEnv() {
   );
   const envBoost =
     settings.timeOfDay === 'twilight'
-      ? 0.12
+      ? 0.46
       : settings.timeOfDay === 'golden_hour'
         ? 0.72
         : 1.0;
@@ -245,8 +245,8 @@ function SkyUniformSync({
     material.uniforms.uHorizonColor.value.set(theme.skyHorizon);
     material.uniforms.uSunDir.value.set(...theme.sunPosition).normalize();
     material.uniforms.uSunColor.value.set(theme.sunColor);
-    material.uniforms.uCloudOpacity.value = timeOfDay === 'twilight' ? 0.22 : 0.52;
-    material.uniforms.uCloudBrightness.value = timeOfDay === 'twilight' ? 0.32 : 0.98;
+    material.uniforms.uCloudOpacity.value = timeOfDay === 'twilight' ? 0.34 : 0.52;
+    material.uniforms.uCloudBrightness.value = timeOfDay === 'twilight' ? 0.62 : 0.98;
   }, [material, theme, timeOfDay]);
   return null;
 }

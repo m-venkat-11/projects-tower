@@ -259,11 +259,11 @@ export function patchInteriorMappedShader(
          float ndv = max(dot(-viewDir, nWS), 0.0);
          float fresnel = pow(1.0 - ndv, 2.4);
 
-         // Photoreal sky-and-sunlight Fresnel reflection scaled by time-of-day (deep midnight indigo at Night!)
+         // Photoreal sky-and-sunlight Fresnel reflection scaled by time-of-day (luminous cobalt twilight at Night!)
          vec3 reflDir = reflect(viewDir, nWS);
          float skyBand = clamp(reflDir.y * 1.4 + 0.28, 0.0, 1.0);
          vec3 dayReflCol = mix(vec3(0.48, 0.56, 0.67), vec3(0.24, 0.4, 0.6), skyBand);
-         vec3 nightReflCol = mix(vec3(0.03, 0.055, 0.11), vec3(0.015, 0.035, 0.08), skyBand);
+         vec3 nightReflCol = mix(vec3(0.09, 0.16, 0.28), vec3(0.04, 0.09, 0.19), skyBand);
          vec3 skyReflCol = mix(nightReflCol, dayReflCol, uDayFactor);
          float sunGlint = max(dot(reflDir, normalize(vec3(0.75, 0.35, 0.52))), 0.0);
          skyReflCol += vec3(0.44, 0.32, 0.2) * pow(sunGlint, 6.0) * uDayFactor;
@@ -271,14 +271,14 @@ export function patchInteriorMappedShader(
 
          float paneVar = 0.88 + 0.24 * fract(sin(dot(roomId + vInstanceSeedIM * 11.0, vec2(41.2, 17.7))) * 9123.5);
          vec3 glassColor = mix(
-           (roomColor * 0.56 + uGlassTint * 0.44 * mix(0.22, 1.0, uDayFactor)) * headerShadow,
-           (skyReflCol * 0.72 + uGlassTint * 0.28 * mix(0.18, 1.0, uDayFactor)) * paneVar,
+           (roomColor * 0.56 + uGlassTint * 0.44 * mix(0.38, 1.0, uDayFactor)) * headerShadow,
+           (skyReflCol * 0.72 + uGlassTint * 0.28 * mix(0.34, 1.0, uDayFactor)) * paneVar,
            clamp(0.32 + fresnel * 0.64, 0.0, 0.96)
          );
 
-         // Subtle street-level canyon Ambient Occlusion (darker architectural contrast at night!)
+         // Subtle street-level canyon Ambient Occlusion with crisp moonlit legibility at night
          float streetAO = mix(0.55, 1.0, smoothstep(0.0, 14.0, wallY));
-         float nightFacadeDim = mix(0.32, 1.0, uDayFactor);
+         float nightFacadeDim = mix(0.48, 1.0, uDayFactor);
          diffuseColor.rgb *= mix(frameCol * nightFacadeDim, glassColor, imIsWindow) * streetAO;
 
          float storefrontWarm = isStorefront * 0.95;

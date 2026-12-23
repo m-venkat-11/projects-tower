@@ -306,8 +306,8 @@ export function ManhattanCity() {
     const glow = 0.72 * theme.buildingEmissiveMultiplier;
     const isNight = settings.timeOfDay === 'twilight';
     const isSunset = settings.timeOfDay === 'golden_hour';
-    const dayFactor = isNight ? 0.06 : isSunset ? 0.72 : 1.0;
-    const envIntensity = isNight ? 0.28 : isSunset ? 1.18 : 1.65;
+    const dayFactor = isNight ? 0.36 : isSunset ? 0.72 : 1.0;
+    const envIntensity = isNight ? 0.92 : isSunset ? 1.18 : 1.65;
     const apply = (m: THREE.MeshStandardMaterial) => {
       m.userData.uNightGlow.value = glow;
       m.userData.uDayFactor.value = dayFactor;

@@ -271,16 +271,16 @@ export function AvengersTowerGLB() {
     const isSunset = settings.timeOfDay === 'golden_hour';
     for (const mat of glassMaterialsRef.current) {
       mat.clearcoat = quality.enableGlassClearcoat ? 1.0 : 0;
-      mat.envMapIntensity = isNight ? 0.58 : isSunset ? 1.85 : 2.35;
+      mat.envMapIntensity = isNight ? 1.28 : isSunset ? 1.85 : 2.35;
       mat.needsUpdate = true;
     }
     for (const mat of titaniumMaterialsRef.current) {
-      mat.envMapIntensity = isNight ? 0.44 : isSunset ? 1.05 : 1.35;
+      mat.envMapIntensity = isNight ? 1.15 : isSunset ? 1.05 : 1.35;
     }
     for (const mat of warmGlowMaterialsRef.current) {
       const orig = meshEmissiveOriginalsRef.current.get(mat);
       if (orig) mat.emissive.copy(orig);
-      mat.emissiveIntensity = isNight ? 1.85 : isSunset ? 0.72 : 0.25;
+      mat.emissiveIntensity = isNight ? 1.75 : isSunset ? 0.72 : 0.25;
     }
     for (const mat of beaconGlowMaterialsRef.current) {
       const orig = meshEmissiveOriginalsRef.current.get(mat);
@@ -299,8 +299,8 @@ export function AvengersTowerGLB() {
   useFrame((_, delta) => {
     if (!towerScene) return;
     const isNight = settings.timeOfDay === 'twilight';
-    const targetGlassOpacity = towerCutaway ? 0.0 : isNight ? 0.7 : 0.84;
-    const targetCantileverOpacity = towerCutaway && selectedFloorIndex === 5 ? 0.0 : isNight ? 0.48 : 0.58;
+    const targetGlassOpacity = towerCutaway ? 0.0 : isNight ? 0.56 : 0.84;
+    const targetCantileverOpacity = towerCutaway && selectedFloorIndex === 5 ? 0.0 : isNight ? 0.46 : 0.58;
 
     const settled = cutawaySettledRef.current;
     if (
@@ -521,18 +521,18 @@ export function AvengersTowerGLB() {
       {/* Persistent Architectural Lights (varying intensity prevents shader recompilation hitches on Morning/Sunset/Night switch) */}
       <group name="Tower_Architectural_Lights">
         <pointLight
-          position={[4, 14, 22]}
-          color="#ffe0b5"
-          intensity={isNight ? 58 : isSunset ? 22 : 0}
-          distance={54}
-          decay={2}
+          position={[8, 16, 28]}
+          color="#ffe4be"
+          intensity={isNight ? 88 : isSunset ? 22 : 0}
+          distance={88}
+          decay={1.45}
         />
         <pointLight
-          position={[-6, 84, 26]}
-          color="#bfe4ff"
-          intensity={isNight ? 46 : isSunset ? 18 : 0}
-          distance={50}
-          decay={2}
+          position={[-6, 82, 34]}
+          color="#cfeaff"
+          intensity={isNight ? 92 : isSunset ? 18 : 0}
+          distance={96}
+          decay={1.45}
         />
       </group>
     </group>

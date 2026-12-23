@@ -542,17 +542,21 @@ export function TowerInteriors() {
 
   // Persistent dual-light interior rig avoids mounting/unmounting pointLights (zero shader recompile stalls!)
   const interiorLightSpec = useMemo(() => {
-    const timeFactor = settings.timeOfDay === 'twilight' ? 1.55 : settings.timeOfDay === 'golden_hour' ? 1.2 : 1.0;
+    const isNight = settings.timeOfDay === 'twilight';
+    const isSunset = settings.timeOfDay === 'golden_hour';
+    const timeFactor = isNight ? 1.75 : isSunset ? 1.2 : 1.0;
     if (selectedFloorIndex === null && towerExplodedState === 'idle') {
       return {
-        keyPos: [2, 42, 4] as [number, number, number],
-        keyColor: '#ffe3ba',
-        keyIntensity: 18 * timeFactor,
-        keyDistance: 96,
-        fillPos: [2, 76, 4] as [number, number, number],
-        fillColor: '#fff1d9',
-        fillIntensity: 12 * timeFactor,
-        fillDistance: 72,
+        keyPos: [2, 22, 4] as [number, number, number],
+        keyColor: '#ffe0b3',
+        keyIntensity: isNight ? 62 : 20 * timeFactor,
+        keyDistance: 78,
+        keyDecay: 1.2,
+        fillPos: [2, 68, 4] as [number, number, number],
+        fillColor: '#ffe8c8',
+        fillIntensity: isNight ? 66 : 16 * timeFactor,
+        fillDistance: 78,
+        fillDecay: 1.2,
       };
     }
     const specs: Array<{ keyPos: [number, number, number]; keyColor: string; fillPos: [number, number, number] }> = [
@@ -569,12 +573,14 @@ export function TowerInteriors() {
     return {
       keyPos: [chosen.keyPos[0], chosen.keyPos[1] + shift, chosen.keyPos[2]] as [number, number, number],
       keyColor: chosen.keyColor,
-      keyIntensity: 32 * timeFactor,
-      keyDistance: 46,
+      keyIntensity: 34 * timeFactor,
+      keyDistance: 48,
+      keyDecay: 1.75,
       fillPos: [chosen.fillPos[0], chosen.fillPos[1] + shift, chosen.fillPos[2]] as [number, number, number],
       fillColor: '#fff5e4',
-      fillIntensity: 18 * (theme.towerWindowGlow * 0.4 + timeFactor * 0.65),
-      fillDistance: 36,
+      fillIntensity: 20 * (theme.towerWindowGlow * 0.4 + timeFactor * 0.65),
+      fillDistance: 38,
+      fillDecay: 1.75,
     };
   }, [selectedFloorIndex, settings.timeOfDay, theme.towerWindowGlow, towerExplodedState]);
 
@@ -586,14 +592,14 @@ export function TowerInteriors() {
         color={interiorLightSpec.keyColor}
         intensity={interiorLightSpec.keyIntensity}
         distance={interiorLightSpec.keyDistance}
-        decay={1.8}
+        decay={interiorLightSpec.keyDecay}
       />
       <pointLight
         position={interiorLightSpec.fillPos}
         color={interiorLightSpec.fillColor}
         intensity={interiorLightSpec.fillIntensity}
         distance={interiorLightSpec.fillDistance}
-        decay={1.8}
+        decay={interiorLightSpec.fillDecay}
       />
 
       {/* Detailed Glass Express Elevator Cabin docked cleanly outside core East face at X=-1.82 */}
