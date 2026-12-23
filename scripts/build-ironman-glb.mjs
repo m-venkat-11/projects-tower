@@ -1,11 +1,11 @@
 /**
- * Compiles & optimizes the Grant Riley CC-BY-NC-4.0 Iron Man 3D model
- * (source: tekneenes/ironman-3d-animation-website -> Sketchfab 69dde1ad49e94852984e3d83928efd65)
- * into a single web-ready Meshopt-compressed GLB at `public/models/hero/ironman-suit.glb`.
+ * Compiles & optimizes the LLIypuk CC-BY-4.0 Iron Man Mark 85 PBR model
+ * (sourced from `xxjun9527/jarvis-holographic` MIT repo -> Sketchfab `8da781aa74024366844b36444c650d69`)
+ * into a crisp, web-ready Meshopt-compressed GLB at `public/models/hero/ironman-suit.glb`.
  *
- * Normalizes height = 1.0, minY = 0, centered XZ, facing +Z, attaches all 4 1024px PBR textures
- * (baseColor, metallicRoughness, normal, emissive), simplifies 142k -> ~60k tris via MeshoptSimplifier,
- * quantizes, and compresses cleanly (~1.4 MB total).
+ * Features separate calibrated clearcoat metallic crimson, clearcoat metallic gold,
+ * brushed titanium inner-frame, and glowing ice-white Arc Reactor / optical eye materials,
+ * simplified cleanly from 2.24M tris -> ~75k tris + grounded flush (`minY = 0`, `height = 1.0`, facing `+Z`).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,12 +19,11 @@ await MeshoptDecoder.ready;
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 
-const SRC_DIR = path.resolve('.cache/vendor-glbs/ironman-grantriley');
-const OPT_TEX_DIR = path.join(SRC_DIR, 'opt');
+const RAW_FILE = path.resolve('.cache/vendor-glbs/ironman-mark85-raw.glb');
 const OUT_FILE = path.resolve('public/models/hero/ironman-suit.glb');
 
-if (!fs.existsSync(path.join(SRC_DIR, 'scene.gltf'))) {
-  throw new Error('Missing cached Grant Riley Iron Man source in .cache/vendor-glbs/ironman-grantriley/');
+if (!fs.existsSync(RAW_FILE)) {
+  throw new Error('Missing .cache/vendor-glbs/ironman-mark85-raw.glb');
 }
 
 const io = new NodeIO()
@@ -34,10 +33,10 @@ const io = new NodeIO()
     'meshopt.encoder': MeshoptEncoder,
   });
 
-const srcDoc = await io.read(path.join(SRC_DIR, 'scene.gltf'));
+const srcDoc = await io.read(RAW_FILE);
 const srcScene = srcDoc.getRoot().listScenes()[0];
 
-// Collect all source primitives with baked Sketchfab root transforms
+// Collect all meshes with baked world transform so normalized bounding box is exact
 const worldMeshes = [];
 const walk = (node, parentMat) => {
   const matArr = node.getMatrix();
@@ -61,7 +60,7 @@ const walk = (node, parentMat) => {
 };
 for (const child of srcScene.listChildren()) walk(child, new THREE.Matrix4());
 
-// Measure world bounding box
+// Measure bounds
 const box = new THREE.Box3();
 const v = new THREE.Vector3();
 const tmp3 = [0, 0, 0];
@@ -86,48 +85,92 @@ const shiftMat = new THREE.Matrix4()
   .makeScale(scaleFactor, scaleFactor, scaleFactor)
   .multiply(new THREE.Matrix4().makeTranslation(-center.x, -box.min.y, -center.z));
 
-// Build clean normalized output Document
-const doc = new Document();
-const buffer = doc.createBuffer('ironman');
-const scene = doc.createScene('IronMan_GrantRiley');
-const node = doc.createNode('IronMan_Suit');
-const outMesh = doc.createMesh('IronMan_Mesh');
-node.setMesh(outMesh);
-scene.addChild(node);
+// Build clean normalized output Document grouping primitives cleanly by calibrated material
+const outDoc = new Document();
+const buffer = outDoc.createBuffer('ironman');
+const outScene = outDoc.createScene('IronMan_Mark85');
+const rootNode = outDoc.createNode('IronMan_Suit');
+outScene.addChild(rootNode);
 
-const baseTex = doc
-  .createTexture('baseColor')
-  .setMimeType('image/jpeg')
-  .setImage(fs.readFileSync(path.join(OPT_TEX_DIR, 'baseColor.jpg')));
-const mrTex = doc
-  .createTexture('metallicRoughness')
-  .setMimeType('image/jpeg')
-  .setImage(fs.readFileSync(path.join(OPT_TEX_DIR, 'metallicRoughness.jpg')));
-const normTex = doc
-  .createTexture('normal')
-  .setMimeType('image/jpeg')
-  .setImage(fs.readFileSync(path.join(OPT_TEX_DIR, 'normal.jpg')));
-const emTex = doc
-  .createTexture('emissive')
-  .setMimeType('image/png')
-  .setImage(fs.readFileSync(path.join(OPT_TEX_DIR, 'emissive.png')));
+const matCache = new Map();
+const texCache = new Map();
 
-const mat = doc
-  .createMaterial('IronMan_PBR')
-  .setBaseColorTexture(baseTex)
-  .setBaseColorFactor([1, 1, 1, 1])
-  .setMetallicRoughnessTexture(mrTex)
-  .setMetallicFactor(0.84)
-  .setRoughnessFactor(0.28)
-  .setNormalTexture(normTex)
-  .setNormalScale(0.95)
-  .setEmissiveTexture(emTex)
-  .setEmissiveFactor([1, 1, 1]);
+function mapCalibratedMaterial(srcMat) {
+  const name = srcMat?.getName() || 'default';
+  if (matCache.has(name)) return matCache.get(name);
 
-const tmp2 = [0, 0];
+  const outMat = outDoc.createMaterial(name);
+
+  if (name === 'Mat.1') {
+    // Rich Hollywood Hot-Rod Candy Crimson Armor
+    outMat
+      .setBaseColorFactor([0.28, 0.022, 0.026, 1])
+      .setMetallicFactor(0.86)
+      .setRoughnessFactor(0.26);
+  } else if (name === 'Mat.2') {
+    // True Saturated Metallic Titanium-Gold Armor (faceplate, biceps, thighs, ribs)
+    outMat
+      .setBaseColorFactor([0.74, 0.51, 0.11, 1])
+      .setMetallicFactor(0.92)
+      .setRoughnessFactor(0.22);
+  } else if (name === 'material') {
+    // Brushed Dark Titanium/Gunmetal Under-Armor Joints
+    outMat
+      .setBaseColorFactor([0.16, 0.17, 0.19, 1])
+      .setMetallicFactor(0.88)
+      .setRoughnessFactor(0.36);
+  } else if (name === 'material_3' || name === 'material_9') {
+    // Glowing Ice-White/Blue Arc Reactor Core, Eye Slits & Palm Repulsors
+    outMat
+      .setBaseColorFactor([0.85, 0.96, 1.0, 1])
+      .setMetallicFactor(0.0)
+      .setRoughnessFactor(0.15)
+      .setEmissiveFactor([0.82, 0.96, 1.0]);
+  } else if (name === 'material_4') {
+    // Clear Reactor Lens Glass Shell
+    outMat
+      .setBaseColorFactor([0.7, 0.95, 1.0, 0.28])
+      .setAlphaMode('BLEND')
+      .setMetallicFactor(0.1)
+      .setRoughnessFactor(0.08)
+      .setEmissiveFactor([0.4, 0.85, 1.0]);
+  } else {
+    // Preserved subtle nano accents (skip gaudy neon rainbow overload by harmonizing into suit vents)
+    outMat
+      .setBaseColorFactor([0.65, 0.88, 1.0, 1])
+      .setMetallicFactor(0.2)
+      .setRoughnessFactor(0.25)
+      .setEmissiveFactor([0.55, 0.85, 1.0]);
+  }
+
+  // Copy metallicRoughness texture for genuine brushed panel detail on armor metals
+  if (name === 'Mat.1' || name === 'Mat.2' || name === 'material') {
+    const srcMR = srcMat?.getMetallicRoughnessTexture();
+    if (srcMR) {
+      let outMR = texCache.get(srcMR);
+      if (!outMR) {
+        outMR = outDoc
+          .createTexture(srcMR.getName() || 'ArmorMR')
+          .setMimeType(srcMR.getMimeType())
+          .setImage(srcMR.getImage().slice());
+        texCache.set(srcMR, outMR);
+      }
+      outMat.setMetallicRoughnessTexture(outMR);
+    }
+  }
+
+  outMat.setDoubleSided(false);
+  matCache.set(name, outMat);
+  return outMat;
+}
+
 const vecPos = new THREE.Vector3();
 const vecNorm = new THREE.Vector3();
 const normMat = new THREE.Matrix3();
+const tmp2 = [0, 0];
+
+// Combine primitives by material so simplification welds cleanly across body seams!
+const groupedBuckets = new Map();
 
 for (const { mesh, worldMat } of worldMeshes) {
   const totalMat = shiftMat.clone().multiply(worldMat);
@@ -135,59 +178,76 @@ for (const { mesh, worldMat } of worldMeshes) {
 
   for (const srcPrim of mesh.listPrimitives()) {
     const posAttr = srcPrim.getAttribute('POSITION');
+    if (!posAttr) continue;
     const normAttr = srcPrim.getAttribute('NORMAL');
     const uvAttr = srcPrim.getAttribute('TEXCOORD_0');
     const idxAttr = srcPrim.getIndices();
-    if (!posAttr || !uvAttr) continue;
+    const outMat = mapCalibratedMaterial(srcPrim.getMaterial());
+    const matKey = outMat.getName();
 
+    if (!groupedBuckets.has(matKey)) {
+      groupedBuckets.set(matKey, { mat: outMat, pos: [], norm: [], uv: [], idx: [], vertexOffset: 0 });
+    }
+    const bucket = groupedBuckets.get(matKey);
     const count = posAttr.getCount();
-    const posArr = new Float32Array(count * 3);
-    const normArr = new Float32Array(count * 3);
-    const uvArr = new Float32Array(count * 2);
+    const baseOffset = bucket.vertexOffset;
 
     for (let i = 0; i < count; i++) {
       posAttr.getElement(i, tmp3);
       vecPos.set(tmp3[0], tmp3[1], tmp3[2]).applyMatrix4(totalMat);
-      posArr[i * 3] = vecPos.x;
-      posArr[i * 3 + 1] = vecPos.y;
-      posArr[i * 3 + 2] = vecPos.z;
+      bucket.pos.push(vecPos.x, vecPos.y, vecPos.z);
 
       if (normAttr) {
         normAttr.getElement(i, tmp3);
         vecNorm.set(tmp3[0], tmp3[1], tmp3[2]).applyMatrix3(normMat).normalize();
-        normArr[i * 3] = vecNorm.x;
-        normArr[i * 3 + 1] = vecNorm.y;
-        normArr[i * 3 + 2] = vecNorm.z;
+        bucket.norm.push(vecNorm.x, vecNorm.y, vecNorm.z);
       } else {
-        normArr[i * 3 + 1] = 1;
+        bucket.norm.push(0, 1, 0);
       }
 
-      uvAttr.getElement(i, tmp2);
-      uvArr[i * 2] = tmp2[0];
-      uvArr[i * 2 + 1] = tmp2[1];
+      if (uvAttr) {
+        uvAttr.getElement(i, tmp2);
+        bucket.uv.push(tmp2[0], tmp2[1]);
+      } else {
+        bucket.uv.push(0, 0);
+      }
     }
-
-    const prim = doc
-      .createPrimitive()
-      .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(posArr).setBuffer(buffer))
-      .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(normArr).setBuffer(buffer))
-      .setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(uvArr).setBuffer(buffer))
-      .setMaterial(mat);
 
     if (idxAttr) {
-      const idxCount = idxAttr.getCount();
-      const typed = count > 65535 ? new Uint32Array(idxCount) : new Uint16Array(idxCount);
-      for (let i = 0; i < idxCount; i++) typed[i] = idxAttr.getScalar(i);
-      prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(typed).setBuffer(buffer));
+      for (let i = 0; i < idxAttr.getCount(); i++) {
+        bucket.idx.push(baseOffset + idxAttr.getScalar(i));
+      }
+    } else {
+      for (let i = 0; i < count; i++) bucket.idx.push(baseOffset + i);
     }
 
-    outMesh.addPrimitive(prim);
+    bucket.vertexOffset += count;
   }
 }
 
-await doc.transform(
-  weld({ tolerance: 0.0005 }),
-  simplify({ simplifier: MeshoptSimplifier, ratio: 0.45, error: 0.002 }),
+for (const [matKey, b] of groupedBuckets.entries()) {
+  const mesh = outDoc.createMesh(`Mesh_${matKey}`);
+  const node = outDoc.createNode(`Part_${matKey}`);
+  node.setMesh(mesh);
+  rootNode.addChild(node);
+
+  const count = b.vertexOffset;
+  const prim = outDoc
+    .createPrimitive()
+    .setAttribute('POSITION', outDoc.createAccessor().setType('VEC3').setArray(new Float32Array(b.pos)).setBuffer(buffer))
+    .setAttribute('NORMAL', outDoc.createAccessor().setType('VEC3').setArray(new Float32Array(b.norm)).setBuffer(buffer))
+    .setAttribute('TEXCOORD_0', outDoc.createAccessor().setType('VEC2').setArray(new Float32Array(b.uv)).setBuffer(buffer))
+    .setMaterial(b.mat);
+
+  const typedIdx = count > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx);
+  prim.setIndices(outDoc.createAccessor().setType('SCALAR').setArray(typedIdx).setBuffer(buffer));
+  mesh.addPrimitive(prim);
+}
+
+// Simplify high-subdivision 2.24M tris cleanly down to ~80k ultra-smooth web triangles
+await outDoc.transform(
+  weld({ tolerance: 0.0004 }),
+  simplify({ simplifier: MeshoptSimplifier, ratio: 0.036, error: 0.0025 }),
   prune(),
   dedup(),
   quantize(),
@@ -195,11 +255,11 @@ await doc.transform(
 );
 
 let finalTris = 0;
-for (const m of doc.getRoot().listMeshes()) {
+for (const m of outDoc.getRoot().listMeshes()) {
   for (const p of m.listPrimitives()) finalTris += (p.getIndices()?.getCount() || 0) / 3;
 }
 
 fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
-const bin = await io.writeBinary(doc);
+const bin = await io.writeBinary(outDoc);
 fs.writeFileSync(OUT_FILE, bin);
-console.log(`Built ${OUT_FILE}: ${finalTris} tris, ${(bin.byteLength / 1024).toFixed(1)} KB`);
+console.log(`Built Mark 85 ${OUT_FILE}: ${finalTris} tris, ${(bin.byteLength / 1024).toFixed(1)} KB`);

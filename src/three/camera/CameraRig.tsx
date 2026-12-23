@@ -281,10 +281,10 @@ export function CameraRig() {
       enableRotate={experienceState !== 'intro'}
       enableZoom={experienceState !== 'intro'}
       touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
-      minDistance={isTransitioning ? 0.5 : isObjectFocus ? 1.9 : isInside ? 2.2 : 28}
-      maxDistance={isTransitioning ? 460 : isObjectFocus ? 12 : isInside ? 72 : 340}
-      maxPolarAngle={isTransitioning ? Math.PI * 0.96 : isObjectFocus ? Math.PI * 0.48 : isInside ? Math.PI * 0.492 : Math.PI * 0.492}
-      minPolarAngle={isTransitioning ? 0.02 : 0.12}
+      minDistance={isTransitioning ? 0.5 : isObjectFocus ? 2.2 : isInside ? 2.2 : 12}
+      maxDistance={isTransitioning ? 460 : isObjectFocus ? 32 : isInside ? 72 : 340}
+      maxPolarAngle={isTransitioning ? Math.PI * 0.96 : isObjectFocus ? Math.PI * 0.54 : Math.PI * 0.495}
+      minPolarAngle={isTransitioning ? 0.02 : 0.08}
       rotateSpeed={cameraMode === 'first_person' ? 0.55 : 0.78}
       zoomSpeed={0.95}
       onStart={() => {

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowLeft, Box, ChevronDown, ChevronUp, ExternalLink, Eye, Pencil, Plus, Sparkles } from 'lucide-react';
+import { ArrowLeft, Box, ChevronDown, ChevronUp, ExternalLink, Eye, Pencil, Plus, Shield, Sparkles } from 'lucide-react';
 import { TOWER_FLOORS } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
+import { ARMOR_BAY_INSPECT_POSE } from '../../three/tower/IronManSuit';
 import { getFloorPagesInfo } from '../../utils/projectLayout';
 
 export function FloorInspectorPanel() {
@@ -317,6 +318,14 @@ export function FloorInspectorPanel() {
 
         {floor.index === 5 && (
           <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => useWorldStore.getState().requestCameraTransition(ARMOR_BAY_INSPECT_POSE, 'focus_object')}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600/35 to-amber-500/30 px-3 py-2 text-[11px] font-semibold text-amber-100 ring-1 ring-amber-400/45 transition hover:from-rose-600/45 hover:to-amber-500/40"
+            >
+              <Shield className="h-3.5 w-3.5 text-amber-300" />
+              View Rooftop Armor Bay (Iron Man)
+            </button>
             <div className="rounded-xl bg-slate-900/65 p-3">
               <div className="text-[11px] text-slate-400">Direct Email</div>
               <div className="font-medium text-white select-all">{profile.contact.email}</div>

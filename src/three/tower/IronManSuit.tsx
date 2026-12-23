@@ -6,10 +6,17 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { useWorldStore } from '../../store/useWorldStore';
 
 /**
- * Movie-accurate high-detail PBR Iron Man Armored Suit loaded from `/models/hero/ironman-suit.glb`
- * (Grant Riley — CC-BY-NC-4.0, Meshopt-compressed + 1024px baseColor/metallicRoughness/normal/emissive maps),
- * mounted inside the horizontal-slatted brushed-titanium Stark Hall-of-Armor bay gantry flush on the
- * open upper cantilever roof deck at Y = 87.80.
+ * Shared camera pose for inspecting the rooftop Stark Armor Bay eye-level from +X/+Z.
+ */
+export const ARMOR_BAY_INSPECT_POSE = {
+  position: [26.4, 94.4, 6.8] as [number, number, number],
+  target: [15.8, 94.1, 0] as [number, number, number],
+};
+
+/**
+ * High-detail CC-BY-4.0 Iron Man Mark 85 Armor Suit (`/models/hero/ironman-suit.glb` by LLIypuk)
+ * calibrated with separate hot-rod crimson clearcoat, rich metallic titanium-gold plates, gunmetal joints,
+ * and glowing ice-white Arc Reactor & eyes. Seated flush at verified roof elevation Y = 89.735.
  */
 export function IronManSuit() {
   const towerExplodedState = useWorldStore((s) => s.towerExplodedState);
@@ -18,12 +25,12 @@ export function IronManSuit() {
   const settings = useWorldStore((s) => s.settings);
 
   const [suitScene, setSuitScene] = useState<THREE.Group | null>(null);
-  const suitMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const armorMetalsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const emissivePartsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const arcLightRef = useRef<THREE.PointLight>(null!);
   const suitGroupRef = useRef<THREE.Group>(null!);
   const outerBayRef = useRef<THREE.Group>(null!);
 
-  // Load Meshopt-compressed PBR Iron Man GLB once
   useEffect(() => {
     let cancelled = false;
     const loader = new GLTFLoader();
@@ -36,7 +43,6 @@ export function IronManSuit() {
         const root = gltf.scene;
         root.updateMatrixWorld(true);
 
-        // Normalize cleanly using true Box3 bounds so height=1.0, minY=0, centered XZ
         const box = new THREE.Box3().setFromObject(root);
         const size = new THREE.Vector3();
         const center = new THREE.Vector3();
@@ -46,27 +52,91 @@ export function IronManSuit() {
         root.scale.setScalar(invH);
         root.position.set(-center.x * invH, -box.min.y * invH, -center.z * invH);
 
-        const collectedMats: THREE.MeshStandardMaterial[] = [];
+        const metals: THREE.MeshStandardMaterial[] = [];
+        const emissives: THREE.MeshStandardMaterial[] = [];
+
         root.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-            if (child.material instanceof THREE.MeshStandardMaterial) {
-              const mat = child.material.clone();
-              // Lift metallic crimson/gold midtone reflectance & light emissive reactor/eyes cleanly
-              mat.color.setRGB(1.42, 1.34, 1.28);
-              mat.metalness = 0.82;
-              mat.roughness = 0.29;
-              mat.envMapIntensity = 2.0;
-              mat.emissive.set('#9ce8ff');
-              mat.emissiveIntensity = 3.2;
-              child.material = mat;
-              collectedMats.push(mat);
-            }
+          if (!(child instanceof THREE.Mesh)) return;
+          child.castShadow = true;
+          child.receiveShadow = true;
+          const origMat = child.material as THREE.MeshStandardMaterial;
+          if (!origMat) return;
+          const matName = origMat.name || '';
+
+          if (matName === 'Mat.1') {
+            // Authentic Hot-Rod Candy Crimson Automotive Clearcoat
+            const redArmor = new THREE.MeshPhysicalMaterial({
+              name: 'IronMan_Crimson_Clearcoat',
+              color: new THREE.Color('#a3131b'),
+              metalnessMap: origMat.metalnessMap,
+              roughnessMap: origMat.roughnessMap,
+              metalness: 0.88,
+              roughness: 0.24,
+              clearcoat: 1.0,
+              clearcoatRoughness: 0.06,
+              envMapIntensity: 1.9,
+            });
+            child.material = redArmor;
+            metals.push(redArmor);
+          } else if (matName === 'Mat.2') {
+            // Saturated Brushed Titanium-Gold Alloy (faceplate, biceps, thighs, ribs)
+            const goldArmor = new THREE.MeshPhysicalMaterial({
+              name: 'IronMan_Gold_Alloy',
+              color: new THREE.Color('#dea028'),
+              metalnessMap: origMat.metalnessMap,
+              roughnessMap: origMat.roughnessMap,
+              metalness: 0.92,
+              roughness: 0.21,
+              clearcoat: 0.9,
+              clearcoatRoughness: 0.07,
+              envMapIntensity: 2.05,
+            });
+            child.material = goldArmor;
+            metals.push(goldArmor);
+          } else if (matName === 'material') {
+            // Gunmetal Mechanical Joints & Ribbing
+            const innerFrame = new THREE.MeshStandardMaterial({
+              name: 'IronMan_Gunmetal_Frame',
+              color: new THREE.Color('#343c47'),
+              metalnessMap: origMat.metalnessMap,
+              roughnessMap: origMat.roughnessMap,
+              metalness: 0.86,
+              roughness: 0.34,
+              envMapIntensity: 1.35,
+            });
+            child.material = innerFrame;
+            metals.push(innerFrame);
+          } else if (matName === 'material_4') {
+            // Transparent Arc Reactor Housing Lens
+            const lens = new THREE.MeshPhysicalMaterial({
+              name: 'IronMan_Reactor_Lens',
+              color: new THREE.Color('#d8f4ff'),
+              emissive: new THREE.Color('#8be2ff'),
+              emissiveIntensity: 0.85,
+              transparent: true,
+              opacity: 0.42,
+              roughness: 0.06,
+              metalness: 0.1,
+            });
+            child.material = lens;
+          } else {
+            // Glowing Arc Reactor Core, Eye Slits & Palm Repulsors ONLY
+            const glow = new THREE.MeshStandardMaterial({
+              name: `IronMan_Glow_${matName}`,
+              color: new THREE.Color('#eefaff'),
+              emissive: new THREE.Color('#a6ebff'),
+              emissiveIntensity: 3.4,
+              roughness: 0.14,
+              metalness: 0.0,
+              toneMapped: false,
+            });
+            child.material = glow;
+            emissives.push(glow);
           }
         });
 
-        suitMatsRef.current = collectedMats;
+        armorMetalsRef.current = metals;
+        emissivePartsRef.current = emissives;
         setSuitScene(root);
       },
       undefined,
@@ -80,7 +150,7 @@ export function IronManSuit() {
     };
   }, []);
 
-  const materials = useMemo(() => {
+  const gantryMats = useMemo(() => {
     const gunmetal = new THREE.MeshStandardMaterial({
       color: '#252b35',
       metalness: 0.88,
@@ -108,35 +178,35 @@ export function IronManSuit() {
 
   useEffect(() => {
     return () => {
-      Object.values(materials).forEach((m) => m.dispose());
+      Object.values(gantryMats).forEach((m) => m.dispose());
+      armorMetalsRef.current.forEach((m) => m.dispose());
+      emissivePartsRef.current.forEach((m) => m.dispose());
     };
-  }, [materials]);
+  }, [gantryMats]);
 
-  // Synchronize time-of-day PBR reflection intensity so armor gleams at Sunset, Day & Night
   const isNight = settings.timeOfDay === 'twilight';
   useEffect(() => {
-    for (const mat of suitMatsRef.current) {
-      mat.envMapIntensity = isNight ? 1.45 : 2.15;
+    for (const mat of armorMetalsRef.current) {
+      mat.envMapIntensity = isNight ? 1.4 : 2.05;
     }
   }, [isNight, suitScene]);
 
-  // Subtle living Arc Reactor luminescence & explode tracking with Tower_Cantilever_UpperDeck
   const targetOffset = useMemo(() => new THREE.Vector3(), []);
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
-    const pulse = 3.0 + Math.sin(t * 2.1) * 0.45;
-    for (const mat of suitMatsRef.current) {
+    const pulse = 3.1 + Math.sin(t * 2.2) * 0.45;
+    for (const mat of emissivePartsRef.current) {
       mat.emissiveIntensity = pulse;
     }
     if (arcLightRef.current) {
-      arcLightRef.current.intensity = (isNight ? 28 : 16) + Math.sin(t * 2.1) * 3.5;
+      arcLightRef.current.intensity = (isNight ? 24 : 14) + Math.sin(t * 2.2) * 3.0;
     }
     if (suitGroupRef.current) {
-      suitGroupRef.current.rotation.y = Math.sin(t * 0.35) * 0.014;
+      suitGroupRef.current.rotation.y = Math.sin(t * 0.35) * 0.012;
     }
     if (outerBayRef.current) {
-      if (towerExplodedState === 'expanded') targetOffset.set(16.8 + 22, 87.8 + 52, -4);
-      else targetOffset.set(16.8, 87.8, 0);
+      if (towerExplodedState === 'expanded') targetOffset.set(15.8 + 22, 89.735 + 52, -4);
+      else targetOffset.set(15.8, 89.735, 0);
       outerBayRef.current.position.lerp(targetOffset, Math.min(1, delta * 5));
     }
   });
@@ -144,19 +214,14 @@ export function IronManSuit() {
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 5) return;
     e.stopPropagation();
-    requestCameraTransition(
-      {
-        position: [29.5, 94.6, 8.1],
-        target: [16.8, 93.2, 0],
-      },
-      'focus_object'
-    );
+    useWorldStore.getState().selectFloor(5, false);
+    requestCameraTransition(ARMOR_BAY_INSPECT_POSE, 'focus_object');
   };
 
   return (
     <group
       ref={outerBayRef}
-      position={[16.8, 87.8, 0]}
+      position={[15.8, 89.735, 0]}
       rotation={[0, Math.PI * 0.32, 0]}
       name="Roof_IronMan_ArmorBay"
       onClick={handleClick}
@@ -176,17 +241,16 @@ export function IronManSuit() {
         setHoveredTarget(null);
       }}
     >
-      {/* Monumental Architectural Showcase Scale (~10.0m Iron Man Suit in 11.7m Titanium Gantry Bay) */}
-      <group scale={4.65}>
-        {/* STARK HALL-OF-ARMOR HORIZONTAL-SLATTED TITANIUM GANTRY BAY */}
+      {/* Heroic Architectural Gantry Display (suit ~8.3m inside ~9.6m gantry flush on Y=89.735 roof pad) */}
+      <group scale={3.85}>
         <group name="ArmorBay_Gantry" position={[0, 0, -0.46]}>
-          {/* Heavy Base Plinth Deck flush to Y=0 */}
-          <mesh position={[0, 0.04, 0.42]} receiveShadow castShadow material={materials.bayTitanium}>
+          {/* Heavy Base Plinth Deck sitting cleanly ABOVE roof deck (y=0..0.08 local) */}
+          <mesh position={[0, 0.04, 0.44]} receiveShadow castShadow material={gantryMats.bayTitanium}>
             <boxGeometry args={[1.68, 0.08, 1.12]} />
           </mesh>
-          <mesh position={[0, 0.082, 0.78]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh position={[0, 0.082, 0.8]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[1.48, 0.024]} />
-            <primitive object={materials.ledStrip} attach="material" />
+            <primitive object={gantryMats.ledStrip} attach="material" />
           </mesh>
 
           {/* Horizontal Brushed-Titanium Armor Slats with Glowing Cool-White Slits */}
@@ -194,11 +258,11 @@ export function IronManSuit() {
             const sy = 0.2 + idx * 0.215;
             return (
               <group key={idx} position={[0, sy, 0]}>
-                <mesh castShadow receiveShadow material={materials.bayTitanium}>
+                <mesh castShadow receiveShadow material={gantryMats.bayTitanium}>
                   <boxGeometry args={[1.42, 0.195, 0.14]} />
                 </mesh>
                 {[-0.46, 0.46].map((lx) => (
-                  <mesh key={lx} position={[lx, -0.1, 0.072]} material={materials.ledStrip}>
+                  <mesh key={lx} position={[lx, -0.1, 0.072]} material={gantryMats.ledStrip}>
                     <boxGeometry args={[0.14, 0.018, 0.012]} />
                   </mesh>
                 ))}
@@ -207,78 +271,78 @@ export function IronManSuit() {
           })}
 
           {/* Central Backlit Vertical Silhouette Track Behind Suit */}
-          <mesh position={[0, 1.24, 0.06]} material={materials.ledStrip}>
+          <mesh position={[0, 1.24, 0.06]} material={gantryMats.ledStrip}>
             <boxGeometry args={[0.26, 2.32, 0.014]} />
           </mesh>
           {Array.from({ length: 9 }).map((_, idx) => (
-            <mesh key={`rung-${idx}`} position={[0, 0.24 + idx * 0.24, 0.072]} material={materials.gunmetal}>
+            <mesh key={`rung-${idx}`} position={[0, 0.24 + idx * 0.24, 0.072]} material={gantryMats.gunmetal}>
               <boxGeometry args={[0.3, 0.042, 0.032]} />
             </mesh>
           ))}
 
-          {/* Left & Right Framing Titanium Pillars with Warm-White Inner Light Edges */}
+          {/* Left & Right Framing Titanium Pillars */}
           {[-0.78, 0.78].map((px) => (
             <group key={px} position={[px, 1.24, 0.18]}>
-              <mesh castShadow receiveShadow material={materials.bayFrame}>
+              <mesh castShadow receiveShadow material={gantryMats.bayFrame}>
                 <boxGeometry args={[0.18, 2.48, 0.48]} />
               </mesh>
-              <mesh position={[px > 0 ? -0.095 : 0.095, 0, 0.14]} material={materials.ledStrip}>
+              <mesh position={[px > 0 ? -0.095 : 0.095, 0, 0.14]} material={gantryMats.ledStrip}>
                 <boxGeometry args={[0.018, 2.32, 0.05]} />
               </mesh>
             </group>
           ))}
 
           {/* Overhead Gantry Cap Hood */}
-          <mesh position={[0, 2.48, 0.22]} castShadow material={materials.bayFrame}>
+          <mesh position={[0, 2.48, 0.22]} castShadow material={gantryMats.bayFrame}>
             <boxGeometry args={[1.76, 0.14, 0.62]} />
           </mesh>
-          <mesh position={[0, 2.4, 0.36]} material={materials.ledStrip}>
+          <mesh position={[0, 2.4, 0.36]} material={gantryMats.ledStrip}>
             <boxGeometry args={[1.28, 0.02, 0.12]} />
           </mesh>
 
-          {/* Hydraulic Boot Locking Clamps Anchored Around Suit Feet */}
-          {[-0.19, 0.19].map((fx) => (
-            <group key={`clamp-${fx}`} position={[fx, 0.09, 0.42]}>
-              <mesh position={[-0.08, 0.03, 0]} material={materials.bayFrame}>
-                <boxGeometry args={[0.055, 0.06, 0.28]} />
+          {/* Hydraulic Boot Locking Clamps Grounded on Deck Top y=0.08 */}
+          {[-0.17, 0.17].map((fx) => (
+            <group key={`clamp-${fx}`} position={[fx, 0.085, 0.45]}>
+              <mesh position={[-0.075, 0.03, 0]} material={gantryMats.bayFrame}>
+                <boxGeometry args={[0.045, 0.06, 0.26]} />
               </mesh>
-              <mesh position={[0.08, 0.03, 0]} material={materials.bayFrame}>
-                <boxGeometry args={[0.055, 0.06, 0.28]} />
+              <mesh position={[0.075, 0.03, 0]} material={gantryMats.bayFrame}>
+                <boxGeometry args={[0.045, 0.06, 0.26]} />
               </mesh>
-              <mesh position={[0, 0.03, -0.14]} material={materials.gunmetal}>
-                <boxGeometry args={[0.2, 0.06, 0.05]} />
+              <mesh position={[0, 0.03, -0.13]} material={gantryMats.gunmetal}>
+                <boxGeometry args={[0.18, 0.06, 0.045]} />
               </mesh>
             </group>
           ))}
         </group>
 
-        {/* REAL GRANT RILEY HIGH-POLY SCULPTED PBR IRON MAN GLB */}
+        {/* FULL STANDING MARK 85 PBR SUIT SEATED FLUSH ON PLINTH TOP y=0.08 */}
         {suitScene && (
-          <group ref={suitGroupRef} position={[0, 0.08, -0.04]} scale={2.16} name="IronMan_RealPBR_Suit">
+          <group ref={suitGroupRef} position={[0, 0.08, -0.02]} scale={2.16} name="IronMan_Mark85_Suit">
             <primitive object={suitScene} />
           </group>
         )}
 
-        {/* Dedicated Cinema Rim & Key Spotlights Illuminating Sculpted Crimson-Gold Armor */}
+        {/* Balanced Studio Rim & Key Spotlights Showing Full Crimson/Gold Legs, Chest & Face */}
         <pointLight
-          position={[0.65, 2.25, 1.55]}
+          position={[0.7, 2.1, 1.8]}
           color="#fff4e3"
-          intensity={isNight ? 62 : 42}
+          intensity={isNight ? 54 : 36}
           distance={26}
           decay={1.7}
         />
         <pointLight
           ref={arcLightRef}
-          position={[0, 1.55, 0.45]}
+          position={[0, 1.45, 0.55]}
           color="#bfefff"
-          intensity={isNight ? 28 : 16}
+          intensity={isNight ? 24 : 14}
           distance={12}
           decay={2}
         />
         <pointLight
-          position={[-0.75, 1.7, 0.95]}
+          position={[-0.75, 0.9, 1.2]}
           color="#ffe3be"
-          intensity={isNight ? 36 : 22}
+          intensity={isNight ? 32 : 20}
           distance={20}
           decay={1.8}
         />

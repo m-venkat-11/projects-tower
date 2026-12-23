@@ -1,5 +1,6 @@
-import { Compass, Eye, Layers, RotateCcw, Footprints, Building } from 'lucide-react';
+import { Compass, Eye, Layers, RotateCcw, Footprints, Building, Shield } from 'lucide-react';
 import { useWorldStore } from '../../store/useWorldStore';
+import { ARMOR_BAY_INSPECT_POSE } from '../../three/tower/IronManSuit';
 
 export function CompassMinimap() {
   const experienceState = useWorldStore((s) => s.experienceState);
@@ -62,6 +63,20 @@ export function CompassMinimap() {
         >
           <Building className="h-3.5 w-3.5" />
           <span className="text-[10px] sm:text-[11px]">Enter</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            useWorldStore.getState().selectFloor(5, false);
+            requestCameraTransition(ARMOR_BAY_INSPECT_POSE, 'focus_object');
+          }}
+          aria-label="View Rooftop Armor Bay"
+          className="flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-1 font-medium text-amber-200 ring-1 ring-amber-400/40 transition hover:bg-rose-500/30"
+          title="Fly to Rooftop Stark Armor Bay (Iron Man Suit)"
+        >
+          <Shield className="h-3.5 w-3.5 text-amber-300" />
+          <span className="text-[10px] sm:text-[11px]">Suit</span>
         </button>
 
         <button
