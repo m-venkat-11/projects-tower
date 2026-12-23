@@ -277,12 +277,12 @@ const goldClearcoat = outCCExt
   .setClearcoatRoughnessFactor(0.18);
 matGold.setExtension('KHR_materials_clearcoat', goldClearcoat);
 
-// 3. Deep Stealth Carbon-Obsidian Inner Joint Skeleton (subdued so Crimson & Gold dominate cleanly)
+// 3. Machined Titanium Steel for Arc Reactor Ring & Deep Mechanical Joints ONLY (exterior trim moved to Candy Crimson)
 const matGunmetal = outDoc
   .createMaterial('IM_Armor_Gunmetal')
-  .setBaseColorFactor([0.016, 0.017, 0.02, 1])
-  .setMetallicFactor(0.36)
-  .setRoughnessFactor(0.72)
+  .setBaseColorFactor([0.095, 0.105, 0.125, 1])
+  .setMetallicFactor(0.78)
+  .setRoughnessFactor(0.4)
   .setEmissiveFactor([0, 0, 0]);
 if (texGunMR) matGunmetal.setMetallicRoughnessTexture(texGunMR);
 
@@ -524,7 +524,138 @@ for (const m of outDoc.getRoot().listMeshes()) {
   }
 }
 
+// Stage 2.5: Reclassify exterior Gunmetal armor shells (neck, traps, ribs, thigh borders, forearm plates)
+// cleanly to Candy Crimson (IM_Armor_Red) via connected components so Crimson & Gold dominate (>82%)!
+const gunMesh = outDoc.getRoot().listMeshes().find((m) => m.getName() === 'IM_Armor_Gunmetal');
+const redMesh = outDoc.getRoot().listMeshes().find((m) => m.getName() === 'IM_Armor_Red');
+if (gunMesh && redMesh) {
+  const gp = gunMesh.listPrimitives()[0];
+  const rp = redMesh.listPrimitives()[0];
+  const gPos = gp.getAttribute('POSITION').getArray();
+  const gNorm = gp.getAttribute('NORMAL').getArray();
+  const gUv = gp.getAttribute('TEXCOORD_0').getArray();
+  const gCol = gp.getAttribute('COLOR_0').getArray();
+  const gIdx = gp.getIndices().getArray();
+  const gVc = gp.getAttribute('POSITION').getCount();
+
+  const parent = new Int32Array(gVc);
+  for (let i = 0; i < gVc; i++) parent[i] = i;
+  const find = (x) => {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  const uni = (a, b) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+  const weldMap = new Map();
+  for (let i = 0; i < gVc; i++) {
+    const key = `${Math.round(gPos[i * 3] * 1e4)},${Math.round(gPos[i * 3 + 1] * 1e4)},${Math.round(gPos[i * 3 + 2] * 1e4)}`;
+    if (weldMap.has(key)) uni(i, weldMap.get(key));
+    else weldMap.set(key, i);
+  }
+  for (let k = 0; k < gIdx.length; k += 3) {
+    uni(gIdx[k], gIdx[k + 1]);
+    uni(gIdx[k + 1], gIdx[k + 2]);
+  }
+
+  const comps = new Map();
+  for (let k = 0; k < gIdx.length; k += 3) {
+    const r = find(gIdx[k]);
+    let c = comps.get(r);
+    if (!c) {
+      c = { tris: 0, sx: 0, sy: 0, sz: 0, sao: 0, maxY: -9 };
+      comps.set(r, c);
+    }
+    const i0 = gIdx[k];
+    const x = gPos[i0 * 3], y = gPos[i0 * 3 + 1], z = gPos[i0 * 3 + 2];
+    c.tris++;
+    c.sx += x;
+    c.sy += y;
+    c.sz += z;
+    c.sao += gCol[i0 * 3];
+    if (y > c.maxY) c.maxY = y;
+  }
+
+  const keepComp = new Set();
+  for (const [r, c] of comps.entries()) {
+    const cx = c.sx / c.tris, cy = c.sy / c.tris, cz = c.sz / c.tris, ao = c.sao / c.tris;
+    const isArcBezel = cy > 0.72 && cy < 0.79 && Math.abs(cx) < 0.045 && cz > 0.06;
+    const isSole = c.maxY < 0.045;
+    const isDeepCrease = ao < 0.69;
+    const isKneeJoint = cy > 0.23 && cy < 0.32 && cz < 0.005 && ao < 0.76;
+    const isElbowJoint = Math.abs(cx) > 0.14 && Math.abs(cx) < 0.20 && cy > 0.54 && cy < 0.64 && ao < 0.76;
+    const isArmpit = Math.abs(cx) > 0.095 && Math.abs(cx) < 0.145 && cy > 0.72 && cy < 0.81 && cz < 0.025 && ao < 0.75;
+    if (isArcBezel || isSole || isDeepCrease || isKneeJoint || isElbowJoint || isArmpit) {
+      keepComp.add(r);
+    }
+  }
+
+  const rPosList = Array.from(rp.getAttribute('POSITION').getArray());
+  const rNormList = Array.from(rp.getAttribute('NORMAL').getArray());
+  const rUvList = Array.from(rp.getAttribute('TEXCOORD_0').getArray());
+  const rColList = Array.from(rp.getAttribute('COLOR_0').getArray());
+  const rIdxList = Array.from(rp.getIndices().getArray());
+
+  const gNewPos = [], gNewNorm = [], gNewUv = [], gNewCol = [], gNewIdx = [];
+  const gunRemap = new Int32Array(gVc).fill(-1);
+  const redRemap = new Int32Array(gVc).fill(-1);
+  let movedTris = 0;
+
+  for (let k = 0; k < gIdx.length; k += 3) {
+    const r = find(gIdx[k]);
+    const tri = [gIdx[k], gIdx[k + 1], gIdx[k + 2]];
+    if (keepComp.has(r)) {
+      for (const vi of tri) {
+        let ni = gunRemap[vi];
+        if (ni === -1) {
+          ni = gNewPos.length / 3;
+          gunRemap[vi] = ni;
+          gNewPos.push(gPos[vi * 3], gPos[vi * 3 + 1], gPos[vi * 3 + 2]);
+          gNewNorm.push(gNorm[vi * 3], gNorm[vi * 3 + 1], gNorm[vi * 3 + 2]);
+          gNewUv.push(gUv[vi * 2], gUv[vi * 2 + 1]);
+          gNewCol.push(gCol[vi * 3], gCol[vi * 3 + 1], gCol[vi * 3 + 2]);
+        }
+        gNewIdx.push(ni);
+      }
+    } else {
+      movedTris++;
+      for (const vi of tri) {
+        let ni = redRemap[vi];
+        if (ni === -1) {
+          ni = rPosList.length / 3;
+          redRemap[vi] = ni;
+          rPosList.push(gPos[vi * 3], gPos[vi * 3 + 1], gPos[vi * 3 + 2]);
+          rNormList.push(gNorm[vi * 3], gNorm[vi * 3 + 1], gNorm[vi * 3 + 2]);
+          rUvList.push(gUv[vi * 2], gUv[vi * 2 + 1]);
+          rColList.push(gCol[vi * 3], gCol[vi * 3 + 1], gCol[vi * 3 + 2]);
+        }
+        rIdxList.push(ni);
+      }
+    }
+  }
+
+  console.log(`Reassigned ${movedTris} exterior trim tris from Gunmetal -> Candy Crimson (kept ${gNewIdx.length / 3} joint/bezel tris)`);
+
+  gp.setAttribute('POSITION', outDoc.createAccessor().setType('VEC3').setArray(new Float32Array(gNewPos)).setBuffer(buffer));
+  gp.setAttribute('NORMAL', outDoc.createAccessor().setType('VEC3').setArray(new Float32Array(gNewNorm)).setBuffer(buffer));
+  gp.setAttribute('TEXCOORD_0', outDoc.createAccessor().setType('VEC2').setArray(new Float32Array(gNewUv)).setBuffer(buffer));
+  gp.setAttribute('COLOR_0', outDoc.createAccessor().setType('VEC3').setArray(new Float32Array(gNewCol)).setBuffer(buffer));
+  gp.setIndices(outDoc.createAccessor().setType('SCALAR').setArray(gNewPos.length / 3 > 65535 ? new Uint32Array(gNewIdx) : new Uint16Array(gNewIdx)).setBuffer(buffer));
+
+  rp.setAttribute('POSITION', outDoc.createAccessor().setType('VEC3').setArray(new Float32Array(rPosList)).setBuffer(buffer));
+  rp.setAttribute('NORMAL', outDoc.createAccessor().setType('VEC3').setArray(new Float32Array(rNormList)).setBuffer(buffer));
+  rp.setAttribute('TEXCOORD_0', outDoc.createAccessor().setType('VEC2').setArray(new Float32Array(rUvList)).setBuffer(buffer));
+  rp.setAttribute('COLOR_0', outDoc.createAccessor().setType('VEC3').setArray(new Float32Array(rColList)).setBuffer(buffer));
+  rp.setIndices(outDoc.createAccessor().setType('SCALAR').setArray(rPosList.length / 3 > 65535 ? new Uint32Array(rIdxList) : new Uint16Array(rIdxList)).setBuffer(buffer));
+}
+
 await outDoc.transform(
+  prune(),
   dedup(),
   quantize({ quantizeColor: 8 }),
   meshopt({ encoder: MeshoptEncoder, level: 'medium' })
