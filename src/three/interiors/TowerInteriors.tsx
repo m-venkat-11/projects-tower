@@ -6,11 +6,17 @@ import { LIGHTING_THEMES } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
 import type { PortfolioProject } from '../../types/worldport';
 import {
+  createAcousticSlatWallPBR,
+  createContactShadowTexture,
+  createTravertineFloorPBR,
+  createWarmOakPlankPBR,
+} from '../../utils/archvizTextures';
+import {
   createDisplayCardTexture,
   createIdentityWallTexture,
   createProjectPlaqueTexture,
 } from '../../utils/interiorDisplays';
-import { createWoodFloorTexture } from '../../utils/proceduralTextures';
+import { getProjectsOnFloorPage } from '../../utils/projectLayout';
 
 function ErgonomicChair({
   position,
@@ -322,13 +328,15 @@ function RectangularPendantChandelier({
 function InteriorRoomShell({
   radius,
   wallHeight = 5.4,
-  coveColor = '#ffdcb0',
+  coveColor = '#fff0d9',
   pilasterCount = 5,
+  slatMap,
 }: {
   radius: number;
   wallHeight?: number;
   coveColor?: string;
   pilasterCount?: number;
+  slatMap?: { map: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture };
 }) {
   const thetaStart = Math.PI * 0.88;
   const thetaLength = Math.PI * 0.78;
@@ -349,36 +357,55 @@ function InteriorRoomShell({
 
   return (
     <group>
-      {/* Inward-facing architectural pearl-titanium rear acoustic shell */}
+      {/* Architectural Warm Satin Plaster Upper Acoustic Shell */}
       <mesh position={[0, wallHeight / 2 + 0.08, 0]}>
-        <cylinderGeometry args={[radius, radius, wallHeight, 36, 1, true, thetaStart, thetaLength]} />
-        <meshStandardMaterial color="#3c495c" roughness={0.48} metalness={0.28} side={THREE.BackSide} />
+        <cylinderGeometry args={[radius, radius, wallHeight, 44, 1, true, thetaStart, thetaLength]} />
+        <meshStandardMaterial color="#d8d2c7" roughness={0.62} metalness={0.06} side={THREE.BackSide} />
       </mesh>
-      {/* Warm architectural oak lower wainscoting band */}
-      <mesh position={[0, 0.85, 0]}>
-        <cylinderGeometry args={[radius - 0.04, radius - 0.04, 1.5, 36, 1, true, thetaStart, thetaLength]} />
-        <meshStandardMaterial color="#6e4b32" roughness={0.48} metalness={0.12} side={THREE.BackSide} />
+      {/* Vertical Walnut Acoustic Slat Feature Wainscoting (Apple Park / Museum Grade Finish) */}
+      <mesh position={[0, 1.38, 0]}>
+        <cylinderGeometry args={[radius - 0.05, radius - 0.05, 2.56, 44, 1, true, thetaStart, thetaLength]} />
+        <meshStandardMaterial
+          map={slatMap?.map}
+          roughnessMap={slatMap?.roughnessMap}
+          bumpMap={slatMap?.bumpMap}
+          bumpScale={0.06}
+          color={slatMap ? '#ffffff' : '#6e4b32'}
+          roughness={0.68}
+          metalness={0.08}
+          side={THREE.BackSide}
+        />
       </mesh>
-      {/* Brushed silver cornice & recessed glowing cove */}
+      {/* Recessed Brushed Champagne-Titanium Baseboard Skirting */}
+      <mesh position={[0, 0.16, 0]}>
+        <cylinderGeometry args={[radius - 0.07, radius - 0.07, 0.14, 44, 1, true, thetaStart, thetaLength]} />
+        <meshStandardMaterial color="#b9bec6" metalness={0.78} roughness={0.28} side={THREE.BackSide} />
+      </mesh>
+      {/* Brushed Champagne Cornice & Warm Continuous Architectural Cove Light */}
       <mesh position={[0, wallHeight + 0.06, 0]}>
-        <cylinderGeometry args={[radius - 0.05, radius - 0.05, 0.18, 36, 1, true, thetaStart, thetaLength]} />
-        <meshStandardMaterial color="#aebcc9" metalness={0.85} roughness={0.24} side={THREE.BackSide} />
+        <cylinderGeometry args={[radius - 0.06, radius - 0.06, 0.2, 44, 1, true, thetaStart, thetaLength]} />
+        <meshStandardMaterial color="#c4c9d1" metalness={0.82} roughness={0.24} side={THREE.BackSide} />
       </mesh>
-      <mesh position={[0, wallHeight - 0.08, 0]}>
-        <cylinderGeometry args={[radius - 0.06, radius - 0.06, 0.08, 36, 1, true, thetaStart, thetaLength]} />
-        <meshStandardMaterial color={coveColor} emissive={coveColor} emissiveIntensity={0.78} side={THREE.BackSide} />
+      <mesh position={[0, wallHeight - 0.06, 0]}>
+        <cylinderGeometry args={[radius - 0.09, radius - 0.09, 0.09, 44, 1, true, thetaStart, thetaLength]} />
+        <meshStandardMaterial color="#fff7ea" emissive={coveColor} emissiveIntensity={0.88} side={THREE.BackSide} />
       </mesh>
-      {/* Radial brushed silver pilaster ribs */}
+      {/* Coffered Overhead Ceiling Canopy Perimeter Band */}
+      <mesh position={[0, wallHeight + 0.16, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[radius * 0.56, radius - 0.04, 48]} />
+        <meshStandardMaterial color="#e4dfd6" roughness={0.72} metalness={0.05} side={THREE.DoubleSide} />
+      </mesh>
+      {/* Brushed Champagne Pilaster Ribs */}
       {pilasters.map((p, idx) => (
         <mesh key={idx} position={[p.x, wallHeight / 2 + 0.08, p.z]} rotation={[0, p.rotY, 0]} castShadow>
-          <boxGeometry args={[0.26, wallHeight, 0.34]} />
-          <meshStandardMaterial color="#9aa7b8" metalness={0.78} roughness={0.28} />
+          <boxGeometry args={[0.24, wallHeight, 0.3]} />
+          <meshStandardMaterial color="#b8bec8" metalness={0.78} roughness={0.26} />
         </mesh>
       ))}
-      {/* Subtle architectural brass perimeter floor inlay ring */}
-      <mesh position={[0, 0.115, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[radius - 0.55, radius - 0.44, 48]} />
-        <meshStandardMaterial color="#8c7353" metalness={0.75} roughness={0.35} />
+      {/* Subtle Brushed Brass Floor Perimeter Reveal Ring */}
+      <mesh position={[0, 0.116, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[radius - 0.56, radius - 0.45, 56]} />
+        <meshStandardMaterial color="#a88b5e" metalness={0.78} roughness={0.32} />
       </mesh>
     </group>
   );
@@ -420,6 +447,8 @@ function FloorProjectStations({
   plaques,
   revealFloorProjects,
   inspectProject,
+  contactShadowTex,
+  activePage = 0,
 }: {
   floorIndex: number;
   groupOffsetX?: number;
@@ -428,11 +457,14 @@ function FloorProjectStations({
   plaques: THREE.CanvasTexture[];
   revealFloorProjects: boolean;
   inspectProject: (id: string) => void;
+  contactShadowTex: THREE.CanvasTexture;
+  activePage?: number;
 }) {
+  const pageProjects = getProjectsOnFloorPage(projects, floorIndex, activePage);
   return (
     <>
-      {projects.map((proj, globalIdx) => {
-        if (proj.floorIndex !== floorIndex) return null;
+      {pageProjects.map((proj) => {
+        const globalIdx = projects.findIndex((p) => p.id === proj.id);
         const [wx, wy, wz] = proj.anchorPosition;
         const lx = wx - groupOffsetX;
         const topY = wy - floorBaseY;
@@ -446,44 +478,57 @@ function FloorProjectStations({
             key={proj.id}
             position={[lx, pedestalCenterY, wz]}
             onClick={(e) => {
-              if (!revealFloorProjects) return;
+              if (!revealFloorProjects || e.delta > 5) return;
               e.stopPropagation();
               inspectProject(proj.id);
             }}
           >
+            {/* Baked soft radial ambient occlusion contact shadow grounding pedestal flush to travertine */}
+            <mesh position={[0, -pedestalHeight * 0.5 + 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[2.95, 2.95]} />
+              <meshBasicMaterial map={contactShadowTex} transparent opacity={0.72} depthWrite={false} />
+            </mesh>
+            {/* Honed Travertine Museum Plinth Body */}
             <mesh castShadow receiveShadow>
-              <cylinderGeometry args={[0.94, 1.06, pedestalHeight, 24]} />
-              <meshStandardMaterial color="#b4c0cf" metalness={0.68} roughness={0.26} />
+              <cylinderGeometry args={[0.92, 0.99, pedestalHeight, 36]} />
+              <meshStandardMaterial color="#e6e1d9" metalness={0.08} roughness={0.34} />
             </mesh>
-            <mesh position={[0, pedestalHeight * 0.5 - 0.03, 0]}>
-              <cylinderGeometry args={[0.9, 0.94, 0.06, 24]} />
-              <meshStandardMaterial color="#eef3f8" metalness={0.18} roughness={0.22} />
+            {/* Recessed Brushed Champagne Shadow-Gap Kickplate */}
+            <mesh position={[0, -pedestalHeight * 0.5 + 0.035, 0]}>
+              <cylinderGeometry args={[0.92, 0.92, 0.07, 36]} />
+              <meshStandardMaterial color="#7e8590" metalness={0.82} roughness={0.28} />
             </mesh>
-            <mesh position={[0, pedestalHeight * 0.5 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.9, 0.96, 32]} />
-              <meshBasicMaterial color={revealFloorProjects ? '#7dd3fc' : '#64748b'} />
+            {/* Satin Ceramic Display Deck + Subtle Trim Halo */}
+            <mesh position={[0, pedestalHeight * 0.5 - 0.025, 0]}>
+              <cylinderGeometry args={[0.89, 0.93, 0.05, 36]} />
+              <meshStandardMaterial color="#f5f2ed" metalness={0.14} roughness={0.2} />
+            </mesh>
+            <mesh position={[0, pedestalHeight * 0.5 + 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.89, 0.94, 40]} />
+              <meshBasicMaterial color={revealFloorProjects ? '#38bdf8' : '#94a3b8'} />
             </mesh>
 
             {revealFloorProjects && plaqueTex && (
               <group
-                position={[Math.sin(facingAngle) * 1.04, -0.02, Math.cos(facingAngle) * 1.04]}
+                position={[Math.sin(facingAngle) * 1.02, -0.02, Math.cos(facingAngle) * 1.02]}
                 rotation={[0, facingAngle, 0]}
                 onClick={(e) => {
+                  if (e.delta > 5) return;
                   e.stopPropagation();
                   inspectProject(proj.id);
                 }}
               >
                 <mesh position={[0, 0, 0.015]} rotation={[-0.44, 0, 0]}>
-                  <boxGeometry args={[1.02, 0.38, 0.035]} />
-                  <meshStandardMaterial color="#334155" metalness={0.84} roughness={0.24} />
+                  <boxGeometry args={[1.02, 0.36, 0.035]} />
+                  <meshStandardMaterial color="#273242" metalness={0.82} roughness={0.24} />
                 </mesh>
                 <mesh position={[0, 0, 0.038]} rotation={[-0.44, 0, 0]}>
-                  <planeGeometry args={[0.96, 0.33]} />
+                  <planeGeometry args={[0.96, 0.31]} />
                   <meshStandardMaterial
                     map={plaqueTex}
                     emissive="#ffffff"
                     emissiveMap={plaqueTex}
-                    emissiveIntensity={0.44}
+                    emissiveIntensity={0.42}
                   />
                 </mesh>
               </group>
@@ -520,10 +565,15 @@ export function TowerInteriors() {
       towerExplodedState !== 'idle' ||
       (selectedProjectId !== null && projects.some((p) => p.id === selectedProjectId && p.floorIndex === idx)));
 
+  const floorPageByIndex = useWorldStore((s) => s.floorPageByIndex);
   const theme = LIGHTING_THEMES[settings.timeOfDay];
-  const nightBoost = settings.timeOfDay === 'twilight' ? 2.45 : settings.timeOfDay === 'golden_hour' ? 1.35 : 0.9;
+  const nightBoost = settings.timeOfDay === 'twilight' ? 2.45 : settings.timeOfDay === 'golden_hour' ? 1.38 : 1.05;
 
-  const woodTex = useMemo(() => createWoodFloorTexture(), []);
+  const travertinePbr = useMemo(() => createTravertineFloorPBR(4, 4), []);
+  const oakPbr = useMemo(() => createWarmOakPlankPBR(3, 3), []);
+  const slatPbr = useMemo(() => createAcousticSlatWallPBR(7, 1), []);
+  const contactShadowTex = useMemo(() => createContactShadowTexture(), []);
+  const woodTex = oakPbr.map;
 
   const displayTextures = useMemo(() => {
     const identity = createIdentityWallTexture(profile.name, profile.role, profile.location);
@@ -608,7 +658,10 @@ export function TowerInteriors() {
 
   useEffect(() => {
     return () => {
-      woodTex.dispose();
+      travertinePbr.dispose();
+      oakPbr.dispose();
+      slatPbr.dispose();
+      contactShadowTex.dispose();
       displayTextures.identity.dispose();
       displayTextures.education.forEach((t) => t.dispose());
       displayTextures.galleryHeader.dispose();
@@ -618,7 +671,7 @@ export function TowerInteriors() {
       displayTextures.experience.forEach((t) => t.dispose());
       displayTextures.contactHub.dispose();
     };
-  }, [displayTextures, woodTex]);
+  }, [contactShadowTex, displayTextures, oakPbr, slatPbr, travertinePbr]);
 
   // Animated panoramic glass elevator aligned flush to each oak deck surface
   const floorSurfaceYs = [2.88, 17.08, 33.04, 48.04, 63.04, 75.3];
@@ -693,14 +746,28 @@ export function TowerInteriors() {
       {/* ===================================================================== */}
       <group position={[0, 2.88 + floorShiftY(0), 0]} name="Interior_Floor_0_About">
         <mesh position={[0, 0.04, 1.5]} receiveShadow>
-          <cylinderGeometry args={[12.4, 12.4, 0.08, 40]} />
-          <meshStandardMaterial color="#2a323f" roughness={0.32} metalness={0.28} />
+          <cylinderGeometry args={[12.4, 12.4, 0.08, 48]} />
+          <meshStandardMaterial
+            map={travertinePbr.map}
+            roughnessMap={travertinePbr.roughnessMap}
+            bumpMap={travertinePbr.bumpMap}
+            bumpScale={0.02}
+            roughness={0.42}
+            metalness={0.08}
+          />
         </mesh>
         <mesh position={[0, 0.1, 3.2]} receiveShadow>
           <boxGeometry args={[10.4, 0.05, 14.5]} />
-          <meshStandardMaterial map={woodTex} roughness={0.48} metalness={0.06} />
+          <meshStandardMaterial
+            map={oakPbr.map}
+            roughnessMap={oakPbr.roughnessMap}
+            bumpMap={oakPbr.bumpMap}
+            bumpScale={0.02}
+            roughness={0.48}
+            metalness={0.05}
+          />
         </mesh>
-        <InteriorRoomShell radius={12.0} wallHeight={7.6} coveColor="#ffe3bd" pilasterCount={6} />
+        <InteriorRoomShell radius={12.0} wallHeight={7.6} coveColor="#ffe8c9" pilasterCount={6} slatMap={slatPbr} />
         <ElevatorVestibuleFrame />
 
         {/* Architectural Backlit Identity Wall + Flanking Education Steles */}
@@ -776,14 +843,27 @@ export function TowerInteriors() {
       {/* ===================================================================== */}
       <group position={[0, 17.08 + floorShiftY(1), 0]} name="Interior_Floor_1_Projects">
         <mesh position={[0, 0.04, 0]} receiveShadow>
-          <cylinderGeometry args={[10.4, 10.4, 0.08, 44]} />
-          <meshStandardMaterial color="#242c38" roughness={0.36} metalness={0.3} />
+          <cylinderGeometry args={[10.4, 10.4, 0.08, 48]} />
+          <meshStandardMaterial
+            map={travertinePbr.map}
+            roughnessMap={travertinePbr.roughnessMap}
+            bumpMap={travertinePbr.bumpMap}
+            bumpScale={0.02}
+            roughness={0.42}
+            metalness={0.08}
+          />
         </mesh>
         <mesh position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <ringGeometry args={[3.2, 9.6, 44]} />
-          <meshStandardMaterial map={woodTex} roughness={0.48} />
+          <ringGeometry args={[3.2, 9.6, 48]} />
+          <meshStandardMaterial
+            map={oakPbr.map}
+            roughnessMap={oakPbr.roughnessMap}
+            bumpMap={oakPbr.bumpMap}
+            bumpScale={0.02}
+            roughness={0.48}
+          />
         </mesh>
-        <InteriorRoomShell radius={10.1} wallHeight={8.6} coveColor="#7dd3fc" pilasterCount={5} />
+        <InteriorRoomShell radius={10.1} wallHeight={8.6} coveColor="#fff0d9" pilasterCount={5} slatMap={slatPbr} />
         <ElevatorVestibuleFrame />
 
         {/* Rear Wall Exhibition Directory Banner */}
@@ -835,6 +915,8 @@ export function TowerInteriors() {
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(1)}
           inspectProject={inspectProject}
+          contactShadowTex={contactShadowTex}
+          activePage={floorPageByIndex[1] ?? 0}
         />
 
         {/* Central Exhibition Viewing Lounge positioned cleanly behind East Triad */}
@@ -852,14 +934,21 @@ export function TowerInteriors() {
       {/* ===================================================================== */}
       <group position={[0, 33.04 + floorShiftY(2), 0]} name="Interior_Floor_2_Skills">
         <mesh position={[0, 0.04, 0]} receiveShadow>
-          <cylinderGeometry args={[9.8, 9.8, 0.08, 36]} />
-          <meshStandardMaterial color="#252e3c" roughness={0.38} metalness={0.26} />
+          <cylinderGeometry args={[9.8, 9.8, 0.08, 44]} />
+          <meshStandardMaterial
+            map={travertinePbr.map}
+            roughnessMap={travertinePbr.roughnessMap}
+            bumpMap={travertinePbr.bumpMap}
+            bumpScale={0.02}
+            roughness={0.42}
+            metalness={0.08}
+          />
         </mesh>
         <mesh position={[1.4, 0.09, 0]} receiveShadow>
           <boxGeometry args={[12.5, 0.04, 10.5]} />
           <meshStandardMaterial map={woodTex} roughness={0.5} />
         </mesh>
-        <InteriorRoomShell radius={9.4} wallHeight={7.2} coveColor="#60a5fa" pilasterCount={5} />
+        <InteriorRoomShell radius={9.4} wallHeight={7.2} coveColor="#e0f2fe" pilasterCount={5} slatMap={slatPbr} />
         <ElevatorVestibuleFrame />
 
         {/* Rear Brushed Steel Telemetry Server Cabinets */}
@@ -976,6 +1065,8 @@ export function TowerInteriors() {
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(2)}
           inspectProject={inspectProject}
+          contactShadowTex={contactShadowTex}
+          activePage={floorPageByIndex[2] ?? 0}
         />
         <IndoorPlanterTree position={[-5.2, 0.1, 4.6]} scale={0.95} />
         <BrassArcFloorLamp position={[-5.6, 0.11, 3.2]} rotationY={0.75} />
@@ -989,10 +1080,17 @@ export function TowerInteriors() {
       {/* ===================================================================== */}
       <group position={[0, 48.04 + floorShiftY(3), 0]} name="Interior_Floor_3_Achievements">
         <mesh position={[0, 0.04, 0]} receiveShadow>
-          <cylinderGeometry args={[8.6, 8.6, 0.08, 32]} />
-          <meshStandardMaterial map={woodTex} roughness={0.46} />
+          <cylinderGeometry args={[8.6, 8.6, 0.08, 40]} />
+          <meshStandardMaterial
+            map={travertinePbr.map}
+            roughnessMap={travertinePbr.roughnessMap}
+            bumpMap={travertinePbr.bumpMap}
+            bumpScale={0.02}
+            roughness={0.42}
+            metalness={0.08}
+          />
         </mesh>
-        <InteriorRoomShell radius={8.2} wallHeight={7.0} coveColor="#fde68a" pilasterCount={5} />
+        <InteriorRoomShell radius={8.2} wallHeight={7.0} coveColor="#fef3c7" pilasterCount={5} slatMap={slatPbr} />
         <ElevatorVestibuleFrame />
 
         {displayTextures.achievements.map((tex, idx) => {
@@ -1029,6 +1127,8 @@ export function TowerInteriors() {
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(3)}
           inspectProject={inspectProject}
+          contactShadowTex={contactShadowTex}
+          activePage={floorPageByIndex[3] ?? 0}
         />
         {(selectedFloorIndex === 3 || towerExplodedState !== 'idle') && (
           <pointLight position={[0.6, 6.8, 0]} color="#fff7ed" intensity={28 * nightBoost} distance={32} decay={2} />
@@ -1040,14 +1140,21 @@ export function TowerInteriors() {
       {/* ===================================================================== */}
       <group position={[0, 63.04 + floorShiftY(4), 0]} name="Interior_Floor_4_Experience">
         <mesh position={[0, 0.04, 0]} receiveShadow>
-          <cylinderGeometry args={[8.4, 8.4, 0.08, 32]} />
-          <meshStandardMaterial color="#28313f" roughness={0.42} metalness={0.26} />
+          <cylinderGeometry args={[8.4, 8.4, 0.08, 40]} />
+          <meshStandardMaterial
+            map={travertinePbr.map}
+            roughnessMap={travertinePbr.roughnessMap}
+            bumpMap={travertinePbr.bumpMap}
+            bumpScale={0.02}
+            roughness={0.42}
+            metalness={0.08}
+          />
         </mesh>
         <mesh position={[0.6, 0.09, 0]} receiveShadow>
           <boxGeometry args={[11.6, 0.04, 11.4]} />
           <meshStandardMaterial map={woodTex} roughness={0.46} />
         </mesh>
-        <InteriorRoomShell radius={8.0} wallHeight={7.0} coveColor="#6ee7b7" pilasterCount={5} />
+        <InteriorRoomShell radius={8.0} wallHeight={7.0} coveColor="#d1fae5" pilasterCount={5} slatMap={slatPbr} />
         <ElevatorVestibuleFrame />
 
         {/* Continuous Chronoline Rail Beam Linking All 3 Career Monoliths along rear wall */}
@@ -1100,6 +1207,8 @@ export function TowerInteriors() {
           plaques={displayTextures.projectPlaques}
           revealFloorProjects={isFloorRevealed(4)}
           inspectProject={inspectProject}
+          contactShadowTex={contactShadowTex}
+          activePage={floorPageByIndex[4] ?? 0}
         />
         {(selectedFloorIndex === 4 || towerExplodedState !== 'idle') && (
           <pointLight position={[3.6, 7.0, 0]} color="#ecfdf5" intensity={28 * nightBoost} distance={32} decay={2} />

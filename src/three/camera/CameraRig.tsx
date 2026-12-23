@@ -120,12 +120,12 @@ export function CameraRig() {
     const midPos = new THREE.Vector3().addVectors(startPos, endPos).multiplyScalar(0.5);
     const midTgt = new THREE.Vector3().addVectors(startTgt, endTgt).multiplyScalar(0.5);
 
-    // When changing floors or moving between City and Tower, swing softly outside East facade to avoid slicing slabs
-    if (dy > 8 || (travelDist > 18 && (startPos.length() < 32 || endPos.length() < 32))) {
-      midPos.x = Math.max(midPos.x, Math.max(startPos.x, endPos.x) + 12);
-      midPos.y += 3.5;
-    } else if (travelDist > 2) {
-      midPos.y += 0.45;
+    // When switching between distant floors or City<->Tower, arc gracefully outside East facade
+    if (dy > 10 || (travelDist > 26 && (startPos.length() < 32 || endPos.length() < 32))) {
+      midPos.x = Math.max(midPos.x, Math.max(startPos.x, endPos.x) + 10);
+      midPos.y += 2.6;
+    } else if (travelDist > 2.5) {
+      midPos.y += 0.35;
     }
 
     const smoothDur = THREE.MathUtils.clamp(0.58 + travelDist * 0.0085, 0.65, 1.25);
@@ -179,14 +179,14 @@ export function CameraRig() {
 
     const clampedDelta = Math.min(delta, 0.05);
 
-    // Cinematic opening aerial orbit revealing NYC and the central tower
+    // Cinematic opening aerial orbit revealing full 145m tower & Manhattan skyline
     if (experienceState === 'intro') {
-      introAngleRef.current += clampedDelta * 0.11;
-      const radius = 168;
+      introAngleRef.current += clampedDelta * 0.085;
+      const radius = 212;
       const camX = Math.sin(introAngleRef.current) * radius;
       const camZ = Math.cos(introAngleRef.current) * radius;
-      camera.position.set(camX, 82, camZ);
-      controls.target.set(0, 62, 0);
+      camera.position.set(camX, 88, camZ);
+      controls.target.set(0, 66, 0);
       controls.update();
       return;
     }
@@ -281,10 +281,10 @@ export function CameraRig() {
       enableRotate={experienceState !== 'intro'}
       enableZoom={experienceState !== 'intro'}
       touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
-      minDistance={isTransitioning ? 0.5 : isObjectFocus ? 1.8 : isInside ? 2.0 : 24}
-      maxDistance={isTransitioning ? 420 : isObjectFocus ? 14 : isInside ? 85 : 320}
-      maxPolarAngle={isTransitioning ? Math.PI * 0.96 : isObjectFocus ? Math.PI * 0.49 : isInside ? Math.PI * 0.65 : Math.PI * 0.492}
-      minPolarAngle={isTransitioning ? 0.02 : 0.08}
+      minDistance={isTransitioning ? 0.5 : isObjectFocus ? 1.9 : isInside ? 2.2 : 28}
+      maxDistance={isTransitioning ? 460 : isObjectFocus ? 12 : isInside ? 72 : 340}
+      maxPolarAngle={isTransitioning ? Math.PI * 0.96 : isObjectFocus ? Math.PI * 0.48 : isInside ? Math.PI * 0.492 : Math.PI * 0.492}
+      minPolarAngle={isTransitioning ? 0.02 : 0.12}
       rotateSpeed={cameraMode === 'first_person' ? 0.55 : 0.78}
       zoomSpeed={0.95}
       onStart={() => {

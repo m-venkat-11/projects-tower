@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowLeft, Box, ChevronDown, ChevronUp, ExternalLink, Eye, Sparkles } from 'lucide-react';
+import { ArrowLeft, Box, ChevronDown, ChevronUp, ExternalLink, Eye, Pencil, Plus, Sparkles } from 'lucide-react';
 import { TOWER_FLOORS } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
+import { getFloorPagesInfo } from '../../utils/projectLayout';
 
 export function FloorInspectorPanel() {
   const [collapsed, setCollapsed] = useState(
@@ -12,6 +13,9 @@ export function FloorInspectorPanel() {
   const selectedProjectId = useWorldStore((s) => s.selectedProjectId);
   const profile = useWorldStore((s) => s.profile);
   const projects = useWorldStore((s) => s.projects);
+  const floorPageByIndex = useWorldStore((s) => s.floorPageByIndex);
+  const setFloorPage = useWorldStore((s) => s.setFloorPage);
+  const openProjectManager = useWorldStore((s) => s.openProjectManager);
   const selectFloor = useWorldStore((s) => s.selectFloor);
   const exitTowerToCity = useWorldStore((s) => s.exitTowerToCity);
   const inspectProject = useWorldStore((s) => s.inspectProject);
@@ -29,6 +33,13 @@ export function FloorInspectorPanel() {
 
   const floor = TOWER_FLOORS.find((f) => f.index === selectedFloorIndex);
   if (!floor) return null;
+
+  const { floorProjects: activeFloorProjects, totalPages: activeFloorTotalPages } = getFloorPagesInfo(
+    projects,
+    floor.index
+  );
+  const activePage = Math.min(floorPageByIndex[floor.index] ?? 0, activeFloorTotalPages - 1);
+  const isGalleryFloor = floor.index >= 1 && floor.index <= 4;
 
   return (
     <aside
@@ -78,6 +89,39 @@ export function FloorInspectorPanel() {
       {!collapsed && (
         <>
           <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">{floor.summary}</p>
+
+          {isGalleryFloor && (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+              <button
+                type="button"
+                onClick={() => openProjectManager(null)}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-200 ring-1 ring-emerald-400/35 hover:bg-emerald-500/30"
+              >
+                <Plus className="h-3 w-3" /> Add Project
+              </button>
+              {activeFloorTotalPages > 1 && (
+                <div className="flex items-center gap-1 text-[10px]">
+                  {Array.from({ length: activeFloorTotalPages }).map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setFloorPage(floor.index, idx)}
+                      className={`rounded-md px-1.5 py-0.5 font-semibold ${
+                        idx === activePage
+                          ? 'bg-sky-400 text-slate-950'
+                          : 'bg-slate-800 text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      Wing {idx + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <span className="font-mono text-[10px] text-slate-400">
+                {activeFloorProjects.length} total
+              </span>
+            </div>
+          )}
 
           <div className="mt-2.5 flex gap-1.5">
             <button
@@ -205,6 +249,14 @@ export function FloorInspectorPanel() {
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-sky-400/40"
                           >
                             Open Link <ExternalLink className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openProjectManager(proj.id)}
+                            aria-label={`Edit ${proj.name}`}
+                            className="inline-flex items-center justify-center rounded-lg border border-slate-700 px-2 py-1.5 text-slate-300 hover:border-sky-400/40 hover:text-white"
+                          >
+                            <Pencil className="h-3 w-3" />
                           </button>
                         </div>
                       </div>

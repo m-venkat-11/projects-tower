@@ -125,41 +125,65 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
         <meshStandardMaterial color="#8c8e91" roughness={0.78} />
       </mesh>
 
-      {/* Twin Architectural Reflecting Pools */}
+      {/* Twin Architectural Reflecting Pools with Beveled Granite Coping & Subtle Fountain Jets */}
       {[-19.5, 19.5].map((px) => (
         <group key={px} position={[px, 0.24, 29]}>
-          <mesh position={[0, 0.18, 0]} receiveShadow>
-            <boxGeometry args={[17.5, 0.36, 11.5]} />
-            <meshStandardMaterial color="#585f6b" roughness={0.58} metalness={0.18} />
+          <mesh position={[0, 0.16, 0]} receiveShadow>
+            <boxGeometry args={[17.8, 0.32, 11.8]} />
+            <meshStandardMaterial color="#8d9196" roughness={0.62} metalness={0.14} />
+          </mesh>
+          <mesh position={[0, 0.22, 0]}>
+            <boxGeometry args={[16.8, 0.26, 10.8]} />
+            <meshStandardMaterial color="#2f3947" roughness={0.48} metalness={0.2} />
           </mesh>
           <mesh position={[0, 0.37, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[16.1, 10.1]} />
-            <meshStandardMaterial color="#14324a" metalness={0.85} roughness={0.06} envMapIntensity={1.9} />
+            <meshStandardMaterial color="#163b56" metalness={0.88} roughness={0.05} envMapIntensity={2.0} />
           </mesh>
+          {[-4.2, 0, 4.2].map((fx) => (
+            <group key={fx} position={[fx, 0.38, 0]}>
+              <mesh rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[0.18, 0.72, 18]} />
+                <meshBasicMaterial color="#ccebff" transparent opacity={0.34} />
+              </mesh>
+              <mesh position={[0, 0.65, 0]}>
+                <cylinderGeometry args={[0.04, 0.18, 1.3, 8]} />
+                <meshBasicMaterial color="#e8f6ff" transparent opacity={0.42} />
+              </mesh>
+            </group>
+          ))}
         </group>
       ))}
 
-      {/* Limestone Side Planter Beds */}
+      {/* Sculpted Travertine Side Planter Beds with Multi-Lobe Botanical Shrubs */}
       {[-39, 39].map((px) => (
         <group key={`planter-${px}`}>
           {[-18, 0, 18].map((pz) => (
             <group key={pz} position={[px, 0.24, pz]}>
-              <mesh position={[0, 0.32, 0]} receiveShadow>
-                <boxGeometry args={[9.5, 0.64, 11.0]} />
-                <meshStandardMaterial color="#9e9990" roughness={0.74} />
+              <mesh position={[0, 0.3, 0]} receiveShadow>
+                <boxGeometry args={[9.6, 0.6, 11.2]} />
+                <meshStandardMaterial color="#b5afa5" roughness={0.68} />
+              </mesh>
+              <mesh position={[0, 0.62, 0]} receiveShadow>
+                <boxGeometry args={[9.9, 0.1, 11.5]} />
+                <meshStandardMaterial color="#c8c2b8" roughness={0.6} />
               </mesh>
               <mesh position={[0, 0.68, 0]} receiveShadow>
-                <boxGeometry args={[8.5, 0.12, 10.0]} />
-                <meshStandardMaterial color="#2f4d2e" roughness={0.92} />
+                <boxGeometry args={[8.5, 0.08, 10.0]} />
+                <meshStandardMaterial color="#31422e" roughness={0.94} />
               </mesh>
-              <mesh position={[-2.2, 0.92, 0]}>
-                <boxGeometry args={[1.6, 0.45, 7.6]} />
-                <meshStandardMaterial color="#345931" roughness={0.88} />
-              </mesh>
-              <mesh position={[2.2, 0.92, 0]}>
-                <boxGeometry args={[1.6, 0.45, 7.6]} />
-                <meshStandardMaterial color="#3b6337" roughness={0.88} />
-              </mesh>
+              {[-2.4, 0, 2.4].map((sx) =>
+                [-3.2, 0, 3.2].map((sz) => (
+                  <mesh
+                    key={`${sx}-${sz}`}
+                    position={[sx, 0.96, sz]}
+                    scale={[1.15, 0.72 + ((sx + sz) % 2 === 0 ? 0.14 : 0), 1.08]}
+                  >
+                    <icosahedronGeometry args={[0.78, 1]} />
+                    <meshStandardMaterial color={sx === 0 ? '#3f6938' : '#33582f'} roughness={0.88} />
+                  </mesh>
+                ))
+              )}
             </group>
           ))}
         </group>

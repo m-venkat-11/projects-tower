@@ -7,6 +7,7 @@ import { MobileTouchPad, NavigationGuide } from '../components/navigation/Naviga
 import { TopBar } from '../components/navigation/TopBar';
 import { ComponentInspectorPanel } from '../components/panels/ComponentInspectorPanel';
 import { FloorInspectorPanel } from '../components/panels/FloorInspectorPanel';
+import { ProjectManagerModal } from '../components/panels/ProjectManagerModal';
 import { TowerArrivalPrompt } from '../components/panels/TowerArrivalPrompt';
 import { TowerHoverBadge } from '../components/panels/TowerHoverBadge';
 import { IntroOverlay } from '../components/ui/IntroOverlay';
@@ -51,6 +52,7 @@ export function App() {
       <NavigationGuide />
       <MobileTouchPad />
       <CompassMinimap />
+      <ProjectManagerModal />
       <Fallback2DView />
       <LoadingScreen />
 

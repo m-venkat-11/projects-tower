@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Minimize2, Sparkles } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Minimize2, Pencil, Sparkles } from 'lucide-react';
 import { TOWER_FLOORS } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
 
@@ -14,6 +14,7 @@ export function ComponentInspectorPanel() {
   const selectComponent = useWorldStore((s) => s.selectComponent);
   const inspectProject = useWorldStore((s) => s.inspectProject);
   const selectFloor = useWorldStore((s) => s.selectFloor);
+  const openProjectManager = useWorldStore((s) => s.openProjectManager);
   const exitTowerToCity = useWorldStore((s) => s.exitTowerToCity);
   const launchExternalUrl = useWorldStore((s) => s.launchExternalUrl);
 
@@ -64,6 +65,14 @@ export function ComponentInspectorPanel() {
             className="inline-flex md:hidden items-center justify-center rounded-lg border border-slate-700 px-1.5 py-1 text-slate-300 hover:border-sky-400/40 hover:text-white"
           >
             {collapsed ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => openProjectManager(project.id)}
+            aria-label="Edit project"
+            className="rounded-lg border border-slate-700 px-1.5 py-1 text-slate-300 hover:border-sky-400/40 hover:text-white"
+          >
+            <Pencil className="h-3 w-3" />
           </button>
           <button
             type="button"

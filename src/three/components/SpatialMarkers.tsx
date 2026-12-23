@@ -6,6 +6,7 @@ import {
   rotateOffsetByY,
 } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
+import { getProjectsOnFloorPage } from '../../utils/projectLayout';
 
 export function SpatialMarkers() {
   const experienceState = useWorldStore((s) => s.experienceState);
@@ -15,6 +16,7 @@ export function SpatialMarkers() {
   const projectExplodedState = useWorldStore((s) => s.projectExplodedState);
   const towerExplodedState = useWorldStore((s) => s.towerExplodedState);
   const projects = useWorldStore((s) => s.projects);
+  const floorPageByIndex = useWorldStore((s) => s.floorPageByIndex);
   const selectFloor = useWorldStore((s) => s.selectFloor);
   const inspectProject = useWorldStore((s) => s.inspectProject);
   const selectComponent = useWorldStore((s) => s.selectComponent);
@@ -70,9 +72,11 @@ export function SpatialMarkers() {
         selectedProjectId === null &&
         towerExplodedState === 'idle' && (
           <>
-            {projects
-              .filter((proj) => proj.floorIndex === selectedFloorIndex)
-              .map((proj, localIdx) => {
+            {getProjectsOnFloorPage(
+              projects,
+              selectedFloorIndex,
+              floorPageByIndex[selectedFloorIndex] ?? 0
+            ).map((proj, localIdx) => {
                 const bayIndex = projects.findIndex((p) => p.id === proj.id) + 1;
                 const [ax, ay, az] = proj.anchorPosition;
                 const pinHeight = localIdx % 2 === 0 ? 1.42 : 1.76;

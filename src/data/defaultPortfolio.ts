@@ -15,8 +15,8 @@ export const DEFAULT_WORLD_SETTINGS: WorldSettings = {
   timeOfDay: 'golden_hour',
   qualityPreset: IS_COMPACT_VIEWPORT ? 'LITE' : 'BALANCED',
   published: true,
-  cameraStartPosition: [102, 66, 130],
-  cameraStartTarget: [-2, 58, 0],
+  cameraStartPosition: [136, 74, 178],
+  cameraStartTarget: [0, 66, 0],
 };
 
 export const DEFAULT_OWNER_PROFILE: OwnerProfile = {

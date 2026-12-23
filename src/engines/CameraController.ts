@@ -42,12 +42,12 @@ export const TOWER_EXTERIOR_COLLISION: BoundingCylinder = {
 export class CameraController {
   private mode: CameraMode = 'cinematic_transition';
   private pose: CameraPose = {
-    position: [150, 92, 165],
-    target: [0, 56, 0],
+    position: [158, 92, 198],
+    target: [0, 64, 0],
   };
   private defaultPose: CameraPose = {
-    position: [102, 66, 130],
-    target: [-2, 58, 0],
+    position: [136, 74, 178],
+    target: [0, 66, 0],
   };
   private boundaries: CityBoundaryLimits = { ...DEFAULT_CITY_BOUNDARIES };
   private collisionEnabled = true;

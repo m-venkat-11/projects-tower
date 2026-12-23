@@ -493,8 +493,8 @@ export function AvengersTowerGLB() {
   };
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    // Never swallow clicks intended for project objects inside the open tower floors
-    if (selectedFloorIndex !== null || towerCutaway) return;
+    // Ignore orbit drag releases & never swallow clicks intended for interior project objects
+    if (selectedFloorIndex !== null || towerCutaway || e.delta > 5) return;
     e.stopPropagation();
     const part = resolveEventPart(e);
     if (!part) return;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Building2, Compass, Layers, Moon, SlidersHorizontal, Sun, Sunrise, Accessibility } from 'lucide-react';
+import { Building2, Compass, Layers, Moon, Plus, SlidersHorizontal, Sun, Sunrise, Accessibility } from 'lucide-react';
 import { useWorldStore } from '../../store/useWorldStore';
 import type { QualityPreset, TimeOfDay } from '../../types/worldport';
 
@@ -12,6 +12,7 @@ export function TopBar() {
   const setTimeOfDay = useWorldStore((s) => s.setTimeOfDay);
   const setQualityPreset = useWorldStore((s) => s.setQualityPreset);
   const toggle2DFallback = useWorldStore((s) => s.toggle2DFallback);
+  const openProjectManager = useWorldStore((s) => s.openProjectManager);
   const launchExternalUrl = useWorldStore((s) => s.launchExternalUrl);
   const resetCamera = useWorldStore((s) => s.resetCamera);
 
@@ -139,6 +140,20 @@ export function TopBar() {
           </select>
         </label>
 
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            openProjectManager(null);
+          }}
+          aria-label="Manage and add projects"
+          title="Add or Manage Dynamic Tower Projects"
+          className="hidden sm:inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2 py-1 font-medium text-emerald-200 ring-1 ring-emerald-400/35 transition hover:bg-emerald-500/25"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span className="hidden lg:inline">Add</span>
+        </button>
+
         {/* Accessible 2D Portfolio Toggle */}
         <button
           type="button"
@@ -210,6 +225,16 @@ export function TopBar() {
                 className="rounded-lg bg-slate-800/80 px-2.5 py-1.5 text-left text-[11px] font-medium text-slate-200"
               >
                 Contact (TF)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openProjectManager(null);
+                }}
+                className="col-span-2 inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 ring-1 ring-emerald-400/35"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add / Manage Projects
               </button>
             </div>
 

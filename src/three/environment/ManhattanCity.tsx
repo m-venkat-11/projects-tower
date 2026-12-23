@@ -73,6 +73,77 @@ function InteriorMappedBatch({
   );
 }
 
+function DistantHorizonSkyline({
+  fogColor,
+  isNight,
+}: {
+  fogColor: string;
+  isNight: boolean;
+}) {
+  const meshRef = useRef<THREE.InstancedMesh>(null!);
+  const towers = useMemo(() => {
+    const out: Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; shade: number }> = [];
+    let s = 424242;
+    const rng = () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+    const count = 136;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.03;
+      const dist = 740 + rng() * 340;
+      const w = 24 + rng() * 44;
+      const d = 24 + rng() * 40;
+      // Realistic skyline silhouette peaking North/South & tapering across waterways
+      const ridgeBoost = 0.65 + 0.65 * Math.pow(Math.abs(Math.sin(a * 2 + 0.4)), 1.4);
+      const h = (18 + Math.pow(rng(), 1.8) * 115) * ridgeBoost;
+      out.push({
+        x: Math.cos(a) * dist,
+        y: h * 0.5 - 1.2,
+        z: Math.sin(a) * dist,
+        sx: w,
+        sy: h,
+        sz: d,
+        ry: a + Math.PI * 0.5,
+        shade: 0.55 + rng() * 0.3,
+      });
+    }
+    return out;
+  }, []);
+
+  useEffect(() => {
+    if (!meshRef.current) return;
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    const base = new THREE.Color(isNight ? '#1b2c47' : '#6c7a8d').lerp(new THREE.Color(fogColor), 0.38);
+    towers.forEach((t, i) => {
+      dummy.position.set(t.x, t.y, t.z);
+      dummy.rotation.set(0, t.ry, 0);
+      dummy.scale.set(t.sx, t.sy, t.sz);
+      dummy.updateMatrix();
+      meshRef.current.setMatrixAt(i, dummy.matrix);
+      col.copy(base).multiplyScalar(t.shade);
+      meshRef.current.setColorAt(i, col);
+    });
+    meshRef.current.instanceMatrix.needsUpdate = true;
+    if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true;
+  }, [fogColor, isNight, towers]);
+
+  return (
+    <group name="Zone_D_HorizonSilhouette">
+      {/* Ground plane skirt preventing any water-to-sky seam around outer horizon */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.55, 0]}>
+        <ringGeometry args={[680, 2400, 64]} />
+        <meshBasicMaterial color={fogColor} />
+      </mesh>
+      <instancedMesh ref={meshRef} args={[undefined, undefined, towers.length]}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial roughness={0.92} metalness={0.08} />
+      </instancedMesh>
+    </group>
+  );
+}
+
 function WaterfrontExpressway({
   xPos,
   name,
@@ -556,36 +627,51 @@ export function ManhattanCity() {
       {/* Real-time Wave-Normal Reflective Rivers (East & Hudson) */}
       <RiverWater />
 
-      {/* Outer Borough Urban Peninsulas (Brooklyn / LIC + New Jersey) with Seawalls, Esplanades, Piers & River Vessels */}
+      {/* Outer Borough Urban Peninsulas (Brooklyn / LIC + New Jersey) with Seawalls, Esplanades & Pilings */}
       <group name="Zone_D_OuterLandmasses">
         {[1, -1].map((bankSign) => (
           <group key={bankSign}>
             {/* Concrete waterfront bulkhead seawall rising cleanly out of East & Hudson Rivers */}
-            <mesh position={[bankSign * 504, -0.82, 0]} receiveShadow>
-              <boxGeometry args={[365, 1.5, 1080]} />
-              <meshStandardMaterial color="#353b45" roughness={0.88} />
+            <mesh position={[bankSign * 640, -0.82, 0]} receiveShadow>
+              <boxGeometry args={[640, 1.55, 2200]} />
+              <meshStandardMaterial color="#3c424c" roughness={0.9} />
             </mesh>
-            {/* Outer-borough asphalt street deck */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSign * 504, 0.0, 0]} receiveShadow>
-              <planeGeometry args={[360, 1070]} />
+            {/* Outer-borough asphalt deck fading naturally into horizon haze */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSign * 640, 0.0, 0]} receiveShadow>
+              <planeGeometry args={[636, 2190]} />
               <meshStandardMaterial
                 map={asphaltTex.map}
-                color="#4d525c"
-                roughness={0.88}
-                metalness={0.08}
+                color="#555b66"
+                roughness={0.9}
+                metalness={0.05}
               />
             </mesh>
-            {/* Desaturated waterfront green esplanade parks lining both outer banks */}
-            <mesh position={[bankSign * 329, 0.16, 0]} receiveShadow>
-              <boxGeometry args={[12, 0.34, 1060]} />
-              <meshStandardMaterial color="#384d35" roughness={0.92} />
+            {/* Stone riverfront coping edge along bulkhead */}
+            <mesh position={[bankSign * 321, 0.08, 0]}>
+              <boxGeometry args={[2.2, 0.36, 2200]} />
+              <meshStandardMaterial color="#8f9499" roughness={0.78} />
             </mesh>
-            {/* Outer-borough waterfront ferry & cargo piers (clear of bridge abutments) */}
+            {/* Waterfront green esplanade parks lining both outer banks */}
+            <mesh position={[bankSign * 332, 0.16, 0]} receiveShadow>
+              <boxGeometry args={[18, 0.34, 1800]} />
+              <meshStandardMaterial color="#3b5338" roughness={0.94} />
+            </mesh>
+            {/* Outer-borough waterfront ferry piers supported on grounded timber pilings */}
             {[-275, -145, 10, 275].map((pz) => (
-              <mesh key={pz} position={[bankSign * 308, 0.25, pz]} castShadow receiveShadow>
-                <boxGeometry args={[30, 0.6, 14]} />
-                <meshStandardMaterial color="#474643" roughness={0.86} />
-              </mesh>
+              <group key={pz} position={[bankSign * 308, 0, pz]}>
+                <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
+                  <boxGeometry args={[30, 0.58, 14]} />
+                  <meshStandardMaterial color="#595651" roughness={0.86} />
+                </mesh>
+                {[-12, -4, 4, 12].map((dx) =>
+                  [-5.2, 5.2].map((dz) => (
+                    <mesh key={`${dx}-${dz}`} position={[dx, -1.0, dz]}>
+                      <cylinderGeometry args={[0.36, 0.42, 2.2, 6]} />
+                      <meshStandardMaterial color="#3b322b" roughness={0.94} />
+                    </mesh>
+                  ))
+                )}
+              </group>
             ))}
           </group>
         ))}
@@ -778,21 +864,8 @@ export function ManhattanCity() {
         </group>
       )}
 
-      {/* Distant Northern Headland / Palisades & Bronx Horizon Ridge */}
-      <group name="Zone_D_NorthHorizon" position={[0, 0, -960]}>
-        <mesh position={[0, -0.4, 0]}>
-          <boxGeometry args={[1800, 2.4, 240]} />
-          <meshStandardMaterial color="#343c47" roughness={0.94} />
-        </mesh>
-        <mesh position={[-380, 12, 0]}>
-          <boxGeometry args={[420, 24, 140]} />
-          <meshStandardMaterial color="#3a453e" roughness={0.94} />
-        </mesh>
-        <mesh position={[310, 9, 10]}>
-          <boxGeometry args={[340, 18, 120]} />
-          <meshStandardMaterial color="#3b424c" roughness={0.9} />
-        </mesh>
-      </group>
+      {/* 360° Distant Metropolitan Horizon Skyline Ring dissolving organically into aerial haze */}
+      <DistantHorizonSkyline fogColor={theme.fogColor} isNight={settings.timeOfDay === 'twilight'} />
 
       {/* Natural Multi-Lobe Avenue Street Trees & Pocket Park Groves */}
       {layout.trees.length > 0 && naturalCanopyGeo && (

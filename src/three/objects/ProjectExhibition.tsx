@@ -8,8 +8,39 @@ import { animationManager } from '../../engines/AnimationManager';
 import { ExplodedViewEngine } from '../../engines/ExplodedViewEngine';
 import { useWorldStore } from '../../store/useWorldStore';
 import type { PortfolioProject, ProjectComponentItem } from '../../types/worldport';
+import { CUSTOM_MONOLITH_URL, GALLERY_FLOOR_INDICES, getProjectsOnFloorPage } from '../../utils/projectLayout';
 
 const projectExplodeEngine = new ExplodedViewEngine();
+
+function ArchitecturalMonolithPlaceholder({ label }: { label: string }) {
+  return (
+    <group name={`Monolith_${label}`}>
+      <mesh position={[0, 0.08, 0]} receiveShadow>
+        <cylinderGeometry args={[1.05, 1.12, 0.16, 36]} />
+        <meshStandardMaterial color="#e6e1d9" metalness={0.14} roughness={0.28} />
+      </mesh>
+      <mesh position={[0, 0.92, 0]} castShadow>
+        <boxGeometry args={[0.92, 1.5, 0.24]} />
+        <meshPhysicalMaterial
+          color="#bae6fd"
+          metalness={0.15}
+          roughness={0.08}
+          transmission={0.62}
+          transparent
+          opacity={0.78}
+        />
+      </mesh>
+      <mesh position={[0, 0.92, 0]} rotation={[0.45, 0.5, 0]}>
+        <octahedronGeometry args={[0.36, 0]} />
+        <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={0.65} metalness={0.5} roughness={0.2} />
+      </mesh>
+      <mesh position={[0, 1.72, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.52, 0.025, 12, 36]} />
+        <meshStandardMaterial color="#d4af7a" metalness={0.86} roughness={0.22} />
+      </mesh>
+    </group>
+  );
+}
 
 function InteractiveProjectStructure({
   project,
@@ -31,14 +62,23 @@ function InteractiveProjectStructure({
   const isSelectedProject = selectedProjectId === project.id;
   const [hoveredCompId, setHoveredCompId] = useState<string | null>(null);
   const [loadedGroups, setLoadedGroups] = useState<Map<string, THREE.Object3D> | null>(null);
+  const [useMonolithFallback, setUseMonolithFallback] = useState(
+    project.modelUrl === CUSTOM_MONOLITH_URL
+  );
   const spinGroupRef = useRef<THREE.Group>(null!);
   const compRefs = useRef<Map<string, THREE.Group>>(new Map());
   const originalEmissiveRef = useRef<Map<THREE.Material, THREE.Color>>(new Map());
 
   const towerShiftY = getTowerExplodeFloorShiftY(project.floorIndex, towerExplodedState === 'expanded');
 
-  // Load real Meshopt GLB for each contextual project structure
+  // Load real Meshopt GLB for each contextual project structure (with instant Monolith fallback)
   useEffect(() => {
+    if (project.modelUrl === CUSTOM_MONOLITH_URL) {
+      setUseMonolithFallback(true);
+      setLoadedGroups(null);
+      return;
+    }
+    setUseMonolithFallback(false);
     let cancelled = false;
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
@@ -89,12 +129,17 @@ function InteractiveProjectStructure({
           }
         }
 
+        if (map.size === 0) {
+          setUseMonolithFallback(true);
+          return;
+        }
         originalEmissiveRef.current = emissives;
         setLoadedGroups(map);
       },
       undefined,
       (err) => {
-        console.error(`Failed loading project GLB ${project.modelUrl}:`, err);
+        console.warn(`Falling back to architectural monolith for ${project.modelUrl}:`, err);
+        if (!cancelled) setUseMonolithFallback(true);
       }
     );
 
@@ -271,7 +316,7 @@ function InteractiveProjectStructure({
   });
 
   const handleComponentClick = (e: ThreeEvent<MouseEvent>, comp: ProjectComponentItem) => {
-    if (!isInsideTower) return;
+    if (!isInsideTower || e.delta > 5) return;
     e.stopPropagation();
     if (!isSelectedProject) {
       inspectProject(project.id);
@@ -296,6 +341,25 @@ function InteractiveProjectStructure({
       requestCameraTransition(pose, 'focus_object');
     }
   };
+
+  if (useMonolithFallback) {
+    return (
+      <group
+        ref={spinGroupRef}
+        position={[project.anchorPosition[0], baseWorldY, project.anchorPosition[2]]}
+        rotation={[0, anchorRotY, 0]}
+        scale={PROJECT_OBJECT_SCALE}
+        name={`Project_${project.id}`}
+        onClick={(e) => {
+          if (!isInsideTower || e.delta > 5) return;
+          e.stopPropagation();
+          inspectProject(project.id);
+        }}
+      >
+        <ArchitecturalMonolithPlaceholder label={project.id} />
+      </group>
+    );
+  }
 
   if (!loadedGroups) return null;
 
@@ -366,8 +430,14 @@ export function ProjectExhibition() {
   const towerCutaway = useWorldStore((s) => s.towerCutaway);
   const towerExplodedState = useWorldStore((s) => s.towerExplodedState);
   const projects = useWorldStore((s) => s.projects);
+  const floorPageByIndex = useWorldStore((s) => s.floorPageByIndex);
 
-  // Keep all 14 project GLBs preloaded seamlessly across GF..TF; reveal & enable inside the open tower
+  // Keep visible projects synchronized with each floor's active Wing page (supports unlimited projects!)
+  const visibleProjects = GALLERY_FLOOR_INDICES.flatMap((fi) =>
+    getProjectsOnFloorPage(projects, fi, floorPageByIndex[fi] ?? 0)
+  );
+
+  // Keep active wing GLBs revealed & interactive inside the open tower
   const isInsideTower =
     experienceState !== 'loading' &&
     experienceState !== 'intro' &&
@@ -389,7 +459,7 @@ export function ProjectExhibition() {
 
   return (
     <group name="MultiFloor_ProjectExhibition" visible={isInsideTower}>
-      {projects.map((project) => (
+      {visibleProjects.map((project) => (
         <InteractiveProjectStructure
           key={project.id}
           project={project}
