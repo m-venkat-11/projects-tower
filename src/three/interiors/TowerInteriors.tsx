@@ -18,6 +18,7 @@ import {
 } from '../../utils/interiorDisplays';
 import { getProjectsOnFloorPage } from '../../utils/projectLayout';
 import { GlbProp } from '../components/GlbProp';
+import { IronSpiderSuit } from '../tower/IronSpiderSuit';
 
 /**
  * Tailored low-profile woven architectural rug with contrasting mitered trim band.
@@ -655,8 +656,12 @@ export function TowerInteriors() {
         </group>
         <ErgonomicChair position={[0.5, 0.1, 7.1]} rotationY={0} />
         <GlbProp url="/models/interior/directory-totem.glb" position={[-3.2, 0.1, 6.2]} rotation={[0, 0.45, 0]} scale={2.2} shadowMap={contactShadowTex} shadowRadius={0.6} />
-        <GlbProp url="/models/interior/planter-divider.glb" position={[-6.8, 0.1, 0.4]} rotation={[0, 0.35, 0]} scale={2.2} shadowMap={contactShadowTex} shadowRadius={1.3} />
+        <GlbProp url="/models/interior/planter-divider.glb" position={[-8.4, 0.1, -0.6]} rotation={[0, 0.45, 0]} scale={2.2} shadowMap={contactShadowTex} shadowRadius={1.3} />
         <GlbProp url="/models/interior/planter-divider.glb" position={[7.2, 0.1, 0.4]} rotation={[0, -0.35, 0]} scale={2.2} shadowMap={contactShadowTex} shadowRadius={1.3} />
+        {/* Illuminated Stark Tempered-Glass Cupboard showcasing MCU Iron Spider Suit */}
+        <group position={[-6.6, 0.08, 2.4]} rotation={[0, 1.05, 0]}>
+          <IronSpiderSuit />
+        </group>
         <GlbProp url="/models/interior/wall-art.glb" position={[-7.8, 1.5, -5.6]} rotation={[0, 0.55, 0]} scale={2.2} />
         <GlbProp url="/models/interior/wall-art.glb" position={[8.2, 1.5, -5.6]} rotation={[0, -0.55, 0]} scale={2.2} />
         <GlbProp url="/models/interior/sculpture.glb" position={[6.2, 0.1, 7.6]} scale={2.2} shadowMap={contactShadowTex} shadowRadius={0.9} />
@@ -666,7 +671,7 @@ export function TowerInteriors() {
         <DesignerSofa position={[5.8, 0.1, 10.6]} rotationY={-0.35} width={2.8} />
         <LoungeArmchair position={[-3.2, 0.1, 3.6]} rotationY={0.55} />
         <LoungeArmchair position={[4.8, 0.1, 3.6]} rotationY={-0.55} />
-        <BrassArcFloorLamp position={[-5.1, 0.1, 4.6]} rotationY={0.8} />
+        <BrassArcFloorLamp position={[-4.2, 0.1, 5.3]} rotationY={0.8} />
         <GlbProp url="/models/interior/coffee-table.glb" position={[0.8, 0.12, 3.4]} scale={1.9} shadowMap={contactShadowTex} shadowRadius={1.3} />
         <GlbProp url="/models/interior/ceiling-pendant.glb" position={[0.8, 5.2, 3.8]} scale={1.55} />
 

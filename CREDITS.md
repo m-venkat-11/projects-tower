@@ -8,3 +8,4 @@ Project exhibition dioramas (`public/models/projects/*.glb`), tower interior fur
 
 ## Hero Rooftop Armor Display
 - **"Iron Man Mark 85"** (`https://sketchfab.com/3d-models/iron-man-mark-85-8da781aa74024366844b36444c650d69`) by **LLIypuk** (`https://sketchfab.com/LLIypuk`), sourced via `xxjun9527/jarvis-holographic` (MIT License) — Licensed under **CC-BY-4.0** (`http://creativecommons.org/licenses/by/4.0/`), decimated & compressed to `public/models/hero/ironman-mark85.glb`.
+- **"Iron Spiderman(Textured)(Rigged)"** (`https://sketchfab.com/3d-models/iron-spidermantexturedrigged-154e767fc6f64c9095a090fabf842692`) by **3D MODELS** (`https://sketchfab.com/CAPTAAINR`), sourced via `v1shay/SpiderMan` — Licensed under **CC-BY-4.0** (`http://creativecommons.org/licenses/by/4.0/`), static-baked & compressed to `public/models/hero/ironspider-suit.glb`.

@@ -3,6 +3,7 @@ import { ArrowLeft, Box, ChevronDown, ChevronUp, ExternalLink, Eye, Pencil, Plus
 import { TOWER_FLOORS } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
 import { ARMOR_BAY_INSPECT_POSE } from '../../three/tower/IronManSuit';
+import { IRON_SPIDER_INSPECT_POSE } from '../../three/tower/IronSpiderSuit';
 import { getFloorPagesInfo } from '../../utils/projectLayout';
 
 export function FloorInspectorPanel() {
@@ -151,6 +152,14 @@ export function FloorInspectorPanel() {
               <div className="text-[11px] text-sky-300">{profile.role}</div>
               <p className="mt-1.5 text-slate-300 leading-relaxed">{profile.bio}</p>
             </div>
+            <button
+              type="button"
+              onClick={() => useWorldStore.getState().requestCameraTransition(IRON_SPIDER_INSPECT_POSE, 'focus_object')}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600/30 to-sky-500/25 px-3 py-2 text-[11px] font-semibold text-amber-100 ring-1 ring-rose-400/45 transition hover:from-rose-600/40 hover:to-sky-500/35"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              View Iron Spider Glass Showcase
+            </button>
             <div className="space-y-1.5">
               <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Project Focus Domains

@@ -1,6 +1,7 @@
-import { Compass, Eye, Layers, RotateCcw, Footprints, Building, Shield } from 'lucide-react';
+import { Compass, Eye, Layers, RotateCcw, Footprints, Building, Shield, Sparkles } from 'lucide-react';
 import { useWorldStore } from '../../store/useWorldStore';
 import { ARMOR_BAY_INSPECT_POSE } from '../../three/tower/IronManSuit';
+import { IRON_SPIDER_INSPECT_POSE } from '../../three/tower/IronSpiderSuit';
 
 export function CompassMinimap() {
   const experienceState = useWorldStore((s) => s.experienceState);
@@ -77,6 +78,20 @@ export function CompassMinimap() {
         >
           <Shield className="h-3.5 w-3.5 text-amber-300" />
           <span className="text-[10px] sm:text-[11px]">Suit</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            useWorldStore.getState().selectFloor(0, false);
+            requestCameraTransition(IRON_SPIDER_INSPECT_POSE, 'focus_object');
+          }}
+          aria-label="View Iron Spider Glass Showcase"
+          className="flex items-center gap-1 rounded-lg bg-sky-500/15 px-2 py-1 font-medium text-rose-200 ring-1 ring-rose-400/40 transition hover:bg-rose-500/25"
+          title="Inspect Ground Floor Iron Spider Glass Cupboard"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-rose-300" />
+          <span className="text-[10px] sm:text-[11px]">Spider</span>
         </button>
 
         <button
