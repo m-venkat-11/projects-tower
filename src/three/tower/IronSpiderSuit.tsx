@@ -6,12 +6,12 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { useWorldStore } from '../../store/useWorldStore';
 
 /**
- * Eye-level Ground Floor (GF - About Me) inspection pose looking directly through
- * the crystal-clear front glass doors of the Iron Spider Showcase Cupboard.
+ * Eye-level Ground Floor (GF - About Me) inspection pose framing the entire
+ * Iron Spider Showcase Cupboard (all 4 waldoes, gold nameplate, and full turntable) unobstructed.
  */
 export const IRON_SPIDER_INSPECT_POSE = {
-  position: [0.12, 5.08, 7.79] as [number, number, number],
-  target: [-5.2, 4.96, 5.6] as [number, number, number],
+  position: [1.64, 5.02, 8.42] as [number, number, number],
+  target: [-5.2, 4.72, 5.6] as [number, number, number],
 };
 
 function createBrushedMetalTexture(): THREE.CanvasTexture {
@@ -115,10 +115,15 @@ function createNameplateTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
- * Synthesizes pixel-accurate Roughness/Metalness (`G = roughness`, `B = metalness`) and
- * panel-seam bump maps from the suit's WebP albedo so 24K Gold trim, Candy Crimson plates,
- * and Deep Midnight-Navy weave render with physical Stark nanotech depth instead of flat diffuse.
+ * Synthesizes smooth, blotch-free Roughness/Metalness (`G = roughness`, `B = metalness`) and
+ * subtle panel-seam bump maps from the suit's WebP albedo so 24K Gold metal, Candy Crimson armor,
+ * and Deep Midnight-Navy weave keep their authentic colors without plastic shrink-wrap glare.
  */
 function buildSuitPbrMapsFromAlbedo(img: CanvasImageSource): {
   mrMap: THREE.CanvasTexture;
@@ -145,42 +150,47 @@ function buildSuitPbrMapsFromAlbedo(img: CanvasImageSource): {
   const bmpOut = bmpCtx.createImageData(size, size);
 
   for (let i = 0; i < px.length; i += 4) {
-    const r = px[i], g = px[i + 1], b = px[i + 2];
-    const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+    const r = px[i] / 255;
+    const g = px[i + 1] / 255;
+    const b = px[i + 2] / 255;
+    const lum = r * 0.299 + g * 0.587 + b * 0.114;
 
-    let metal = 0.72;
-    let rough = 0.36;
+    // Smooth continuous masks eliminate pixel-threshold islands on legs/arms
+    const goldW =
+      smoothstep(0.42, 0.56, r) *
+      smoothstep(0.28, 0.42, g) *
+      smoothstep(0.22, 0.04, b - g * 0.45);
+    const redW =
+      smoothstep(0.26, 0.42, r - b) *
+      smoothstep(0.18, 0.34, r - g) *
+      (1 - goldW);
+    const cyanW =
+      smoothstep(0.2, 0.42, b - r) *
+      smoothstep(0.18, 0.36, g - r) *
+      smoothstep(0.4, 0.6, b);
+    const creaseW = 1 - smoothstep(0.08, 0.2, lum);
+    const fabricW = Math.max(0, 1 - Math.min(1, goldW + redW + cyanW));
 
-    const isGold = r > 125 && g > 88 && b < g * 0.68;
-    const isCrimson = r > 92 && r > b * 1.42 && r > g * 1.28;
-    const isCyanAccent = b > 140 && g > 130 && r < 110;
-    const isDeepCrease = lum < 0.15;
-
-    if (isGold) {
-      metal = 0.98;
-      rough = 0.22;
-    } else if (isCrimson) {
-      metal = 0.90;
-      rough = 0.28;
-    } else if (isCyanAccent) {
-      metal = 0.15;
-      rough = 0.16;
-    } else if (isDeepCrease) {
-      metal = 0.32;
-      rough = 0.74;
-    } else {
-      // Deep midnight-navy nanotech weave
-      metal = 0.76;
-      rough = 0.38;
-    }
+    // Navy weave stays rich deep midnight-blue satin (metal ~0.18, rough ~0.44); gold gleams (metal 0.86)
+    const metal =
+      fabricW * (0.18 - creaseW * 0.08) +
+      redW * 0.44 +
+      goldW * 0.86 +
+      cyanW * 0.12;
+    const rough =
+      fabricW * (0.44 + creaseW * 0.28) +
+      redW * 0.28 +
+      goldW * 0.22 +
+      cyanW * 0.16;
 
     mrOut.data[i] = 255;
-    mrOut.data[i + 1] = Math.round(rough * 255);
-    mrOut.data[i + 2] = Math.round(metal * 255);
+    mrOut.data[i + 1] = Math.round(Math.max(0.12, Math.min(0.88, rough)) * 255);
+    mrOut.data[i + 2] = Math.round(Math.max(0.05, Math.min(0.92, metal)) * 255);
     mrOut.data[i + 3] = 255;
 
-    // Height bump from surface brightness (grooves depressed, raised metallic trim embossed)
-    const bumpVal = isGold ? 215 : isDeepCrease ? 42 : Math.min(240, Math.max(70, Math.round(95 + lum * 135)));
+    const bumpVal = Math.round(
+      Math.max(48, Math.min(242, 100 + lum * 110 + goldW * 45 - creaseW * 40))
+    );
     bmpOut.data[i] = bumpVal;
     bmpOut.data[i + 1] = bumpVal;
     bmpOut.data[i + 2] = bumpVal;
@@ -215,7 +225,7 @@ export function IronSpiderSuit() {
   const [suitScene, setSuitScene] = useState<THREE.Group | null>(null);
   const suitGroupRef = useRef<THREE.Group>(null!);
   const showcaseLightRef = useRef<THREE.PointLight>(null!);
-  const pbrArmorMatsRef = useRef<THREE.MeshPhysicalMaterial[]>([]);
+  const pbrArmorMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const synthesizedTexRef = useRef<THREE.Texture[]>([]);
 
   const settings = useWorldStore((s) => s.settings);
@@ -239,7 +249,7 @@ export function IronSpiderSuit() {
         root.position.set(-center.x, -box.min.y, -center.z);
         root.updateMatrixWorld(true);
 
-        const physicals: THREE.MeshPhysicalMaterial[] = [];
+        const physicals: THREE.MeshStandardMaterial[] = [];
         const createdTextures: THREE.Texture[] = [];
 
         root.traverse((obj) => {
@@ -263,8 +273,8 @@ export function IronSpiderSuit() {
             const { mrMap, bumpMap } = buildSuitPbrMapsFromAlbedo(srcMat.map.image as CanvasImageSource);
             createdTextures.push(mrMap, bumpMap);
 
-            const upgraded = new THREE.MeshPhysicalMaterial({
-              name: 'IS_Suit_Nanotech_Physical',
+            const upgraded = new THREE.MeshStandardMaterial({
+              name: 'IS_Suit_Nanotech_PBR',
               color: new THREE.Color('#ffffff'),
               map: srcMat.map,
               vertexColors: Boolean(mesh.geometry.getAttribute('color')),
@@ -273,17 +283,14 @@ export function IronSpiderSuit() {
               roughnessMap: mrMap,
               metalnessMap: mrMap,
               bumpMap,
-              bumpScale: 0.014,
-              clearcoat: 0.94,
-              clearcoatRoughness: 0.14,
-              reflectivity: 0.95,
-              envMapIntensity: 1.5,
+              bumpScale: 0.011,
+              envMapIntensity: 0.88,
             });
             mesh.material = upgraded;
             srcMat.dispose();
             physicals.push(upgraded);
           } else {
-            srcMat.envMapIntensity = 1.4;
+            srcMat.envMapIntensity = 0.9;
           }
         });
 
@@ -351,16 +358,16 @@ export function IronSpiderSuit() {
       envMapIntensity: 1.4,
     });
     const temperedGlass = new THREE.MeshPhysicalMaterial({
-      color: '#dff2ff',
+      color: '#e8f5ff',
       transparent: true,
-      opacity: 0.14,
-      roughness: 0.04,
-      metalness: 0.08,
+      opacity: 0.045,
+      roughness: 0.03,
+      metalness: 0.02,
       ior: 1.52,
-      reflectivity: 0.95,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.02,
-      envMapIntensity: 1.8,
+      reflectivity: 0.72,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 0.45,
       depthWrite: false,
       side: THREE.FrontSide,
     });
@@ -420,7 +427,7 @@ export function IronSpiderSuit() {
   const isNight = settings.timeOfDay === 'twilight';
   useEffect(() => {
     for (const mat of pbrArmorMatsRef.current) {
-      mat.envMapIntensity = isNight ? 1.28 : 1.55;
+      mat.envMapIntensity = isNight ? 0.92 : 0.88;
     }
   }, [isNight, suitScene]);
 
@@ -548,49 +555,50 @@ export function IronSpiderSuit() {
         <boxGeometry args={[1.95, 0.016, 0.16]} />
       </mesh>
 
-      {/* Genuine Iron Spider Suit + 4 Deployed Mechanical Waldoes Inside Glass Cabinet */}
+      {/* Genuine Iron Spider Suit + 4 Deployed Mechanical Waldoes Inside Glass Cabinet (fits cleanly inside pillars) */}
       {suitScene && (
-        <group ref={suitGroupRef} position={[0, 0.325, -0.02]} scale={2.94} name="IronSpider_Suit_Model">
+        <group ref={suitGroupRef} position={[0, 0.325, -0.02]} scale={2.58} name="IronSpider_Suit_Model">
           <primitive object={suitScene} />
         </group>
       )}
 
-      {/* Interior Showcase Lighting Sculpting 24K Gold Spider, Candy Crimson & Midnight Navy */}
+      {/* Interior Showcase Lighting Sculpting 24K Gold Spider, Candy Crimson & Deep Midnight Navy */}
       <pointLight
         ref={showcaseLightRef}
         position={[0.85, 3.15, 0.72]}
-        color="#fff4e4"
-        intensity={9.5}
+        color="#fff6e8"
+        intensity={10.5}
         distance={8.5}
         decay={1.8}
       />
-      <pointLight position={[0, 2.0, -0.58]} color="#bfe5ff" intensity={6.0} distance={6.5} decay={2} />
-      <pointLight position={[-0.75, 0.75, 0.65]} color="#ffe2bd" intensity={4.0} distance={6} decay={2} />
+      <pointLight position={[0, 2.0, -0.58]} color="#bfe5ff" intensity={5.2} distance={6.5} decay={2} />
+      <pointLight position={[-0.75, 0.85, 0.72]} color="#ffe5c4" intensity={4.8} distance={6} decay={2} />
 
-      {/* Crystal-Clear Tempered Glass Cupboard Side Panes + Twin Front Hinged Glass Doors */}
+      {/* Anti-Reflective Sapphire Museum Glass Side Panes + Seamless Front Showcase Pane */}
       {[-1.31, 1.31].map((gx) => (
         <mesh key={`side-glass-${gx}`} position={[gx, 1.9, 0.01]} renderOrder={4} material={cabinetAssets.mats.temperedGlass}>
-          <boxGeometry args={[0.018, 3.16, 1.58]} />
+          <boxGeometry args={[0.016, 3.16, 1.58]} />
         </mesh>
       ))}
-      {[-0.635, 0.635].map((dx) => (
-        <group key={`front-door-${dx}`} position={[dx, 1.9, 0.855]}>
-          <mesh renderOrder={4} material={cabinetAssets.mats.temperedGlass}>
-            <boxGeometry args={[1.245, 3.16, 0.018]} />
-          </mesh>
-          {/* Brushed Stainless Glass Handle Pull near Center Seam */}
-          <mesh position={[dx < 0 ? 0.56 : -0.56, -0.18, 0.032]} material={cabinetAssets.mats.frameTitanium}>
-            <boxGeometry args={[0.022, 0.36, 0.034]} />
-          </mesh>
-          {/* Top & Bottom Hinge Clips */}
-          <mesh position={[dx < 0 ? -0.58 : 0.58, 1.48, 0.012]} material={cabinetAssets.mats.darkSteel}>
-            <boxGeometry args={[0.08, 0.09, 0.038]} />
-          </mesh>
-          <mesh position={[dx < 0 ? -0.58 : 0.58, -1.48, 0.012]} material={cabinetAssets.mats.darkSteel}>
-            <boxGeometry args={[0.08, 0.09, 0.038]} />
-          </mesh>
-        </group>
-      ))}
+      <group position={[0, 1.9, 0.855]}>
+        <mesh renderOrder={4} material={cabinetAssets.mats.temperedGlass}>
+          <boxGeometry args={[2.52, 3.16, 0.016]} />
+        </mesh>
+        {/* Subtle Perimeter Chrome Glass Clamps on Corner Hinges (no center vertical line across suit) */}
+        {[-1.2, 1.2].map((hx) => (
+          <group key={`hinge-${hx}`}>
+            <mesh position={[hx, 1.48, 0.01]} material={cabinetAssets.mats.darkSteel}>
+              <boxGeometry args={[0.08, 0.09, 0.036]} />
+            </mesh>
+            <mesh position={[hx, -1.48, 0.01]} material={cabinetAssets.mats.darkSteel}>
+              <boxGeometry args={[0.08, 0.09, 0.036]} />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[1.19, -0.18, 0.028]} material={cabinetAssets.mats.frameTitanium}>
+          <boxGeometry args={[0.022, 0.36, 0.032]} />
+        </mesh>
+      </group>
     </group>
   );
 }
