@@ -83,8 +83,12 @@ function InteractiveProjectStructure({
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
 
+    const loadUrl = project.modelUrl.startsWith('/')
+      ? `${project.modelUrl}?v=20261227c`
+      : project.modelUrl;
+
     loader.load(
-      project.modelUrl,
+      loadUrl,
       (gltf) => {
         if (cancelled) return;
         const map = new Map<string, THREE.Object3D>();
@@ -206,18 +210,21 @@ function InteractiveProjectStructure({
           }
           const origCol = originalColorRef.current.get(child.material)!;
           const origEm = originalEmissiveRef.current.get(child.material);
-          if (isActiveComp) {
+          if (child.material.emissiveMap) {
+            if (origEm) child.material.emissive.copy(origEm);
+            child.material.emissiveIntensity = isActiveComp ? 0.95 : shouldDim ? 0.35 : 0.78;
+          } else if (isActiveComp) {
             child.material.color.copy(origCol).multiplyScalar(1.08);
             child.material.emissive.set('#38bdf8');
-            child.material.emissiveIntensity = 0.42;
+            child.material.emissiveIntensity = 0.38;
           } else if (isWholeFocus && hoveredCompId !== null) {
             child.material.color.copy(origCol).multiplyScalar(1.05);
             child.material.emissive.set('#38bdf8');
-            child.material.emissiveIntensity = 0.22;
+            child.material.emissiveIntensity = 0.2;
           } else if (isSelectedProject && projectExplodedState !== 'expanded') {
             child.material.color.copy(origCol).multiplyScalar(1.02);
             child.material.emissive.set('#38bdf8');
-            child.material.emissiveIntensity = 0.12;
+            child.material.emissiveIntensity = 0.1;
           } else if (shouldDim) {
             child.material.color.copy(origCol).multiplyScalar(0.76);
             if (origEm) child.material.emissive.copy(origEm);

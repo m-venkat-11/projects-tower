@@ -183,6 +183,33 @@ export function AvengersTowerGLB() {
           }
 
           if (obj instanceof THREE.Mesh) {
+            // Synthesize architectural box-projected UVs if GLB geometry lacks TEXCOORD_0 so normal/roughness/AO maps sample validly without NaN tangent frames
+            if (!obj.geometry.getAttribute('uv') && obj.geometry.getAttribute('position')) {
+              const pos = obj.geometry.getAttribute('position');
+              const nrm = obj.geometry.getAttribute('normal');
+              const uvArr = new Float32Array(pos.count * 2);
+              const uvScale = 0.08;
+              for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i);
+                const vy = pos.getY(i);
+                const vz = pos.getZ(i);
+                const nx = nrm ? Math.abs(nrm.getX(i)) : 0;
+                const ny = nrm ? Math.abs(nrm.getY(i)) : 0;
+                const nz = nrm ? Math.abs(nrm.getZ(i)) : 1;
+                if (ny >= nx && ny >= nz) {
+                  uvArr[i * 2] = vx * uvScale;
+                  uvArr[i * 2 + 1] = vz * uvScale;
+                } else if (nx >= nz) {
+                  uvArr[i * 2] = vz * uvScale;
+                  uvArr[i * 2 + 1] = vy * uvScale;
+                } else {
+                  uvArr[i * 2] = vx * uvScale;
+                  uvArr[i * 2 + 1] = vy * uvScale;
+                }
+              }
+              obj.geometry.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+            }
+
             obj.castShadow = true;
             obj.receiveShadow = true;
             const matName =

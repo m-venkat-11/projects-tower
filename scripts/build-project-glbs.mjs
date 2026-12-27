@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -7,7 +8,7 @@ import { dedup, meshopt, prune, quantize } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
 const OUT_DIR = path.resolve('public/models/projects');
-const BASE_H = 0.12; // Elevated turntable stage top height so every object stands proudly above pedestal
+const BASE_H = 0.1;
 
 await MeshoptDecoder.ready;
 await MeshoptEncoder.ready;
@@ -19,9 +20,317 @@ const io = new NodeIO()
     'meshopt.encoder': MeshoptEncoder,
   });
 
-/**
- * Shared museum-grade PBR palette factory per GLB Document
- */
+// ============================================================================
+// Zero-dependency RGBA PNG Encoder + Crisp 2D Raster Drawing Primitives
+// ============================================================================
+const CRC_TABLE = new Uint32Array(256);
+for (let n = 0; n < 256; n++) {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  CRC_TABLE[n] = c >>> 0;
+}
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makeChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, 'ascii');
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+
+function encodePng(width, height, rgba) {
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * (width * 4 + 1);
+    raw[rowStart] = 0; // None filter
+    rgba.copy(raw, rowStart + 1, y * width * 4, (y + 1) * width * 4);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  const compressed = zlib.deflateSync(raw, { level: 6 });
+  return new Uint8Array(
+    Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      makeChunk('IHDR', ihdr),
+      makeChunk('IDAT', compressed),
+      makeChunk('IEND', Buffer.alloc(0)),
+    ])
+  );
+}
+
+class PixelCanvas {
+  constructor(w, h, bg = [14, 20, 32, 255]) {
+    this.w = w;
+    this.h = h;
+    this.buf = Buffer.alloc(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      const p = i * 4;
+      this.buf[p] = bg[0];
+      this.buf[p + 1] = bg[1];
+      this.buf[p + 2] = bg[2];
+      this.buf[p + 3] = bg[3];
+    }
+  }
+  setPx(x, y, rgba) {
+    const xi = x | 0;
+    const yi = y | 0;
+    if (xi < 0 || xi >= this.w || yi < 0 || yi >= this.h) return;
+    const p = (yi * this.w + xi) * 4;
+    const a = (rgba[3] ?? 255) / 255;
+    if (a >= 0.999) {
+      this.buf[p] = rgba[0];
+      this.buf[p + 1] = rgba[1];
+      this.buf[p + 2] = rgba[2];
+      this.buf[p + 3] = 255;
+    } else if (a > 0) {
+      const inv = 1 - a;
+      this.buf[p] = Math.round(this.buf[p] * inv + rgba[0] * a);
+      this.buf[p + 1] = Math.round(this.buf[p + 1] * inv + rgba[1] * a);
+      this.buf[p + 2] = Math.round(this.buf[p + 2] * inv + rgba[2] * a);
+      this.buf[p + 3] = 255;
+    }
+  }
+  rect(x, y, w, h, rgba) {
+    const x0 = Math.max(0, Math.floor(x));
+    const y0 = Math.max(0, Math.floor(y));
+    const x1 = Math.min(this.w, Math.ceil(x + w));
+    const y1 = Math.min(this.h, Math.ceil(y + h));
+    for (let py = y0; py < y1; py++) {
+      for (let px = x0; px < x1; px++) this.setPx(px, py, rgba);
+    }
+  }
+  roundRect(x, y, w, h, r, rgba) {
+    const x0 = Math.max(0, Math.floor(x));
+    const y0 = Math.max(0, Math.floor(y));
+    const x1 = Math.min(this.w, Math.ceil(x + w));
+    const y1 = Math.min(this.h, Math.ceil(y + h));
+    for (let py = y0; py < y1; py++) {
+      for (let px = x0; px < x1; px++) {
+        const dx = Math.max(x + r - px, 0, px - (x + w - r));
+        const dy = Math.max(y + r - py, 0, py - (y + h - r));
+        if (dx * dx + dy * dy <= r * r) this.setPx(px, py, rgba);
+      }
+    }
+  }
+  circle(cx, cy, r, rgba) {
+    const r2 = r * r;
+    const y0 = Math.max(0, Math.floor(cy - r));
+    const y1 = Math.min(this.h - 1, Math.ceil(cy + r));
+    const x0 = Math.max(0, Math.floor(cx - r));
+    const x1 = Math.min(this.w - 1, Math.ceil(cx + r));
+    for (let py = y0; py <= y1; py++) {
+      for (let px = x0; px <= x1; px++) {
+        const d2 = (px - cx) ** 2 + (py - cy) ** 2;
+        if (d2 <= r2) this.setPx(px, py, rgba);
+      }
+    }
+  }
+  line(x0, y0, x1, y1, thick, rgba) {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    const r = thick * 0.5;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cy = y0 + (y1 - y0) * t;
+      if (r <= 0.75) this.setPx(cx, cy, rgba);
+      else this.circle(cx, cy, r, rgba);
+    }
+  }
+  gradientV(topRgba, botRgba) {
+    for (let y = 0; y < this.h; y++) {
+      const t = y / Math.max(1, this.h - 1);
+      const col = [
+        Math.round(topRgba[0] * (1 - t) + botRgba[0] * t),
+        Math.round(topRgba[1] * (1 - t) + botRgba[1] * t),
+        Math.round(topRgba[2] * (1 - t) + botRgba[2] * t),
+        255,
+      ];
+      for (let x = 0; x < this.w; x++) this.setPx(x, y, col);
+    }
+  }
+  toPng() {
+    return encodePng(this.w, this.h, this.buf);
+  }
+}
+
+function makeScreenMaterial(doc, name, pngBytes, emissiveScale = 0.72) {
+  const tex = doc.createTexture(name).setMimeType('image/png').setImage(pngBytes);
+  return doc
+    .createMaterial(name)
+    .setBaseColorFactor([1, 1, 1, 1])
+    .setBaseColorTexture(tex)
+    .setEmissiveTexture(tex)
+    .setEmissiveFactor([emissiveScale, emissiveScale, emissiveScale])
+    .setRoughnessFactor(0.18)
+    .setMetallicFactor(0.08);
+}
+
+function makeTexturedSurfaceMaterial(doc, name, pngBytes, rough = 0.55, metal = 0.12) {
+  const tex = doc.createTexture(name).setMimeType('image/png').setImage(pngBytes);
+  return doc
+    .createMaterial(name)
+    .setBaseColorFactor([1, 1, 1, 1])
+    .setBaseColorTexture(tex)
+    .setRoughnessFactor(rough)
+    .setMetallicFactor(metal);
+}
+
+// Procedural texture builders tailored to each domain
+function buildDashboardScreenPng(accent, variant) {
+  const c = new PixelCanvas(256, 160, [11, 17, 29, 255]);
+  c.gradientV([12, 20, 36], [8, 13, 24]);
+  // Top window chrome
+  c.rect(0, 0, 256, 22, [20, 31, 50, 255]);
+  c.circle(14, 11, 3.5, [244, 92, 92, 255]);
+  c.circle(26, 11, 3.5, [250, 189, 47, 255]);
+  c.circle(38, 11, 3.5, [56, 211, 153, 255]);
+  c.roundRect(64, 6, 140, 10, 4, [38, 56, 84, 255]);
+
+  if (variant === 'touchpad') {
+    c.roundRect(14, 30, 228, 86, 10, [19, 34, 58, 255]);
+    for (let x = 26; x < 236; x += 22) c.line(x, 36, x, 110, 1, [34, 66, 105, 160]);
+    for (let y = 40; y < 108; y += 22) c.line(20, y, 236, y, 1, [34, 66, 105, 160]);
+    c.circle(140, 68, 18, [accent[0], accent[1], accent[2], 95]);
+    c.circle(140, 68, 6, [...accent, 255]);
+    c.roundRect(14, 122, 108, 26, 6, [30, 52, 88, 255]);
+    c.roundRect(134, 122, 108, 26, 6, [accent[0], accent[1], accent[2], 210]);
+  } else if (variant === 'code') {
+    // Code editor left + memory diagram right
+    c.roundRect(10, 28, 116, 122, 6, [17, 24, 39, 255]);
+    const cols = [
+      [168, 85, 247],
+      [56, 189, 248],
+      [52, 211, 153],
+      [251, 191, 36],
+      [56, 189, 248],
+      [148, 163, 184],
+    ];
+    for (let r = 0; r < 9; r++) {
+      const indent = (r % 3) * 10;
+      const w = 44 + ((r * 29) % 52);
+      c.roundRect(18 + indent, 38 + r * 12, w, 6, 2, [...cols[r % cols.length], 255]);
+    }
+    c.roundRect(134, 28, 112, 122, 6, [18, 29, 48, 255]);
+    for (let b = 0; b < 4; b++) {
+      c.roundRect(144, 38 + b * 26, 92, 18, 4, b === 1 ? [accent[0], accent[1], accent[2], 220] : [45, 65, 98, 255]);
+      if (b < 3) c.line(190, 56 + b * 26, 190, 64 + b * 26, 2, [250, 204, 21, 255]);
+    }
+  } else if (variant === 'ecg') {
+    c.roundRect(12, 28, 138, 80, 6, [10, 24, 36, 255]);
+    const pts = [68, 68, 68, 62, 68, 72, 38, 92, 54, 68, 68, 60, 68, 68];
+    for (let x = 18; x < 142; x += 6) {
+      const i0 = Math.floor((x - 18) / 6) % pts.length;
+      const i1 = (i0 + 1) % pts.length;
+      c.line(x, pts[i0], x + 6, pts[i1], 2.2, [52, 211, 153, 255]);
+    }
+    c.roundRect(158, 28, 86, 36, 6, [239, 68, 68, 230]);
+    c.roundRect(158, 72, 86, 36, 6, [30, 58, 92, 255]);
+    c.roundRect(12, 114, 232, 34, 6, [20, 36, 58, 255]);
+    c.roundRect(22, 124, 140, 12, 4, [...accent, 255]);
+  } else if (variant === 'waveform') {
+    for (let i = 0; i < 24; i++) {
+      const bh = 18 + Math.round(Math.abs(Math.sin(i * 0.45)) * 78);
+      c.roundRect(14 + i * 9.6, 132 - bh, 6.5, bh, 2, i % 3 === 0 ? [244, 114, 182, 255] : [...accent, 255]);
+    }
+    c.line(12, 136, 244, 136, 2, [226, 232, 240, 180]);
+  } else if (variant === 'charts') {
+    for (let x = 20; x < 240; x += 28) c.line(x, 34, x, 136, 1, [30, 48, 74, 180]);
+    const vals = [34, 52, 44, 72, 65, 92, 84, 108];
+    for (let i = 0; i < vals.length; i++) {
+      const h = vals[i] * 0.88;
+      c.roundRect(24 + i * 27, 136 - h, 16, h, 3, i === 7 ? [52, 211, 153, 255] : [...accent, 220]);
+      if (i > 0) c.line(32 + (i - 1) * 27, 136 - vals[i - 1] * 0.88, 32 + i * 27, 136 - h, 2.4, [251, 191, 36, 255]);
+    }
+  } else if (variant === 'news') {
+    c.roundRect(12, 28, 232, 26, 4, [234, 88, 12, 230]);
+    c.roundRect(12, 60, 146, 86, 6, [24, 38, 62, 255]);
+    c.circle(85, 102, 28, [37, 99, 235, 220]);
+    c.circle(92, 96, 14, [52, 211, 153, 210]);
+    for (let r = 0; r < 4; r++) {
+      c.roundRect(166, 60 + r * 22, 78, 16, 4, r === 0 ? [...accent, 240] : [34, 50, 76, 255]);
+    }
+  } else if (variant === 'vault') {
+    const cardCols = [
+      [56, 189, 248],
+      [168, 85, 247],
+      [251, 191, 36],
+      [52, 211, 153],
+    ];
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 2; col++) {
+        const cx = 14 + col * 116;
+        const cy = 30 + row * 60;
+        const cc = cardCols[row * 2 + col];
+        c.roundRect(cx, cy, 110, 52, 7, [24, 35, 58, 255]);
+        c.roundRect(cx + 8, cy + 8, 28, 10, 3, [...cc, 255]);
+        c.roundRect(cx + 8, cy + 26, 86, 6, 2, [148, 163, 184, 210]);
+        c.roundRect(cx + 8, cy + 37, 64, 6, 2, [100, 116, 139, 190]);
+      }
+    }
+  } else if (variant === 'fx') {
+    c.roundRect(14, 30, 108, 46, 6, [24, 42, 68, 255]);
+    c.roundRect(134, 30, 108, 46, 6, [24, 54, 46, 255]);
+    c.roundRect(24, 42, 42, 16, 4, [251, 191, 36, 255]);
+    c.roundRect(144, 42, 42, 16, 4, [52, 211, 153, 255]);
+    c.roundRect(14, 86, 228, 60, 6, [18, 28, 46, 255]);
+    for (let i = 0; i < 6; i++) {
+      c.line(22 + i * 38, 130 - (i % 2) * 16 - i * 4, 60 + i * 38, 118 - ((i + 1) % 3) * 12, 2.5, [52, 211, 153, 255]);
+    }
+  }
+  return c.toPng();
+}
+
+function buildEarthGlobePng() {
+  const c = new PixelCanvas(256, 128, [16, 52, 98, 255]);
+  // Realistic stylized continents + subtle polar ice
+  c.gradientV([20, 68, 122], [14, 48, 92]);
+  c.rect(0, 0, 256, 8, [225, 238, 248, 255]);
+  c.rect(0, 120, 256, 8, [225, 238, 248, 255]);
+  const land = [68, 146, 88, 255];
+  const landHigh = [96, 168, 108, 255];
+  for (const [cx, cy, r] of [
+    [54, 42, 18], [62, 54, 14], [74, 80, 14], [78, 94, 10], // Americas
+    [130, 38, 14], [148, 42, 16], [176, 40, 22], [194, 52, 16], // Eurasia
+    [136, 68, 15], [144, 82, 11], // Africa
+    [206, 88, 12], // Australia
+  ]) {
+    c.circle(cx, cy, r, land);
+    c.circle(cx - 2, cy - 2, r * 0.55, landHigh);
+  }
+  // Subtle lat/lon graticule
+  for (let x = 0; x < 256; x += 32) c.line(x, 0, x, 128, 1, [148, 197, 255, 55]);
+  for (let y = 16; y < 128; y += 24) c.line(0, y, 256, y, 1, [148, 197, 255, 55]);
+  return c.toPng();
+}
+
+function buildCityMapPng() {
+  const c = new PixelCanvas(256, 256, [34, 42, 54, 255]);
+  // Realistic urban city grid + parks + river + GPS route overlay
+  c.rect(0, 0, 42, 256, [21, 56, 88, 255]); // Hudson River
+  c.rect(214, 0, 42, 256, [21, 56, 88, 255]); // East River
+  c.rect(92, 64, 72, 56, [44, 88, 52, 255]); // Central Park
+  for (let x = 52; x < 204; x += 22) c.rect(x, 4, 5, 248, [72, 82, 98, 255]);
+  for (let y = 12; y < 248; y += 24) c.rect(44, y, 168, 4, [72, 82, 98, 255]);
+  // Active emerald GPS highlight corridor
+  c.line(64, 210, 118, 150, 5, [52, 211, 153, 255]);
+  c.line(118, 150, 178, 92, 5, [52, 211, 153, 255]);
+  c.line(178, 92, 188, 44, 5, [56, 189, 248, 255]);
+  return c.toPng();
+}
+
+// ============================================================================
+// Geometry & Palette Helpers
+// ============================================================================
 function createPalette(doc) {
   const mk = (name, rgba, metal = 0.15, rough = 0.4, emissive = null, doubleSided = false) => {
     const m = doc
@@ -34,32 +343,27 @@ function createPalette(doc) {
     if (rgba[3] < 0.99) m.setAlphaMode('BLEND');
     return m;
   };
-
   return {
-    darkAlloy: mk('DarkAlloy', [0.16, 0.19, 0.24, 1], 0.84, 0.28),
-    titanium: mk('BrushedTitanium', [0.62, 0.67, 0.74, 1], 0.88, 0.24),
-    chrome: mk('PolishedChrome', [0.85, 0.88, 0.92, 1], 0.96, 0.12),
+    darkAlloy: mk('DarkAlloy', [0.14, 0.17, 0.22, 1], 0.86, 0.24),
+    titanium: mk('BrushedTitanium', [0.64, 0.69, 0.76, 1], 0.88, 0.24),
+    chrome: mk('PolishedChrome', [0.86, 0.89, 0.93, 1], 0.96, 0.12),
     gold: mk('AnodizedGold', [0.88, 0.68, 0.26, 1], 0.92, 0.2),
-    copper: mk('CopperCoil', [0.8, 0.45, 0.28, 1], 0.88, 0.25),
+    copper: mk('CopperCoil', [0.8, 0.45, 0.28, 1], 0.88, 0.24),
     matteSlate: mk('MatteSlate', [0.11, 0.13, 0.17, 1], 0.1, 0.62),
-    ceramic: mk('CeramicIvory', [0.92, 0.91, 0.88, 1], 0.08, 0.26),
-    walnut: mk('SatinWalnut', [0.36, 0.23, 0.14, 1], 0.06, 0.56),
-    glass: mk('SapphireGlass', [0.56, 0.82, 0.98, 0.36], 0.12, 0.06, null, true),
-    glassDark: mk('SmokedGlass', [0.18, 0.28, 0.42, 0.52], 0.18, 0.08, null, true),
+    ceramic: mk('CeramicIvory', [0.92, 0.91, 0.88, 1], 0.08, 0.28),
+    walnut: mk('SatinWalnut', [0.38, 0.24, 0.15, 1], 0.06, 0.52),
+    glass: mk('SapphireGlass', [0.58, 0.84, 0.98, 0.34], 0.14, 0.06, null, true),
+    glassDark: mk('SmokedGlass', [0.16, 0.28, 0.44, 0.52], 0.18, 0.08, null, true),
     screenDark: mk('OledBlack', [0.05, 0.07, 0.11, 1], 0.15, 0.12),
-    cyanGlow: mk('CyanLED', [0.45, 0.86, 1.0, 1], 0.1, 0.2, [0.18, 0.62, 0.92]),
+    cyanGlow: mk('CyanLED', [0.45, 0.86, 1.0, 1], 0.1, 0.2, [0.16, 0.58, 0.88]),
     blueGlow: mk('BlueLED', [0.32, 0.62, 0.98, 1], 0.1, 0.2, [0.12, 0.42, 0.88]),
-    emeraldGlow: mk('EmeraldLED', [0.24, 0.88, 0.62, 1], 0.1, 0.22, [0.08, 0.68, 0.42]),
-    amberGlow: mk('AmberLED', [0.98, 0.72, 0.24, 1], 0.1, 0.22, [0.82, 0.48, 0.1]),
+    emeraldGlow: mk('EmeraldLED', [0.24, 0.88, 0.62, 1], 0.1, 0.22, [0.08, 0.66, 0.42]),
+    amberGlow: mk('AmberLED', [0.98, 0.72, 0.24, 1], 0.1, 0.22, [0.8, 0.48, 0.1]),
     coralGlow: mk('CoralLED', [0.96, 0.36, 0.34, 1], 0.1, 0.22, [0.82, 0.2, 0.18]),
     violetGlow: mk('VioletLED', [0.68, 0.5, 0.98, 1], 0.1, 0.22, [0.44, 0.28, 0.85]),
-    whiteGlow: mk('WhiteLED', [0.96, 0.98, 1.0, 1], 0.08, 0.2, [0.75, 0.82, 0.92]),
   };
 }
 
-/**
- * Adds a Three.js BufferGeometry transformed cleanly into a GLTF mesh group
- */
 function addGeo(doc, buf, mesh, geo, mat, opts = {}) {
   const g = geo.clone();
   if (opts.scale) g.scale(opts.scale[0], opts.scale[1], opts.scale[2]);
@@ -76,14 +380,16 @@ function addGeo(doc, buf, mesh, geo, mat, opts = {}) {
   nonIndexed.computeVertexNormals();
   const posAttr = nonIndexed.getAttribute('position');
   const normAttr = nonIndexed.getAttribute('normal');
-  const posArr = new Float32Array(posAttr.array);
-  const normArr = new Float32Array(normAttr.array);
+  const uvAttr = nonIndexed.getAttribute('uv');
 
   const prim = doc
     .createPrimitive()
-    .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(posArr).setBuffer(buf))
-    .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(normArr).setBuffer(buf))
+    .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(posAttr.array)).setBuffer(buf))
+    .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(normAttr.array)).setBuffer(buf))
     .setMaterial(mat);
+  if (uvAttr) {
+    prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(new Float32Array(uvAttr.array)).setBuffer(buf));
+  }
   mesh.addPrimitive(prim);
 
   if (nonIndexed !== g) nonIndexed.dispose();
@@ -92,8 +398,11 @@ function addGeo(doc, buf, mesh, geo, mat, opts = {}) {
 }
 
 function addBox(doc, buf, mesh, w, h, d, mat, pos = [0, 0, 0], rot = [0, 0, 0]) {
-  const geo = new THREE.BoxGeometry(w, h, d);
-  addGeo(doc, buf, mesh, geo, mat, { pos, rot });
+  addGeo(doc, buf, mesh, new THREE.BoxGeometry(w, h, d), mat, { pos, rot });
+}
+
+function addScreenPlane(doc, buf, mesh, w, h, mat, pos = [0, 0, 0], rot = [0, 0, 0]) {
+  addGeo(doc, buf, mesh, new THREE.PlaneGeometry(w, h), mat, { pos, rot });
 }
 
 function addRoundedSlab(doc, buf, mesh, w, d, h, radius, mat, pos = [0, 0, 0], rot = [0, 0, 0]) {
@@ -119,99 +428,75 @@ function addRoundedSlab(doc, buf, mesh, w, d, h, radius, mat, pos = [0, 0, 0], r
     bevelThickness: Math.min(0.014, h * 0.22),
   });
   geo.rotateX(-Math.PI / 2);
-  // Normalize extruded bottom cleanly to local y = 0
   geo.computeBoundingBox();
   geo.translate(0, -geo.boundingBox.min.y, 0);
   addGeo(doc, buf, mesh, geo, mat, { pos, rot });
 }
 
-function addCyl(
-  doc,
-  buf,
-  mesh,
-  rTop,
-  rBot,
-  h,
-  mat,
-  pos = [0, 0, 0],
-  rot = [0, 0, 0],
-  segs = 24,
-  thetaStart = 0,
-  thetaLength = Math.PI * 2
-) {
-  const geo = new THREE.CylinderGeometry(rTop, rBot, h, segs, 1, false, thetaStart, thetaLength);
-  addGeo(doc, buf, mesh, geo, mat, { pos, rot });
+function addCyl(doc, buf, mesh, rTop, rBot, h, mat, pos = [0, 0, 0], rot = [0, 0, 0], segs = 28) {
+  addGeo(doc, buf, mesh, new THREE.CylinderGeometry(rTop, rBot, h, segs), mat, { pos, rot });
 }
 
 function addTorus(doc, buf, mesh, r, tube, mat, pos = [0, 0, 0], rot = [Math.PI / 2, 0, 0]) {
-  const geo = new THREE.TorusGeometry(r, tube, 12, 48);
-  addGeo(doc, buf, mesh, geo, mat, { pos, rot });
+  addGeo(doc, buf, mesh, new THREE.TorusGeometry(r, tube, 12, 48), mat, { pos, rot });
 }
 
-/**
- * Elevating Turntable Base (y = 0 .. 0.12) mounted cleanly in every project's base group
- * so objects sit proud above the gallery pedestal instead of looking sunken or flat.
- */
 function addExhibitionStage(doc, buf, mesh, P, accentMat) {
-  addCyl(doc, buf, mesh, 0.86, 0.9, 0.04, P.darkAlloy, [0, 0.02, 0], [0, 0, 0], 40);
-  addCyl(doc, buf, mesh, 0.78, 0.84, 0.05, P.titanium, [0, 0.065, 0], [0, 0, 0], 40);
-  addCyl(doc, buf, mesh, 0.74, 0.74, 0.03, P.matteSlate, [0, 0.105, 0], [0, 0, 0], 40);
-  addTorus(doc, buf, mesh, 0.81, 0.011, accentMat, [0, 0.09, 0]);
+  // Sleek dark titanium turntable plate seated at y = 0 .. 0.10
+  addCyl(doc, buf, mesh, 0.72, 0.76, 0.045, P.darkAlloy, [0, 0.0225, 0], [0, 0, 0], 40);
+  addCyl(doc, buf, mesh, 0.68, 0.72, 0.035, P.titanium, [0, 0.0625, 0], [0, 0, 0], 40);
+  addCyl(doc, buf, mesh, 0.65, 0.66, 0.02, P.matteSlate, [0, 0.09, 0], [0, 0, 0], 40);
+  addTorus(doc, buf, mesh, 0.7, 0.009, accentMat, [0, 0.08, 0]);
 }
 
 function addStandStrut(doc, buf, mesh, P, x, z, bottomY, topY) {
   const h = Math.max(0.05, topY - bottomY);
   addCyl(doc, buf, mesh, 0.018, 0.024, h, P.chrome, [x, bottomY + h / 2, z], [0, 0, 0], 14);
-  addCyl(doc, buf, mesh, 0.065, 0.08, 0.025, P.titanium, [x, bottomY + 0.0125, z], [0, 0, 0], 18);
+  addCyl(doc, buf, mesh, 0.06, 0.075, 0.022, P.titanium, [x, bottomY + 0.011, z], [0, 0, 0], 18);
 }
 
-/**
- * 14 Sculpted Architectural & Hardware Diorama Builders
- */
+// Shared PNG textures reused across builders
+const sharedCityMap = buildCityMapPng();
+const sharedEarthPng = buildEarthGlobePng();
+
 const BUILDERS = {
   'worldport-tower.glb': {
     accent: 'cyanGlow',
     groups: {
       Comp_CityPlinth: (doc, buf, m, P) => {
-        // Architectural gridded Manhattan base flanking the tower
-        addRoundedSlab(doc, buf, m, 1.18, 1.18, 0.08, 0.08, P.matteSlate, [0, BASE_H, 0]);
+        const mapMat = makeTexturedSurfaceMaterial(doc, 'CityGridTex', sharedCityMap, 0.52, 0.2);
+        addRoundedSlab(doc, buf, m, 1.12, 1.12, 0.06, 0.07, P.darkAlloy, [0, BASE_H, 0]);
+        addGeo(doc, buf, m, new THREE.PlaneGeometry(1.0, 1.0), mapMat, {
+          pos: [0, BASE_H + 0.064, 0],
+          rot: [-Math.PI / 2, 0, 0],
+        });
         for (const [bx, bz, bw, bh, bd] of [
-          [-0.4, -0.34, 0.22, 0.42, 0.22],
-          [0.42, -0.32, 0.2, 0.36, 0.24],
-          [-0.44, 0.24, 0.2, 0.28, 0.2],
-          [0.44, 0.26, 0.22, 0.32, 0.2],
-          [-0.36, 0.0, 0.16, 0.56, 0.18],
+          [-0.38, -0.32, 0.18, 0.42, 0.18],
+          [0.38, -0.3, 0.17, 0.36, 0.2],
+          [-0.4, 0.24, 0.16, 0.28, 0.16],
+          [0.4, 0.24, 0.18, 0.32, 0.16],
         ]) {
-          addBox(doc, buf, m, bw, bh, bd, P.titanium, [bx, BASE_H + 0.08 + bh / 2, bz]);
-          addBox(doc, buf, m, bw + 0.01, bh * 0.72, bd + 0.01, P.glassDark, [bx, BASE_H + 0.08 + bh * 0.55, bz]);
+          addBox(doc, buf, m, bw, bh, bd, P.glassDark, [bx, BASE_H + 0.06 + bh / 2, bz]);
+          addBox(doc, buf, m, bw + 0.01, 0.02, bd + 0.01, P.titanium, [bx, BASE_H + 0.06 + bh, bz]);
         }
       },
       Comp_TowerSpine: (doc, buf, m, P) => {
-        // Central Avengers-inspired curved glass monolith
-        addCyl(doc, buf, m, 0.17, 0.26, 0.96, P.glass, [0, BASE_H + 0.56, -0.02], [0, 0, 0], 24);
-        addCyl(doc, buf, m, 0.11, 0.2, 0.94, P.darkAlloy, [0, BASE_H + 0.55, -0.02], [0, 0, 0], 18);
-        // Sculpted structural vertical titanium fin blades
-        for (const a of [0.4, -0.4, Math.PI - 0.3]) {
-          addBox(
-            doc, buf, m, 0.04, 1.18, 0.18, P.titanium,
-            [Math.sin(a) * 0.2, BASE_H + 0.67, Math.cos(a) * 0.2],
-            [0, a, 0]
-          );
+        addCyl(doc, buf, m, 0.16, 0.24, 0.98, P.glass, [0, BASE_H + 0.55, -0.02], [0, 0, 0], 24);
+        addCyl(doc, buf, m, 0.1, 0.18, 0.96, P.darkAlloy, [0, BASE_H + 0.54, -0.02], [0, 0, 0], 18);
+        for (const a of [0.42, -0.42, Math.PI - 0.35]) {
+          addBox(doc, buf, m, 0.036, 1.18, 0.17, P.titanium, [Math.sin(a) * 0.19, BASE_H + 0.65, Math.cos(a) * 0.19], [0, a, 0]);
         }
-        // Tapered crown spire
-        addCyl(doc, buf, m, 0.012, 0.055, 0.52, P.chrome, [-0.04, BASE_H + 1.28, -0.04], [0, 0, 0], 16);
-        addCyl(doc, buf, m, 0.022, 0.022, 0.04, P.cyanGlow, [-0.04, BASE_H + 1.54, -0.04], [0, 0, 0], 12);
+        addCyl(doc, buf, m, 0.01, 0.05, 0.5, P.chrome, [-0.04, BASE_H + 1.26, -0.04], [0, 0, 0], 16);
+        addCyl(doc, buf, m, 0.022, 0.022, 0.04, P.cyanGlow, [-0.04, BASE_H + 1.51, -0.04], [0, 0, 0], 12);
       },
       Comp_SkyDeck: (doc, buf, m, P) => {
-        // Cantilevered upper landing deck projecting cleanly at +X/+Z
-        addBox(doc, buf, m, 0.52, 0.05, 0.38, P.titanium, [0.16, BASE_H + 0.92, 0.04]);
-        addBox(doc, buf, m, 0.5, 0.018, 0.36, P.cyanGlow, [0.16, BASE_H + 0.955, 0.04]);
-        addBox(doc, buf, m, 0.44, 0.18, 0.32, P.glass, [0.14, BASE_H + 1.04, 0.04]);
+        addBox(doc, buf, m, 0.5, 0.045, 0.36, P.titanium, [0.16, BASE_H + 0.92, 0.04]);
+        addBox(doc, buf, m, 0.48, 0.016, 0.34, P.cyanGlow, [0.16, BASE_H + 0.95, 0.04]);
+        addBox(doc, buf, m, 0.42, 0.18, 0.3, P.glass, [0.14, BASE_H + 1.04, 0.04]);
       },
       Comp_NavRing: (doc, buf, m, P) => {
-        // Twin precision gyroscope orbital rings
-        addTorus(doc, buf, m, 0.62, 0.016, P.gold, [0, BASE_H + 0.84, 0], [1.18, 0.35, 0]);
-        addTorus(doc, buf, m, 0.5, 0.012, P.cyanGlow, [0, BASE_H + 0.84, 0], [-1.05, 0.42, 0.2]);
+        addTorus(doc, buf, m, 0.58, 0.015, P.gold, [0, BASE_H + 0.84, 0], [1.15, 0.35, 0]);
+        addTorus(doc, buf, m, 0.46, 0.012, P.cyanGlow, [0, BASE_H + 0.84, 0], [-1.05, 0.42, 0.2]);
       },
     },
   },
@@ -220,36 +505,32 @@ const BUILDERS = {
     accent: 'cyanGlow',
     groups: {
       Comp_ChargerDock: (doc, buf, m, P) => {
-        // Open anodized aluminum Laptop target host behind phone
-        addRoundedSlab(doc, buf, m, 1.06, 0.72, 0.05, 0.05, P.titanium, [0.0, BASE_H, -0.22]);
-        addBox(doc, buf, m, 0.92, 0.012, 0.46, P.matteSlate, [0, BASE_H + 0.055, -0.18]);
-        // Laptop lid angled cleanly
-        addBox(doc, buf, m, 1.04, 0.66, 0.036, P.darkAlloy, [0, BASE_H + 0.34, -0.58], [-0.26, 0, 0]);
-        addBox(doc, buf, m, 0.96, 0.58, 0.014, P.screenDark, [0, BASE_H + 0.34, -0.56], [-0.26, 0, 0]);
-        // Cursor & crisp telemetry window graphics on laptop screen
-        addBox(doc, buf, m, 0.42, 0.26, 0.012, P.cyanGlow, [-0.18, BASE_H + 0.4, -0.55], [-0.26, 0, 0]);
-        addBox(doc, buf, m, 0.32, 0.38, 0.012, P.blueGlow, [0.24, BASE_H + 0.34, -0.54], [-0.26, 0, 0]);
+        const scrMat = makeScreenMaterial(doc, 'HostScreen', buildDashboardScreenPng([56, 189, 248], 'charts'), 0.65);
+        addRoundedSlab(doc, buf, m, 1.04, 0.68, 0.045, 0.05, P.titanium, [0, BASE_H, -0.22]);
+        // Keyboard keys grid
+        for (let r = 0; r < 4; r++) {
+          for (let col = 0; col < 10; col++) {
+            addBox(doc, buf, m, 0.068, 0.01, 0.055, P.matteSlate, [-0.36 + col * 0.08, BASE_H + 0.048, -0.34 + r * 0.07]);
+          }
+        }
+        // Hinged lid + glowing desktop target UI
+        addBox(doc, buf, m, 1.02, 0.64, 0.032, P.darkAlloy, [0, BASE_H + 0.34, -0.56], [-0.22, 0, 0]);
+        addScreenPlane(doc, buf, m, 0.94, 0.56, scrMat, [0, BASE_H + 0.34, -0.54], [-0.22, 0, 0]);
       },
       Comp_PhoneBody: (doc, buf, m, P) => {
-        // Angled Aluminum Smartphone Controller Cradle mounted cleanly front-center
-        addStandStrut(doc, buf, m, P, 0, 0.36, BASE_H, BASE_H + 0.24);
-        addRoundedSlab(doc, buf, m, 0.52, 0.05, 0.88, 0.06, P.darkAlloy, [0, BASE_H + 0.16, 0.36], [-0.46, 0, 0]);
-        addCyl(doc, buf, m, 0.045, 0.045, 0.04, P.chrome, [0, BASE_H + 0.78, 0.16], [Math.PI / 2 - 0.46, 0, 0], 18);
+        addStandStrut(doc, buf, m, P, 0, 0.32, BASE_H, BASE_H + 0.22);
+        addRoundedSlab(doc, buf, m, 0.48, 0.048, 0.84, 0.055, P.darkAlloy, [0, BASE_H + 0.14, 0.32], [-0.46, 0, 0]);
       },
       Comp_TouchGlass: (doc, buf, m, P) => {
-        // Illuminated capacitive Multi-Touch Trackpad Glass + Left/Right mouse triggers
-        addBox(doc, buf, m, 0.46, 0.78, 0.02, P.screenDark, [0, BASE_H + 0.54, 0.2], [-0.46, 0, 0]);
-        addBox(doc, buf, m, 0.41, 0.48, 0.014, P.glass, [0, BASE_H + 0.62, 0.18], [-0.46, 0, 0]);
-        addBox(doc, buf, m, 0.18, 0.14, 0.016, P.cyanGlow, [-0.11, BASE_H + 0.33, 0.32], [-0.46, 0, 0]);
-        addBox(doc, buf, m, 0.18, 0.14, 0.016, P.blueGlow, [0.11, BASE_H + 0.33, 0.32], [-0.46, 0, 0]);
+        const padMat = makeScreenMaterial(doc, 'GylphTouchUI', buildDashboardScreenPng([56, 189, 248], 'touchpad'), 0.78);
+        addScreenPlane(doc, buf, m, 0.42, 0.74, padMat, [0, BASE_H + 0.52, 0.18], [-0.46, 0, 0]);
       },
       Comp_GyroGimbal: (doc, buf, m, P) => {
-        // Floating 3-axis Gyroscope Air-Mouse calibration gimbal rings + sensor sphere
-        const gyY = BASE_H + 0.92;
-        addStandStrut(doc, buf, m, P, 0.5, 0.24, BASE_H, gyY - 0.18);
-        addTorus(doc, buf, m, 0.22, 0.014, P.gold, [0.5, gyY, 0.24], [0.4, 0.6, 0]);
-        addTorus(doc, buf, m, 0.16, 0.012, P.cyanGlow, [0.5, gyY, 0.24], [-0.6, 0.2, 0.4]);
-        addGeo(doc, buf, m, new THREE.OctahedronGeometry(0.08, 1), P.chrome, { pos: [0.5, gyY, 0.24] });
+        const gyY = BASE_H + 0.88;
+        addStandStrut(doc, buf, m, P, 0.5, 0.2, BASE_H, gyY - 0.16);
+        addTorus(doc, buf, m, 0.2, 0.013, P.gold, [0.5, gyY, 0.2], [0.4, 0.6, 0]);
+        addTorus(doc, buf, m, 0.14, 0.011, P.cyanGlow, [0.5, gyY, 0.2], [-0.6, 0.2, 0.4]);
+        addGeo(doc, buf, m, new THREE.OctahedronGeometry(0.075, 1), P.chrome, { pos: [0.5, gyY, 0.2] });
       },
     },
   },
@@ -258,36 +539,39 @@ const BUILDERS = {
     accent: 'emeraldGlow',
     groups: {
       Comp_AdminBase: (doc, buf, m, P) => {
-        // Modern Community Healthcare Pavilion wing
-        addRoundedSlab(doc, buf, m, 1.18, 0.96, 0.08, 0.08, P.titanium, [0, BASE_H, -0.06]);
-        addBox(doc, buf, m, 0.92, 0.54, 0.58, P.ceramic, [-0.08, BASE_H + 0.35, -0.14]);
-        addBox(doc, buf, m, 0.94, 0.22, 0.6, P.glass, [-0.08, BASE_H + 0.36, -0.14]);
+        const mapMat = makeTexturedSurfaceMaterial(doc, 'RuralClinicMap', sharedCityMap, 0.58, 0.14);
+        addRoundedSlab(doc, buf, m, 1.16, 0.96, 0.07, 0.07, P.ceramic, [0, BASE_H, -0.02]);
+        addGeo(doc, buf, m, new THREE.PlaneGeometry(1.04, 0.82), mapMat, {
+          pos: [0, BASE_H + 0.074, -0.02],
+          rot: [-Math.PI / 2, 0, 0],
+        });
       },
       Comp_EmergencyWing: (doc, buf, m, P) => {
-        // Prominent Architectural Medical Plus Beacon
-        const cx = 0.0, cz = 0.18, cy = BASE_H + 0.88;
-        addStandStrut(doc, buf, m, P, cx, cz, BASE_H + 0.08, cy - 0.22);
-        addBox(doc, buf, m, 0.16, 0.52, 0.12, P.coralGlow, [cx, cy, cz]);
-        addBox(doc, buf, m, 0.52, 0.16, 0.12, P.coralGlow, [cx, cy, cz]);
-        addBox(doc, buf, m, 0.2, 0.56, 0.08, P.ceramic, [cx, cy, cz - 0.03]);
-        addBox(doc, buf, m, 0.56, 0.2, 0.08, P.ceramic, [cx, cy, cz - 0.03]);
+        // Sculpted 3D Beveled Medical Aid Cross Hero Beacon
+        const cx = 0.0, cz = 0.06, cy = BASE_H + 0.84;
+        addStandStrut(doc, buf, m, P, cx, cz, BASE_H + 0.07, cy - 0.22);
+        addBox(doc, buf, m, 0.17, 0.52, 0.12, P.coralGlow, [cx, cy, cz]);
+        addBox(doc, buf, m, 0.52, 0.17, 0.12, P.coralGlow, [cx, cy, cz]);
+        addBox(doc, buf, m, 0.21, 0.56, 0.08, P.ceramic, [cx, cy, cz - 0.03]);
+        addBox(doc, buf, m, 0.56, 0.21, 0.08, P.ceramic, [cx, cy, cz - 0.03]);
       },
       Comp_MainAtrium: (doc, buf, m, P) => {
-        // GPS Location Map Pin for nearby clinic discovery
-        addStandStrut(doc, buf, m, P, -0.44, 0.28, BASE_H + 0.08, BASE_H + 0.42);
-        addCyl(doc, buf, m, 0.16, 0.02, 0.28, P.emeraldGlow, [-0.44, BASE_H + 0.56, 0.28], [0, 0, 0], 18);
-        addGeo(doc, buf, m, new THREE.SphereGeometry(0.16, 20, 14), P.emeraldGlow, { pos: [-0.44, BASE_H + 0.74, 0.28] });
-        addGeo(doc, buf, m, new THREE.SphereGeometry(0.08, 16, 12), P.ceramic, { pos: [-0.44, BASE_H + 0.74, 0.36] });
+        // Clinic Discovery Location Pin on Front-Left
+        addStandStrut(doc, buf, m, P, -0.44, 0.26, BASE_H + 0.07, BASE_H + 0.42);
+        addCyl(doc, buf, m, 0.15, 0.015, 0.26, P.emeraldGlow, [-0.44, BASE_H + 0.55, 0.26], [0, 0, 0], 18);
+        addGeo(doc, buf, m, new THREE.SphereGeometry(0.15, 20, 14), P.emeraldGlow, { pos: [-0.44, BASE_H + 0.71, 0.26] });
+        addGeo(doc, buf, m, new THREE.SphereGeometry(0.07, 16, 12), P.ceramic, { pos: [-0.44, BASE_H + 0.71, 0.34] });
       },
       Comp_PatientTower: (doc, buf, m, P) => {
-        // Offline-ready Telemedicine Stanchion Terminal on East wing
-        addBox(doc, buf, m, 0.28, 0.78, 0.24, P.darkAlloy, [0.46, BASE_H + 0.47, -0.02]);
-        addBox(doc, buf, m, 0.22, 0.52, 0.02, P.emeraldGlow, [0.46, BASE_H + 0.56, 0.1]);
+        // Telemedicine Monitor Screen Stanchion
+        const ecgMat = makeScreenMaterial(doc, 'SwasthyaTelemedUI', buildDashboardScreenPng([52, 211, 153], 'ecg'), 0.75);
+        addBox(doc, buf, m, 0.52, 0.68, 0.06, P.darkAlloy, [0.36, BASE_H + 0.48, -0.22], [0, -0.25, 0]);
+        addScreenPlane(doc, buf, m, 0.46, 0.58, ecgMat, [0.37, BASE_H + 0.48, -0.18], [0, -0.25, 0]);
       },
       Comp_HelipadRoof: (doc, buf, m, P) => {
-        // Multilingual Acoustic Sound-Wave Halos crowned over pavilion
-        addTorus(doc, buf, m, 0.44, 0.015, P.cyanGlow, [0, BASE_H + 1.24, 0.04], [Math.PI / 2, 0, 0]);
-        addTorus(doc, buf, m, 0.3, 0.014, P.emeraldGlow, [0, BASE_H + 1.36, 0.04], [Math.PI / 2, 0, 0]);
+        // Multilingual Voice Guidance Acoustic Rings
+        addTorus(doc, buf, m, 0.42, 0.014, P.cyanGlow, [0, BASE_H + 1.24, 0.02]);
+        addTorus(doc, buf, m, 0.28, 0.013, P.emeraldGlow, [0, BASE_H + 1.36, 0.02]);
       },
     },
   },
@@ -296,38 +580,33 @@ const BUILDERS = {
     accent: 'amberGlow',
     groups: {
       Comp_LobbyHub: (doc, buf, m, P) => {
-        // Illuminated hexagonal Esports Arena Stage
-        addCyl(doc, buf, m, 0.74, 0.78, 0.08, P.darkAlloy, [0, BASE_H + 0.04, 0], [0, 0, 0], 6);
-        addCyl(doc, buf, m, 0.64, 0.64, 0.02, P.glassDark, [0, BASE_H + 0.09, 0], [0, 0, 0], 6);
-        addTorus(doc, buf, m, 0.66, 0.015, P.amberGlow, [0, BASE_H + 0.09, 0]);
+        addCyl(doc, buf, m, 0.7, 0.74, 0.07, P.darkAlloy, [0, BASE_H + 0.035, 0], [0, 0, 0], 8);
+        addCyl(doc, buf, m, 0.62, 0.62, 0.02, P.glassDark, [0, BASE_H + 0.08, 0], [0, 0, 0], 8);
+        addTorus(doc, buf, m, 0.64, 0.014, P.amberGlow, [0, BASE_H + 0.08, 0]);
       },
       Comp_PlayerPods: (doc, buf, m, P) => {
-        // Two symmetric Ergonomic Esports Controller Stations facing center arena
+        // Sculpted Pro Gaming Controllers mounted at opposing arena wings
         for (const sx of [-1, 1]) {
           const px = sx * 0.42;
-          const matAccent = sx < 0 ? P.cyanGlow : P.coralGlow;
-          addBox(doc, buf, m, 0.24, 0.44, 0.32, P.titanium, [px, BASE_H + 0.31, 0.06]);
-          addBox(doc, buf, m, 0.04, 0.32, 0.36, matAccent, [px - sx * 0.1, BASE_H + 0.56, 0.06]);
-          // Joystick spheres
-          addCyl(doc, buf, m, 0.015, 0.015, 0.12, P.chrome, [px - sx * 0.02, BASE_H + 0.59, 0.12], [0, 0, 0], 10);
-          addGeo(doc, buf, m, new THREE.SphereGeometry(0.04, 14, 10), matAccent, { pos: [px - sx * 0.02, BASE_H + 0.66, 0.12] });
+          const accent = sx < 0 ? P.cyanGlow : P.coralGlow;
+          addStandStrut(doc, buf, m, P, px, 0.16, BASE_H + 0.08, BASE_H + 0.28);
+          addRoundedSlab(doc, buf, m, 0.36, 0.05, 0.24, 0.05, P.darkAlloy, [px, BASE_H + 0.34, 0.16], [-0.4, -sx * 0.35, 0]);
+          addGeo(doc, buf, m, new THREE.SphereGeometry(0.036, 12, 10), accent, { pos: [px - sx * 0.06, BASE_H + 0.44, 0.18] });
+          addGeo(doc, buf, m, new THREE.SphereGeometry(0.036, 12, 10), P.amberGlow, { pos: [px + sx * 0.06, BASE_H + 0.42, 0.22] });
         }
       },
       Comp_ScoreboardArch: (doc, buf, m, P) => {
-        // Overhead Suspended Live Match Scoreboard Jumbotron Arch
-        for (const sx of [-0.52, 0.52]) {
-          addStandStrut(doc, buf, m, P, sx, -0.32, BASE_H + 0.09, BASE_H + 1.04);
+        const uiMat = makeScreenMaterial(doc, 'DuelScoreUI', buildDashboardScreenPng([251, 191, 36], 'charts'), 0.72);
+        for (const sx of [-0.48, 0.48]) {
+          addStandStrut(doc, buf, m, P, sx, -0.3, BASE_H + 0.08, BASE_H + 0.98);
         }
-        addBox(doc, buf, m, 1.12, 0.34, 0.14, P.darkAlloy, [0, BASE_H + 1.06, -0.32]);
-        addBox(doc, buf, m, 0.98, 0.24, 0.16, P.screenDark, [0, BASE_H + 1.06, -0.32]);
-        addBox(doc, buf, m, 0.38, 0.14, 0.17, P.cyanGlow, [-0.26, BASE_H + 1.06, -0.32]);
-        addBox(doc, buf, m, 0.38, 0.14, 0.17, P.coralGlow, [0.26, BASE_H + 1.06, -0.32]);
+        addBox(doc, buf, m, 1.06, 0.42, 0.07, P.darkAlloy, [0, BASE_H + 1.04, -0.3]);
+        addScreenPlane(doc, buf, m, 0.98, 0.34, uiMat, [0, BASE_H + 1.04, -0.26]);
       },
       Comp_MiniGameHolo: (doc, buf, m, P) => {
-        // Hovering Championship Victory Trophy / Arena Core Crystal
-        addCyl(doc, buf, m, 0.12, 0.18, 0.16, P.gold, [0, BASE_H + 0.18, 0.02], [0, 0, 0], 18);
-        addGeo(doc, buf, m, new THREE.OctahedronGeometry(0.24, 0), P.amberGlow, { pos: [0, BASE_H + 0.56, 0.02] });
-        addTorus(doc, buf, m, 0.32, 0.014, P.gold, [0, BASE_H + 0.56, 0.02], [0.45, 0.2, 0]);
+        addCyl(doc, buf, m, 0.11, 0.16, 0.14, P.gold, [0, BASE_H + 0.16, 0.02], [0, 0, 0], 18);
+        addGeo(doc, buf, m, new THREE.OctahedronGeometry(0.22, 0), P.amberGlow, { pos: [0, BASE_H + 0.52, 0.02] });
+        addTorus(doc, buf, m, 0.3, 0.013, P.gold, [0, BASE_H + 0.52, 0.02], [0.45, 0.2, 0]);
       },
     },
   },
@@ -336,42 +615,29 @@ const BUILDERS = {
     accent: 'cyanGlow',
     groups: {
       Comp_MixerConsole: (doc, buf, m, P) => {
-        // Angled Stark HUD Tactile DJ & Equalizer Mixing Console
-        addBox(doc, buf, m, 0.98, 0.2, 0.58, P.darkAlloy, [0, BASE_H + 0.1, 0.12], [0.16, 0, 0]);
-        addBox(doc, buf, m, 0.9, 0.04, 0.5, P.matteSlate, [0, BASE_H + 0.2, 0.12], [0.16, 0, 0]);
-        // Twin Jog Wheels
-        for (const x of [-0.28, 0.28]) {
-          addCyl(doc, buf, m, 0.14, 0.15, 0.045, P.chrome, [x, BASE_H + 0.24, 0.18], [0.16, 0, 0], 28);
-          addTorus(doc, buf, m, 0.145, 0.01, P.cyanGlow, [x, BASE_H + 0.24, 0.18], [Math.PI / 2 + 0.16, 0, 0]);
+        addBox(doc, buf, m, 0.94, 0.16, 0.54, P.darkAlloy, [0, BASE_H + 0.08, 0.12], [0.16, 0, 0]);
+        for (const x of [-0.26, 0.26]) {
+          addCyl(doc, buf, m, 0.13, 0.14, 0.04, P.chrome, [x, BASE_H + 0.2, 0.16], [0.16, 0, 0], 28);
+          addTorus(doc, buf, m, 0.135, 0.009, P.cyanGlow, [x, BASE_H + 0.2, 0.16], [Math.PI / 2 + 0.16, 0, 0]);
         }
-        // Center EQ Spectrum Faders
         for (let i = -3; i <= 3; i++) {
-          const fh = 0.08 + Math.abs(Math.sin(i * 0.9)) * 0.18;
-          addBox(doc, buf, m, 0.032, fh, 0.032, i % 2 === 0 ? P.cyanGlow : P.coralGlow, [i * 0.055, BASE_H + 0.24 + fh / 2, 0.0]);
+          const fh = 0.06 + Math.abs(Math.sin(i * 0.9)) * 0.14;
+          addBox(doc, buf, m, 0.028, fh, 0.028, i % 2 === 0 ? P.cyanGlow : P.coralGlow, [i * 0.052, BASE_H + 0.22 + fh / 2, 0.02]);
         }
       },
       Comp_SynthDeck: (doc, buf, m, P) => {
-        // Curved Spider-Man/Avengers-inspired Transparent HUD Audio Display Arc
-        for (const sx of [-0.42, 0.42]) {
-          addStandStrut(doc, buf, m, P, sx, -0.26, BASE_H + 0.06, BASE_H + 0.72);
-        }
-        addBox(doc, buf, m, 1.02, 0.54, 0.04, P.glass, [0, BASE_H + 0.86, -0.26], [0.06, 0, 0]);
-        addBox(doc, buf, m, 1.04, 0.04, 0.06, P.titanium, [0, BASE_H + 1.13, -0.26], [0.06, 0, 0]);
-        addBox(doc, buf, m, 1.04, 0.04, 0.06, P.titanium, [0, BASE_H + 0.59, -0.26], [0.06, 0, 0]);
-        // Waveform bars inside glass visor
-        for (let i = -6; i <= 6; i++) {
-          const wh = 0.08 + Math.cos(i * 0.55) ** 2 * 0.26;
-          addBox(doc, buf, m, 0.036, wh, 0.02, i % 2 === 0 ? P.cyanGlow : P.blueGlow, [i * 0.072, BASE_H + 0.86, -0.24]);
-        }
+        const waveMat = makeScreenMaterial(doc, 'PixelAudioHUD', buildDashboardScreenPng([56, 189, 248], 'waveform'), 0.8);
+        for (const sx of [-0.4, 0.4]) addStandStrut(doc, buf, m, P, sx, -0.26, BASE_H + 0.04, BASE_H + 0.72);
+        addBox(doc, buf, m, 0.96, 0.5, 0.045, P.titanium, [0, BASE_H + 0.86, -0.26], [0.06, 0, 0]);
+        addScreenPlane(doc, buf, m, 0.9, 0.44, waveMat, [0, BASE_H + 0.86, -0.23], [0.06, 0, 0]);
       },
       Comp_SpeakerArray: (doc, buf, m, P) => {
-        // Twin Acoustic Studio Reference Monitor Towers with Copper Cones
         for (const sx of [-1, 1]) {
-          const px = sx * 0.64;
-          addBox(doc, buf, m, 0.26, 0.76, 0.3, P.darkAlloy, [px, BASE_H + 0.38, -0.06], [0, -sx * 0.28, 0]);
-          addTorus(doc, buf, m, 0.085, 0.015, P.copper, [px - sx * 0.02, BASE_H + 0.34, 0.08], [0, -sx * 0.28, 0]);
-          addGeo(doc, buf, m, new THREE.SphereGeometry(0.055, 16, 12), P.matteSlate, { pos: [px - sx * 0.02, BASE_H + 0.34, 0.08] });
-          addTorus(doc, buf, m, 0.05, 0.01, P.cyanGlow, [px - sx * 0.02, BASE_H + 0.58, 0.08], [0, -sx * 0.28, 0]);
+          const px = sx * 0.62;
+          addBox(doc, buf, m, 0.24, 0.74, 0.28, P.darkAlloy, [px, BASE_H + 0.37, -0.04], [0, -sx * 0.28, 0]);
+          addTorus(doc, buf, m, 0.08, 0.015, P.copper, [px - sx * 0.02, BASE_H + 0.34, 0.09], [0, -sx * 0.28, 0]);
+          addGeo(doc, buf, m, new THREE.SphereGeometry(0.05, 16, 12), P.matteSlate, { pos: [px - sx * 0.02, BASE_H + 0.34, 0.09] });
+          addTorus(doc, buf, m, 0.045, 0.01, P.cyanGlow, [px - sx * 0.02, BASE_H + 0.56, 0.09], [0, -sx * 0.28, 0]);
         }
       },
     },
@@ -381,35 +647,31 @@ const BUILDERS = {
     accent: 'cyanGlow',
     groups: {
       Comp_IndexCore: (doc, buf, m, P) => {
-        // Sleek Architect Oak & Slate Sanctuary Floor Base
-        addRoundedSlab(doc, buf, m, 1.24, 1.1, 0.06, 0.07, P.walnut, [0, BASE_H, 0]);
+        addRoundedSlab(doc, buf, m, 1.18, 1.02, 0.06, 0.07, P.walnut, [0, BASE_H, 0]);
       },
       Comp_LinkVault: (doc, buf, m, P) => {
-        // Modular Color-Coded Cloud & Drive Knowledge Rack
-        addBox(doc, buf, m, 0.38, 0.96, 0.34, P.darkAlloy, [-0.38, BASE_H + 0.54, -0.22]);
+        addBox(doc, buf, m, 0.34, 0.94, 0.32, P.darkAlloy, [-0.38, BASE_H + 0.53, -0.2]);
         for (const [ry, mat] of [
           [0.24, P.cyanGlow],
           [0.44, P.emeraldGlow],
           [0.64, P.amberGlow],
           [0.84, P.coralGlow],
         ]) {
-          addBox(doc, buf, m, 0.32, 0.1, 0.36, mat, [-0.38, BASE_H + ry, -0.22]);
+          addBox(doc, buf, m, 0.28, 0.09, 0.34, mat, [-0.38, BASE_H + ry, -0.2]);
         }
       },
       Comp_RoomDesk: (doc, buf, m, P) => {
-        // Minimalist Dual-Screen Developer Desk
-        addBox(doc, buf, m, 0.64, 0.05, 0.44, P.walnut, [0.22, BASE_H + 0.42, 0.18]);
-        for (const lx of [-0.26, 0.26]) {
-          addBox(doc, buf, m, 0.04, 0.36, 0.36, P.titanium, [0.22 + lx, BASE_H + 0.24, 0.18]);
-        }
-        addBox(doc, buf, m, 0.44, 0.26, 0.03, P.screenDark, [0.22, BASE_H + 0.62, 0.06]);
-        addBox(doc, buf, m, 0.4, 0.22, 0.014, P.blueGlow, [0.22, BASE_H + 0.62, 0.08]);
+        const uiMat = makeScreenMaterial(doc, 'DigitalRoomDesk', buildDashboardScreenPng([56, 189, 248], 'vault'), 0.72);
+        addBox(doc, buf, m, 0.6, 0.045, 0.4, P.walnut, [0.22, BASE_H + 0.42, 0.16]);
+        for (const lx of [-0.24, 0.24]) addBox(doc, buf, m, 0.036, 0.36, 0.34, P.titanium, [0.22 + lx, BASE_H + 0.24, 0.16]);
+        addBox(doc, buf, m, 0.46, 0.28, 0.03, P.darkAlloy, [0.22, BASE_H + 0.62, 0.04]);
+        addScreenPlane(doc, buf, m, 0.42, 0.24, uiMat, [0.22, BASE_H + 0.62, 0.06]);
       },
       Comp_MediaWall: (doc, buf, m, P) => {
-        // Elevated Curved Media & Video Archive Display
-        addStandStrut(doc, buf, m, P, 0.22, -0.34, BASE_H + 0.06, BASE_H + 0.86);
-        addBox(doc, buf, m, 0.72, 0.44, 0.04, P.darkAlloy, [0.22, BASE_H + 1.06, -0.34]);
-        addBox(doc, buf, m, 0.64, 0.36, 0.02, P.coralGlow, [0.22, BASE_H + 1.06, -0.31]);
+        const mediaMat = makeScreenMaterial(doc, 'MediaArchiveWall', buildDashboardScreenPng([244, 92, 92], 'news'), 0.74);
+        addStandStrut(doc, buf, m, P, 0.22, -0.32, BASE_H + 0.06, BASE_H + 0.84);
+        addBox(doc, buf, m, 0.72, 0.44, 0.04, P.darkAlloy, [0.22, BASE_H + 1.04, -0.32]);
+        addScreenPlane(doc, buf, m, 0.66, 0.38, mediaMat, [0.22, BASE_H + 1.04, -0.295]);
       },
     },
   },
@@ -418,30 +680,24 @@ const BUILDERS = {
     accent: 'amberGlow',
     groups: {
       Comp_BroadcastDesk: (doc, buf, m, P) => {
-        // Curved Broadcast Newsroom Desk
-        addCyl(doc, buf, m, 0.58, 0.64, 0.28, P.titanium, [0, BASE_H + 0.14, 0.14], [0, 0, 0], 24, Math.PI, Math.PI);
-        addBox(doc, buf, m, 0.96, 0.06, 0.42, P.darkAlloy, [0, BASE_H + 0.3, 0.12]);
-        addBox(doc, buf, m, 0.84, 0.04, 0.04, P.amberGlow, [0, BASE_H + 0.24, 0.32]);
+        addRoundedSlab(doc, buf, m, 1.08, 0.52, 0.22, 0.12, P.titanium, [0, BASE_H, 0.12]);
+        addBox(doc, buf, m, 0.96, 0.04, 0.04, P.amberGlow, [0, BASE_H + 0.18, 0.36]);
       },
       Comp_TickerWall: (doc, buf, m, P) => {
-        // Multi-Pane Regional & Geopolitics Live News Matrix
-        addBox(doc, buf, m, 1.08, 0.62, 0.05, P.darkAlloy, [0, BASE_H + 0.76, -0.34]);
-        addBox(doc, buf, m, 0.98, 0.12, 0.03, P.amberGlow, [0, BASE_H + 0.96, -0.3]);
-        addBox(doc, buf, m, 0.46, 0.34, 0.03, P.cyanGlow, [-0.25, BASE_H + 0.68, -0.3]);
-        addBox(doc, buf, m, 0.46, 0.34, 0.03, P.blueGlow, [0.25, BASE_H + 0.68, -0.3]);
+        const newsMat = makeScreenMaterial(doc, 'MeridianNewsUI', buildDashboardScreenPng([251, 146, 60], 'news'), 0.74);
+        addBox(doc, buf, m, 1.04, 0.62, 0.05, P.darkAlloy, [0, BASE_H + 0.76, -0.32]);
+        addScreenPlane(doc, buf, m, 0.96, 0.54, newsMat, [0, BASE_H + 0.76, -0.29]);
       },
       Comp_AIRadarTools: (doc, buf, m, P) => {
-        // Brushed Brass Meridian World Globe
-        addStandStrut(doc, buf, m, P, 0, 0.08, BASE_H + 0.32, BASE_H + 0.58);
-        addGeo(doc, buf, m, new THREE.SphereGeometry(0.24, 28, 20), P.glassDark, { pos: [0, BASE_H + 0.72, 0.08] });
-        addTorus(doc, buf, m, 0.28, 0.015, P.gold, [0, BASE_H + 0.72, 0.08], [0.35, 0.4, 0]);
-        addTorus(doc, buf, m, 0.25, 0.01, P.amberGlow, [0, BASE_H + 0.72, 0.08], [Math.PI / 2, 0, 0]);
+        const globeMat = makeTexturedSurfaceMaterial(doc, 'EarthGlobeTex', sharedEarthPng, 0.4, 0.08);
+        addStandStrut(doc, buf, m, P, 0, 0.1, BASE_H + 0.22, BASE_H + 0.56);
+        addGeo(doc, buf, m, new THREE.SphereGeometry(0.24, 32, 22), globeMat, { pos: [0, BASE_H + 0.72, 0.1] });
+        addTorus(doc, buf, m, 0.28, 0.015, P.gold, [0, BASE_H + 0.72, 0.1], [0.35, 0.4, 0]);
       },
       Comp_RefreshBeacon: (doc, buf, m, P) => {
-        // Rooftop 6-Hour Auto-Refresh Satellite Dish
-        addStandStrut(doc, buf, m, P, 0.42, -0.34, BASE_H + 1.04, BASE_H + 1.24);
-        addCyl(doc, buf, m, 0.22, 0.03, 0.1, P.chrome, [0.42, BASE_H + 1.32, -0.34], [0.5, -0.4, 0], 20);
-        addGeo(doc, buf, m, new THREE.SphereGeometry(0.04, 12, 10), P.amberGlow, { pos: [0.42, BASE_H + 1.44, -0.26] });
+        addStandStrut(doc, buf, m, P, 0.42, -0.32, BASE_H + 1.04, BASE_H + 1.24);
+        addCyl(doc, buf, m, 0.2, 0.03, 0.09, P.chrome, [0.42, BASE_H + 1.32, -0.32], [0.5, -0.4, 0], 20);
+        addGeo(doc, buf, m, new THREE.SphereGeometry(0.04, 12, 10), P.amberGlow, { pos: [0.42, BASE_H + 1.44, -0.24] });
       },
     },
   },
@@ -450,30 +706,27 @@ const BUILDERS = {
     accent: 'coralGlow',
     groups: {
       Comp_EmergencyBase: (doc, buf, m, P) => {
-        // Brushed Ceramic & Medical Alloy Base Cradle + Handheld Mobile Medical Device
-        addRoundedSlab(doc, buf, m, 0.86, 0.76, 0.08, 0.08, P.ceramic, [0, BASE_H, 0.04]);
-        addStandStrut(doc, buf, m, P, -0.18, 0.14, BASE_H + 0.08, BASE_H + 0.28);
-        addRoundedSlab(doc, buf, m, 0.46, 0.055, 0.82, 0.055, P.darkAlloy, [-0.18, BASE_H + 0.2, 0.14], [-0.28, 0.18, 0]);
-        addBox(doc, buf, m, 0.4, 0.72, 0.02, P.matteSlate, [-0.15, BASE_H + 0.56, 0.06], [-0.28, 0.18, 0]);
-        addBox(doc, buf, m, 0.34, 0.16, 0.015, P.coralGlow, [-0.15, BASE_H + 0.76, -0.01], [-0.28, 0.18, 0]);
+        const appMat = makeScreenMaterial(doc, 'AegoMobileUI', buildDashboardScreenPng([52, 211, 153], 'ecg'), 0.8);
+        addRoundedSlab(doc, buf, m, 0.9, 0.78, 0.07, 0.07, P.ceramic, [0, BASE_H, 0.02]);
+        addStandStrut(doc, buf, m, P, -0.18, 0.12, BASE_H + 0.07, BASE_H + 0.26);
+        addRoundedSlab(doc, buf, m, 0.46, 0.05, 0.8, 0.05, P.darkAlloy, [-0.18, BASE_H + 0.18, 0.12], [-0.28, 0.16, 0]);
+        addScreenPlane(doc, buf, m, 0.4, 0.7, appMat, [-0.17, BASE_H + 0.54, 0.06], [-0.28, 0.16, 0]);
       },
       Comp_EmergencyBeacon: (doc, buf, m, P) => {
-        // Emergency SOS Beacon + Sculpted First-Aid Cross Prism
-        addStandStrut(doc, buf, m, P, 0.38, -0.08, BASE_H + 0.08, BASE_H + 0.44);
-        addBox(doc, buf, m, 0.14, 0.44, 0.12, P.coralGlow, [0.38, BASE_H + 0.72, -0.08]);
-        addBox(doc, buf, m, 0.44, 0.14, 0.12, P.coralGlow, [0.38, BASE_H + 0.72, -0.08]);
+        addStandStrut(doc, buf, m, P, 0.36, -0.08, BASE_H + 0.07, BASE_H + 0.42);
+        addBox(doc, buf, m, 0.14, 0.44, 0.12, P.coralGlow, [0.36, BASE_H + 0.72, -0.08]);
+        addBox(doc, buf, m, 0.44, 0.14, 0.12, P.coralGlow, [0.36, BASE_H + 0.72, -0.08]);
       },
       Comp_ChatGlass: (doc, buf, m, P) => {
-        // Suspended Translucent Medical AI Chat Bubble Cards
-        addStandStrut(doc, buf, m, P, 0.26, 0.22, BASE_H + 0.08, BASE_H + 0.46);
-        addBox(doc, buf, m, 0.42, 0.22, 0.03, P.glass, [0.26, BASE_H + 0.62, 0.22]);
-        addBox(doc, buf, m, 0.32, 0.05, 0.04, P.emeraldGlow, [0.26, BASE_H + 0.65, 0.22]);
+        const chatMat = makeScreenMaterial(doc, 'AegoChatUI', buildDashboardScreenPng([56, 189, 248], 'vault'), 0.74);
+        addStandStrut(doc, buf, m, P, 0.24, 0.22, BASE_H + 0.07, BASE_H + 0.46);
+        addBox(doc, buf, m, 0.42, 0.26, 0.03, P.glass, [0.24, BASE_H + 0.62, 0.22]);
+        addScreenPlane(doc, buf, m, 0.36, 0.2, chatMat, [0.24, BASE_H + 0.62, 0.24]);
       },
       Comp_ThemeFrame: (doc, buf, m, P) => {
-        // Light & Dark Theme Symmetry Halo (Split Ivory / Slate Dual Frame)
-        addBox(doc, buf, m, 0.36, 0.04, 0.06, P.ceramic, [-0.18, BASE_H + 1.18, 0]);
-        addBox(doc, buf, m, 0.36, 0.04, 0.06, P.darkAlloy, [0.18, BASE_H + 1.18, 0]);
-        addTorus(doc, buf, m, 0.56, 0.014, P.coralGlow, [0, BASE_H + 0.76, 0], [Math.PI / 2, 0, 0]);
+        addBox(doc, buf, m, 0.34, 0.04, 0.06, P.ceramic, [-0.17, BASE_H + 1.18, 0]);
+        addBox(doc, buf, m, 0.34, 0.04, 0.06, P.darkAlloy, [0.17, BASE_H + 1.18, 0]);
+        addTorus(doc, buf, m, 0.54, 0.013, P.coralGlow, [0, BASE_H + 0.74, 0]);
       },
     },
   },
@@ -482,35 +735,24 @@ const BUILDERS = {
     accent: 'violetGlow',
     groups: {
       Comp_KnowledgePlaza: (doc, buf, m, P) => {
-        // Cosmic Glassmorphism Tiered Plinth
-        addCyl(doc, buf, m, 0.7, 0.76, 0.1, P.matteSlate, [0, BASE_H + 0.05, 0], [0, 0, 0], 32);
-        addTorus(doc, buf, m, 0.72, 0.014, P.violetGlow, [0, BASE_H + 0.1, 0]);
+        addCyl(doc, buf, m, 0.66, 0.7, 0.08, P.matteSlate, [0, BASE_H + 0.04, 0], [0, 0, 0], 32);
+        addTorus(doc, buf, m, 0.68, 0.013, P.violetGlow, [0, BASE_H + 0.08, 0]);
       },
       Comp_ArchiveStacks: (doc, buf, m, P) => {
-        // Two Architectural Knowledge Archive Shelves holding color-coded volumes
+        const uiMat = makeScreenMaterial(doc, 'StudyVaultCards', buildDashboardScreenPng([168, 85, 247], 'vault'), 0.76);
         for (const sx of [-0.42, 0.42]) {
-          addBox(doc, buf, m, 0.34, 0.92, 0.24, P.titanium, [sx, BASE_H + 0.56, -0.18]);
-          for (const [by, mat] of [
-            [0.24, P.cyanGlow],
-            [0.48, P.violetGlow],
-            [0.72, P.amberGlow],
-          ]) {
-            addBox(doc, buf, m, 0.26, 0.14, 0.18, mat, [sx, BASE_H + by + 0.04, -0.15]);
-          }
+          addBox(doc, buf, m, 0.32, 0.9, 0.22, P.titanium, [sx, BASE_H + 0.53, -0.18]);
+          addScreenPlane(doc, buf, m, 0.26, 0.76, uiMat, [sx, BASE_H + 0.55, -0.06]);
         }
       },
       Comp_LibraryAtrium: (doc, buf, m, P) => {
-        // Suspended Translucent Cosmic Glassmorphism Vault Prism
-        addStandStrut(doc, buf, m, P, 0, 0.06, BASE_H + 0.1, BASE_H + 0.42);
-        addBox(doc, buf, m, 0.44, 0.58, 0.44, P.glass, [0, BASE_H + 0.72, 0.06], [0, Math.PI / 4, 0]);
-        addGeo(doc, buf, m, new THREE.OctahedronGeometry(0.16, 0), P.violetGlow, { pos: [0, BASE_H + 0.72, 0.06] });
+        addStandStrut(doc, buf, m, P, 0, 0.06, BASE_H + 0.08, BASE_H + 0.42);
+        addBox(doc, buf, m, 0.42, 0.56, 0.42, P.glass, [0, BASE_H + 0.7, 0.06], [0, Math.PI / 4, 0]);
+        addGeo(doc, buf, m, new THREE.OctahedronGeometry(0.16, 0), P.violetGlow, { pos: [0, BASE_H + 0.7, 0.06] });
       },
       Comp_LectureTheater: (doc, buf, m, P) => {
-        // Front Quick-Access Bookmark Navigation Tablet Bar
-        addBox(doc, buf, m, 0.72, 0.06, 0.26, P.darkAlloy, [0, BASE_H + 0.18, 0.44], [0.35, 0, 0]);
-        for (let i = -2; i <= 2; i++) {
-          addBox(doc, buf, m, 0.1, 0.04, 0.16, P.cyanGlow, [i * 0.13, BASE_H + 0.22, 0.44], [0.35, 0, 0]);
-        }
+        addBox(doc, buf, m, 0.7, 0.055, 0.24, P.darkAlloy, [0, BASE_H + 0.16, 0.42], [0.35, 0, 0]);
+        for (let i = -2; i <= 2; i++) addBox(doc, buf, m, 0.1, 0.036, 0.14, P.cyanGlow, [i * 0.13, BASE_H + 0.2, 0.42], [0.35, 0, 0]);
       },
     },
   },
@@ -519,29 +761,25 @@ const BUILDERS = {
     accent: 'emeraldGlow',
     groups: {
       Comp_FulfillmentHub: (doc, buf, m, P) => {
-        // Polished Analytics Platform Deck + 3D Rising Performance Bars
-        addRoundedSlab(doc, buf, m, 1.18, 0.96, 0.08, 0.08, P.darkAlloy, [0, BASE_H, 0]);
+        addRoundedSlab(doc, buf, m, 1.12, 0.92, 0.07, 0.07, P.darkAlloy, [0, BASE_H, 0]);
       },
       Comp_CatalogDome: (doc, buf, m, P) => {
-        // Illuminated Multi-Series 3D Competitor Price Analytics Bar Matrix
-        const heights = [0.28, 0.46, 0.68, 0.52, 0.88];
+        const heights = [0.28, 0.48, 0.72, 0.56, 0.92];
         const mats = [P.titanium, P.blueGlow, P.emeraldGlow, P.amberGlow, P.emeraldGlow];
         heights.forEach((bh, i) => {
-          const x = -0.36 + i * 0.18;
-          addBox(doc, buf, m, 0.12, bh, 0.16, mats[i], [x, BASE_H + 0.08 + bh / 2, -0.16]);
+          addBox(doc, buf, m, 0.11, bh, 0.14, mats[i], [-0.34 + i * 0.17, BASE_H + 0.07 + bh / 2, -0.22]);
         });
       },
       Comp_StorefrontPavilion: (doc, buf, m, P) => {
-        // Curved Holographic Localized Ad Screen floating forward
-        addStandStrut(doc, buf, m, P, 0.34, 0.26, BASE_H + 0.08, BASE_H + 0.48);
-        addBox(doc, buf, m, 0.48, 0.34, 0.03, P.glass, [0.34, BASE_H + 0.66, 0.26], [0, -0.24, 0]);
-        addBox(doc, buf, m, 0.4, 0.1, 0.04, P.emeraldGlow, [0.34, BASE_H + 0.72, 0.26], [0, -0.24, 0]);
+        const dashMat = makeScreenMaterial(doc, 'OmniPulseDash', buildDashboardScreenPng([52, 211, 153], 'charts'), 0.76);
+        addStandStrut(doc, buf, m, P, 0.28, 0.22, BASE_H + 0.07, BASE_H + 0.48);
+        addBox(doc, buf, m, 0.62, 0.42, 0.04, P.darkAlloy, [0.28, BASE_H + 0.7, 0.22], [0, -0.2, 0]);
+        addScreenPlane(doc, buf, m, 0.56, 0.36, dashMat, [0.285, BASE_H + 0.7, 0.245], [0, -0.2, 0]);
       },
       Comp_CheckoutAtrium: (doc, buf, m, P) => {
-        // Inverted Funnel Telemetry Node for Creator Conversion Performance
-        addStandStrut(doc, buf, m, P, -0.38, 0.24, BASE_H + 0.08, BASE_H + 0.32);
-        addCyl(doc, buf, m, 0.24, 0.07, 0.46, P.emeraldGlow, [-0.38, BASE_H + 0.58, 0.24], [0, 0, 0], 20);
-        addTorus(doc, buf, m, 0.26, 0.014, P.gold, [-0.38, BASE_H + 0.82, 0.24]);
+        addStandStrut(doc, buf, m, P, -0.36, 0.22, BASE_H + 0.07, BASE_H + 0.3);
+        addCyl(doc, buf, m, 0.22, 0.06, 0.44, P.emeraldGlow, [-0.36, BASE_H + 0.56, 0.22], [0, 0, 0], 22);
+        addTorus(doc, buf, m, 0.24, 0.013, P.gold, [-0.36, BASE_H + 0.78, 0.22]);
       },
     },
   },
@@ -550,32 +788,27 @@ const BUILDERS = {
     accent: 'blueGlow',
     groups: {
       Comp_VerifyBase: (doc, buf, m, P) => {
-        // Optical Forensic Examination Plinth
-        addCyl(doc, buf, m, 0.68, 0.74, 0.08, P.titanium, [0, BASE_H + 0.04, 0], [0, 0, 0], 32);
+        addCyl(doc, buf, m, 0.66, 0.7, 0.07, P.titanium, [0, BASE_H + 0.035, 0], [0, 0, 0], 32);
       },
       Comp_SourcePillars: (doc, buf, m, P) => {
-        // 5 Symmetric Evidence Pillars (Brand, Product, Retailer, Independent, Consumer)
         for (let i = 0; i < 5; i++) {
           const a = -Math.PI * 0.75 + (i / 4) * Math.PI * 1.5;
-          const r = 0.5;
-          const px = Math.sin(a) * r;
-          const pz = Math.cos(a) * r;
-          addCyl(doc, buf, m, 0.07, 0.09, 0.68, P.darkAlloy, [px, BASE_H + 0.42, pz], [0, 0, 0], 16);
-          addCyl(doc, buf, m, 0.075, 0.075, 0.06, i === 2 ? P.emeraldGlow : P.blueGlow, [px, BASE_H + 0.78, pz], [0, 0, 0], 16);
+          const px = Math.sin(a) * 0.48;
+          const pz = Math.cos(a) * 0.48;
+          addCyl(doc, buf, m, 0.065, 0.085, 0.66, P.darkAlloy, [px, BASE_H + 0.4, pz], [0, 0, 0], 16);
+          addCyl(doc, buf, m, 0.07, 0.07, 0.06, i === 2 ? P.emeraldGlow : P.blueGlow, [px, BASE_H + 0.75, pz], [0, 0, 0], 16);
         }
       },
       Comp_ClaimPrism: (doc, buf, m, P) => {
-        // Central Ad Claim Prism suspended inside the 5 verification columns
-        addStandStrut(doc, buf, m, P, 0, 0, BASE_H + 0.08, BASE_H + 0.42);
-        addBox(doc, buf, m, 0.44, 0.58, 0.05, P.glass, [0, BASE_H + 0.72, 0]);
-        addBox(doc, buf, m, 0.34, 0.14, 0.06, P.emeraldGlow, [0, BASE_H + 0.84, 0]);
-        addBox(doc, buf, m, 0.34, 0.14, 0.06, P.amberGlow, [0, BASE_H + 0.62, 0]);
+        const auditMat = makeScreenMaterial(doc, 'AdEvidenceUI', buildDashboardScreenPng([52, 211, 153], 'vault'), 0.76);
+        addStandStrut(doc, buf, m, P, 0, 0, BASE_H + 0.07, BASE_H + 0.42);
+        addBox(doc, buf, m, 0.48, 0.56, 0.05, P.glass, [0, BASE_H + 0.7, 0]);
+        addScreenPlane(doc, buf, m, 0.42, 0.48, auditMat, [0, BASE_H + 0.7, 0.03]);
       },
       Comp_AuditLens: (doc, buf, m, P) => {
-        // Brushed Titanium Optical Magnifying Verification Ring & Lens floating front-upper
-        addStandStrut(doc, buf, m, P, 0, 0.3, BASE_H + 0.08, BASE_H + 0.72);
-        addTorus(doc, buf, m, 0.24, 0.024, P.chrome, [0, BASE_H + 0.96, 0.3], [0, 0, 0]);
-        addCyl(doc, buf, m, 0.22, 0.22, 0.024, P.glass, [0, BASE_H + 0.96, 0.3], [Math.PI / 2, 0, 0], 28);
+        addStandStrut(doc, buf, m, P, 0, 0.28, BASE_H + 0.07, BASE_H + 0.7);
+        addTorus(doc, buf, m, 0.23, 0.022, P.chrome, [0, BASE_H + 0.94, 0.28], [0, 0, 0]);
+        addCyl(doc, buf, m, 0.21, 0.21, 0.022, P.glass, [0, BASE_H + 0.94, 0.28], [Math.PI / 2, 0, 0], 28);
       },
     },
   },
@@ -584,42 +817,28 @@ const BUILDERS = {
     accent: 'cyanGlow',
     groups: {
       Comp_TerminalBase: (doc, buf, m, P) => {
-        // C Code Execution Terminal Workspace Screen
-        addRoundedSlab(doc, buf, m, 1.16, 0.92, 0.07, 0.07, P.darkAlloy, [0, BASE_H, 0.04]);
-        addBox(doc, buf, m, 0.58, 0.76, 0.05, P.matteSlate, [-0.28, BASE_H + 0.48, -0.24], [0, 0.22, 0]);
-        addBox(doc, buf, m, 0.5, 0.66, 0.02, P.screenDark, [-0.28, BASE_H + 0.48, -0.21], [0, 0.22, 0]);
-        // Indented C Code syntax bars
-        for (const [cy, cw, mat] of [
-          [0.7, 0.32, P.violetGlow],
-          [0.6, 0.24, P.cyanGlow],
-          [0.5, 0.38, P.emeraldGlow],
-          [0.4, 0.28, P.amberGlow],
-          [0.3, 0.34, P.cyanGlow],
-        ]) {
-          addBox(doc, buf, m, cw, 0.04, 0.02, mat, [-0.3 + cw * 0.1, BASE_H + cy, -0.19], [0, 0.22, 0]);
-        }
+        const codeMat = makeScreenMaterial(doc, 'VVisionCodeUI', buildDashboardScreenPng([56, 189, 248], 'code'), 0.78);
+        addRoundedSlab(doc, buf, m, 1.12, 0.88, 0.07, 0.07, P.darkAlloy, [0, BASE_H, 0.02]);
+        addBox(doc, buf, m, 0.72, 0.76, 0.05, P.matteSlate, [-0.18, BASE_H + 0.48, -0.22], [0, 0.14, 0]);
+        addScreenPlane(doc, buf, m, 0.66, 0.68, codeMat, [-0.17, BASE_H + 0.48, -0.19], [0, 0.14, 0]);
       },
       Comp_MemoryStack: (doc, buf, m, P) => {
-        // Stacked Segmented 3D Memory & Variable Frames (Stack / Heap slots)
         for (let i = 0; i < 4; i++) {
-          const y = BASE_H + 0.16 + i * 0.22;
-          const isPtr = i === 2;
-          addBox(doc, buf, m, 0.44, 0.15, 0.36, isPtr ? P.cyanGlow : P.titanium, [0.34, y, -0.14]);
-          addBox(doc, buf, m, 0.46, 0.02, 0.38, P.matteSlate, [0.34, y + 0.085, -0.14]);
+          const y = BASE_H + 0.16 + i * 0.21;
+          addBox(doc, buf, m, 0.4, 0.14, 0.34, i === 2 ? P.cyanGlow : P.titanium, [0.36, y, -0.14]);
+          addBox(doc, buf, m, 0.42, 0.02, 0.36, P.matteSlate, [0.36, y + 0.08, -0.14]);
         }
       },
       Comp_PointerGraph: (doc, buf, m, P) => {
-        // Linked-List / Array Memory Node Graph linked with Brass Pointer Arrows
-        addStandStrut(doc, buf, m, P, -0.24, 0.3, BASE_H + 0.07, BASE_H + 0.34);
-        addStandStrut(doc, buf, m, P, 0.32, 0.28, BASE_H + 0.07, BASE_H + 0.34);
-        addGeo(doc, buf, m, new THREE.SphereGeometry(0.14, 20, 14), P.emeraldGlow, { pos: [-0.24, BASE_H + 0.42, 0.3] });
-        addGeo(doc, buf, m, new THREE.SphereGeometry(0.14, 20, 14), P.amberGlow, { pos: [0.32, BASE_H + 0.42, 0.28] });
-        addCyl(doc, buf, m, 0.024, 0.024, 0.54, P.gold, [0.04, BASE_H + 0.42, 0.29], [0, 0, Math.PI / 2], 14);
+        addStandStrut(doc, buf, m, P, -0.22, 0.28, BASE_H + 0.07, BASE_H + 0.32);
+        addStandStrut(doc, buf, m, P, 0.32, 0.26, BASE_H + 0.07, BASE_H + 0.32);
+        addGeo(doc, buf, m, new THREE.SphereGeometry(0.13, 20, 14), P.emeraldGlow, { pos: [-0.22, BASE_H + 0.4, 0.28] });
+        addGeo(doc, buf, m, new THREE.SphereGeometry(0.13, 20, 14), P.amberGlow, { pos: [0.32, BASE_H + 0.4, 0.26] });
+        addCyl(doc, buf, m, 0.022, 0.022, 0.52, P.gold, [0.05, BASE_H + 0.4, 0.27], [0, 0, Math.PI / 2], 14);
       },
       Comp_ExecutionHalo: (doc, buf, m, P) => {
-        // Function Call Stack Tracer Ring crowning the runtime visualizer
-        addTorus(doc, buf, m, 0.56, 0.018, P.cyanGlow, [0, BASE_H + 1.12, -0.02], [Math.PI / 2 - 0.18, 0.14, 0]);
-        addGeo(doc, buf, m, new THREE.OctahedronGeometry(0.12, 0), P.gold, { pos: [0.54, BASE_H + 1.22, 0.06] });
+        addTorus(doc, buf, m, 0.54, 0.017, P.cyanGlow, [0, BASE_H + 1.12, -0.02], [Math.PI / 2 - 0.18, 0.14, 0]);
+        addGeo(doc, buf, m, new THREE.OctahedronGeometry(0.11, 0), P.gold, { pos: [0.52, BASE_H + 1.22, 0.06] });
       },
     },
   },
@@ -628,42 +847,39 @@ const BUILDERS = {
     accent: 'emeraldGlow',
     groups: {
       Comp_TerrainMap: (doc, buf, m, P) => {
-        // Precision Topographic Stepped Map Relief
-        addRoundedSlab(doc, buf, m, 1.18, 1.0, 0.09, 0.08, P.darkAlloy, [0, BASE_H, 0]);
-        addBox(doc, buf, m, 1.02, 0.06, 0.84, P.matteSlate, [0, BASE_H + 0.12, 0]);
-        addBox(doc, buf, m, 0.44, 0.16, 0.38, P.titanium, [-0.26, BASE_H + 0.2, -0.22]);
-        addBox(doc, buf, m, 0.36, 0.24, 0.32, P.titanium, [0.28, BASE_H + 0.24, 0.16]);
+        const mapMat = makeTexturedSurfaceMaterial(doc, 'PathWiseTerrain', sharedCityMap, 0.52, 0.1);
+        addRoundedSlab(doc, buf, m, 1.14, 0.96, 0.08, 0.07, P.darkAlloy, [0, BASE_H, 0]);
+        addGeo(doc, buf, m, new THREE.PlaneGeometry(1.02, 0.84), mapMat, {
+          pos: [0, BASE_H + 0.084, 0],
+          rot: [-Math.PI / 2, 0, 0],
+        });
       },
       Comp_RoutePath: (doc, buf, m, P) => {
-        // Sculpted Glowing GPS Journey Route Ribbon curving cleanly across terrain
         const pts = [
-          new THREE.Vector3(-0.42, BASE_H + 0.2, 0.32),
-          new THREE.Vector3(-0.18, BASE_H + 0.32, 0.08),
-          new THREE.Vector3(0.12, BASE_H + 0.32, -0.18),
-          new THREE.Vector3(0.4, BASE_H + 0.28, -0.3),
+          new THREE.Vector3(-0.38, BASE_H + 0.16, 0.3),
+          new THREE.Vector3(-0.16, BASE_H + 0.3, 0.08),
+          new THREE.Vector3(0.12, BASE_H + 0.3, -0.18),
+          new THREE.Vector3(0.38, BASE_H + 0.24, -0.28),
         ];
         const curve = new THREE.CatmullRomCurve3(pts);
-        const tubeGeo = new THREE.TubeGeometry(curve, 28, 0.028, 10, false);
-        addGeo(doc, buf, m, tubeGeo, P.emeraldGlow);
+        addGeo(doc, buf, m, new THREE.TubeGeometry(curve, 28, 0.026, 10, false), P.emeraldGlow);
       },
       Comp_LandmarkPins: (doc, buf, m, P) => {
-        // Three Precision Brushed-Brass & Amber Interactive Memory Quiz Map Pins
         for (const [px, py, pz, mat] of [
-          [-0.4, BASE_H + 0.36, 0.32, P.cyanGlow],
-          [0.08, BASE_H + 0.46, -0.16, P.amberGlow],
-          [0.4, BASE_H + 0.42, -0.3, P.emeraldGlow],
+          [-0.38, BASE_H + 0.28, 0.3, P.cyanGlow],
+          [0.08, BASE_H + 0.42, -0.16, P.amberGlow],
+          [0.38, BASE_H + 0.36, -0.28, P.emeraldGlow],
         ]) {
-          addCyl(doc, buf, m, 0.08, 0.012, 0.18, mat, [px, py, pz], [0, 0, 0], 16);
-          addGeo(doc, buf, m, new THREE.SphereGeometry(0.08, 16, 12), mat, { pos: [px, py + 0.1, pz] });
+          addCyl(doc, buf, m, 0.075, 0.012, 0.18, mat, [px, py, pz], [0, 0, 0], 16);
+          addGeo(doc, buf, m, new THREE.SphereGeometry(0.075, 16, 12), mat, { pos: [px, py + 0.1, pz] });
         }
       },
       Comp_GpsTracker: (doc, buf, m, P) => {
-        // Elevated Precision Compass + Orbital GPS Companion
-        addStandStrut(doc, buf, m, P, 0, 0.04, BASE_H + 0.15, BASE_H + 0.96);
-        addCyl(doc, buf, m, 0.26, 0.28, 0.08, P.gold, [0, BASE_H + 1.0, 0.04], [0, 0, 0], 28);
-        addCyl(doc, buf, m, 0.22, 0.22, 0.03, P.ceramic, [0, BASE_H + 1.05, 0.04], [0, 0, 0], 28);
-        addCyl(doc, buf, m, 0.01, 0.04, 0.18, P.coralGlow, [0, BASE_H + 1.08, 0.0], [Math.PI / 2, 0, 0], 8);
-        addCyl(doc, buf, m, 0.01, 0.04, 0.18, P.darkAlloy, [0, BASE_H + 1.08, 0.08], [-Math.PI / 2, 0, 0], 8);
+        addStandStrut(doc, buf, m, P, 0, 0.04, BASE_H + 0.08, BASE_H + 0.96);
+        addCyl(doc, buf, m, 0.25, 0.27, 0.075, P.gold, [0, BASE_H + 1.0, 0.04], [0, 0, 0], 28);
+        addCyl(doc, buf, m, 0.21, 0.21, 0.03, P.ceramic, [0, BASE_H + 1.05, 0.04], [0, 0, 0], 28);
+        addCyl(doc, buf, m, 0.01, 0.038, 0.16, P.coralGlow, [0, BASE_H + 1.08, 0.0], [Math.PI / 2, 0, 0], 8);
+        addCyl(doc, buf, m, 0.01, 0.038, 0.16, P.darkAlloy, [0, BASE_H + 1.08, 0.08], [-Math.PI / 2, 0, 0], 8);
       },
     },
   },
@@ -672,36 +888,33 @@ const BUILDERS = {
     accent: 'gold',
     groups: {
       Comp_TreasuryBase: (doc, buf, m, P) => {
-        // Armored Brushed Steel Currency Exchange Console
-        addRoundedSlab(doc, buf, m, 1.14, 0.92, 0.08, 0.08, P.darkAlloy, [0, BASE_H, 0]);
-        addBox(doc, buf, m, 0.56, 0.52, 0.32, P.titanium, [-0.28, BASE_H + 0.34, -0.18]);
-        addBox(doc, buf, m, 0.46, 0.32, 0.03, P.screenDark, [-0.28, BASE_H + 0.42, -0.01]);
-        addBox(doc, buf, m, 0.38, 0.06, 0.035, P.emeraldGlow, [-0.28, BASE_H + 0.48, 0]);
+        const fxMat = makeScreenMaterial(doc, 'CurrencyFxScreen', buildDashboardScreenPng([52, 211, 153], 'fx'), 0.78);
+        addRoundedSlab(doc, buf, m, 1.12, 0.9, 0.07, 0.07, P.darkAlloy, [0, BASE_H, 0]);
+        addBox(doc, buf, m, 0.62, 0.54, 0.24, P.titanium, [-0.22, BASE_H + 0.34, -0.22]);
+        addScreenPlane(doc, buf, m, 0.54, 0.4, fxMat, [-0.22, BASE_H + 0.38, -0.095]);
       },
       Comp_VaultCore: (doc, buf, m, P) => {
-        // Failover Exchange Rate Armor Vault Cube with Gold Security Ring
-        addBox(doc, buf, m, 0.38, 0.48, 0.38, P.darkAlloy, [0.32, BASE_H + 0.32, -0.18]);
-        addTorus(doc, buf, m, 0.13, 0.018, P.gold, [0.32, BASE_H + 0.32, 0.02], [0, 0, 0]);
-        addCyl(doc, buf, m, 0.04, 0.04, 0.04, P.chrome, [0.32, BASE_H + 0.32, 0.03], [Math.PI / 2, 0, 0], 14);
+        addBox(doc, buf, m, 0.36, 0.48, 0.36, P.darkAlloy, [0.34, BASE_H + 0.31, -0.18]);
+        addTorus(doc, buf, m, 0.12, 0.017, P.gold, [0.34, BASE_H + 0.31, 0.01], [0, 0, 0]);
+        addCyl(doc, buf, m, 0.036, 0.036, 0.04, P.chrome, [0.34, BASE_H + 0.31, 0.02], [Math.PI / 2, 0, 0], 14);
       },
       Comp_TradingFloor: (doc, buf, m, P) => {
-        // Twin Stacked Precision Currency Reserve Beams & Gold Coins
         for (const [cx, r, h] of [
-          [-0.24, 0.1, 0.18],
-          [0.0, 0.11, 0.26],
-          [0.24, 0.1, 0.2],
+          [-0.22, 0.095, 0.18],
+          [0.02, 0.105, 0.26],
+          [0.24, 0.095, 0.2],
         ]) {
-          addCyl(doc, buf, m, r, r, h, P.gold, [cx, BASE_H + 0.08 + h / 2, 0.28], [0, 0, 0], 24);
+          addCyl(doc, buf, m, r, r, h, P.gold, [cx, BASE_H + 0.07 + h / 2, 0.28], [0, 0, 0], 24);
         }
       },
       Comp_ClearingTower: (doc, buf, m, P) => {
-        // Elevated Multi-Axis Global FX Balance Beam & Gimbal Sphere
-        addStandStrut(doc, buf, m, P, 0.02, 0.04, BASE_H + 0.08, BASE_H + 0.94);
-        addBox(doc, buf, m, 0.88, 0.04, 0.06, P.gold, [0.02, BASE_H + 0.98, 0.04], [0, 0, 0.08]);
-        addGeo(doc, buf, m, new THREE.SphereGeometry(0.18, 22, 16), P.glassDark, { pos: [0.02, BASE_H + 1.04, 0.04] });
-        addTorus(doc, buf, m, 0.24, 0.012, P.emeraldGlow, [0.02, BASE_H + 1.04, 0.04], [0.45, 0.3, 0]);
-        addCyl(doc, buf, m, 0.12, 0.12, 0.025, P.gold, [-0.38, BASE_H + 0.78, 0.04], [0, 0, 0], 20);
-        addCyl(doc, buf, m, 0.12, 0.12, 0.025, P.gold, [0.42, BASE_H + 0.84, 0.04], [0, 0, 0], 20);
+        const globeMat = makeTexturedSurfaceMaterial(doc, 'CurrencyGlobe', sharedEarthPng, 0.4, 0.12);
+        addStandStrut(doc, buf, m, P, 0.02, 0.04, BASE_H + 0.07, BASE_H + 0.94);
+        addBox(doc, buf, m, 0.84, 0.036, 0.055, P.gold, [0.02, BASE_H + 0.98, 0.04], [0, 0, 0.08]);
+        addGeo(doc, buf, m, new THREE.SphereGeometry(0.18, 24, 16), globeMat, { pos: [0.02, BASE_H + 1.04, 0.04] });
+        addTorus(doc, buf, m, 0.23, 0.011, P.emeraldGlow, [0.02, BASE_H + 1.04, 0.04], [0.45, 0.3, 0]);
+        addCyl(doc, buf, m, 0.11, 0.11, 0.024, P.gold, [-0.36, BASE_H + 0.78, 0.04], [0, 0, 0], 20);
+        addCyl(doc, buf, m, 0.11, 0.11, 0.024, P.gold, [0.4, BASE_H + 0.84, 0.04], [0, 0, 0], 20);
       },
     },
   },
@@ -739,5 +952,5 @@ for (const [filename, spec] of Object.entries(BUILDERS)) {
 
   const glbBytes = await io.writeBinary(doc);
   fs.writeFileSync(path.join(OUT_DIR, filename), glbBytes);
-  console.log(`Built bespoke hardware diorama ${filename} (${(glbBytes.byteLength / 1024).toFixed(1)} KB)`);
+  console.log(`Built textured hardware diorama ${filename} (${(glbBytes.byteLength / 1024).toFixed(1)} KB)`);
 }

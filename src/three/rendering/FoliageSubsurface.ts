@@ -77,12 +77,13 @@ export function applyFoliageSubsurfaceScattering(
       #include <lights_fragment_end>
       if (uSSSMasterScale > 0.001) {
         vec3 sssSunView = normalize((viewMatrix * vec4(uSunDirWorld, 0.0)).xyz);
-        vec3 sssHalf = normalize(sssSunView + geometryNormal * uSubsurfaceDistortion);
-        float sssForward = pow(saturate(dot(geometryViewDir, -sssHalf)), uSubsurfacePower);
+        vec3 sssRawHalf = sssSunView + geometryNormal * uSubsurfaceDistortion;
+        vec3 sssHalf = length(sssRawHalf) > 0.001 ? normalize(sssRawHalf) : sssSunView;
+        float sssForward = pow(max(0.0001, saturate(dot(geometryViewDir, -sssHalf))), uSubsurfacePower);
         float sssWrap = clamp((-dot(geometryNormal, sssSunView) + 0.35) / 1.35, 0.0, 1.0);
         vec3 sssRadiance = diffuseColor.rgb * uSubsurfaceColor * uSunColor *
           (sssForward * 0.85 + sssWrap * 0.28) * uSubsurfaceIntensity * uSSSMasterScale;
-        reflectedLight.directDiffuse += sssRadiance;
+        reflectedLight.directDiffuse += clamp(sssRadiance, vec3(0.0), vec3(2.5));
       }
       `
     );

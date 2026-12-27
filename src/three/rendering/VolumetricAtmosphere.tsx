@@ -29,17 +29,19 @@ varying vec3 vViewPos;
 varying vec3 vViewNormal;
 
 void main() {
-  vec3 viewDir = normalize(vViewPos);
-  // Soft cylindrical silhouette attenuation prevents visible polygon cone seams
-  float edgeFresnel = pow(abs(dot(normalize(vViewNormal), viewDir)), uSoftness);
+  vec3 viewDir = length(vViewPos) > 0.0001 ? normalize(vViewPos) : vec3(0.0, 0.0, 1.0);
+  vec3 nrmView = length(vViewNormal) > 0.0001 ? normalize(vViewNormal) : vec3(0.0, 1.0, 0.0);
+  // Soft cylindrical silhouette attenuation (clamped positive base prevents GLSL pow NaN)
+  float edgeFresnel = pow(max(0.0001, abs(dot(nrmView, viewDir))), uSoftness);
 
   // Axial attenuation: brightest just below source, softly tapering out to zero
-  float axial = smoothstep(0.0, 0.2, vUv.y) * pow(1.0 - vUv.y, 1.45);
+  float yClamped = clamp(1.0 - vUv.y, 0.0001, 1.0);
+  float axial = smoothstep(0.0, 0.2, clamp(vUv.y, 0.0, 1.0)) * pow(yClamped, 1.45);
 
   // Subtle atmospheric dust/aerosol shimmer modulation
   float drift = 0.88 + 0.12 * sin(vUv.x * 18.0 + uTime * 0.32 + vUv.y * 5.0);
 
-  float alpha = edgeFresnel * axial * uIntensity * drift;
+  float alpha = clamp(edgeFresnel * axial * uIntensity * drift, 0.0, 0.65);
   if (alpha < 0.002) discard;
 
   gl_FragColor = vec4(uColor * (0.95 + alpha * 0.35), alpha);

@@ -263,7 +263,7 @@ export function patchInteriorMappedShader(
          vec3 nWS = normalize(vWorldNormIM);
          vec3 roomColor = sampleInteriorRoom(cellUv, roomId, viewDir);
          float ndv = max(dot(-viewDir, nWS), 0.0);
-         float fresnel = pow(1.0 - ndv, 2.4);
+         float fresnel = pow(max(0.0001, 1.0 - ndv), 2.4);
 
          // Photoreal sky-and-sunlight Fresnel reflection scaled across Daylight/Golden/BlueHour/Night
          vec3 reflDir = reflect(viewDir, nWS);
@@ -271,7 +271,7 @@ export function patchInteriorMappedShader(
          vec3 dayReflCol = mix(vec3(0.48, 0.56, 0.67), vec3(0.24, 0.4, 0.6), skyBand);
          vec3 nightReflCol = mix(vec3(0.09, 0.16, 0.28), vec3(0.04, 0.09, 0.19), skyBand);
          vec3 skyReflCol = mix(nightReflCol, dayReflCol, uDayFactor);
-         float sunGlint = max(dot(reflDir, normalize(vec3(0.75, 0.35, 0.52))), 0.0);
+         float sunGlint = max(dot(reflDir, normalize(vec3(0.75, 0.35, 0.52))), 0.0001);
          skyReflCol += vec3(0.44, 0.32, 0.2) * pow(sunGlint, 6.0) * uDayFactor;
 
          // Window reveal & cornice contact AO (subtle depth in corners & lintels)

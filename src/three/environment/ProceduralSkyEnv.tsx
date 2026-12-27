@@ -68,7 +68,7 @@ const SKY_FRAGMENT_SHADER = `
       sky = mix(uHorizonColor, uMidColor * 0.72, clamp(-y * 2.2, 0.0, 1.0));
     }
 
-    float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+    float sunDot = max(dot(dir, normalize(uSunDir)), 0.0001);
     sky += uSunColor * (pow(sunDot, 10.0) * 0.30 + pow(sunDot, 180.0) * 0.90);
 
     if (y > 0.025) {
