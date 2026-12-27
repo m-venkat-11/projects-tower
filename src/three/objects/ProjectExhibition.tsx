@@ -162,17 +162,28 @@ function InteractiveProjectStructure({
   // Reset stale animations & transforms immediately whenever a different project is chosen or deselected
   useEffect(() => {
     if (isSelectedProject) {
+      // Schedule crisp mechanical disassembly order: top cap opens upward first -> middle modules split outward -> base slides cleanly last
+      // (Reassembly automatically executes exact LIFO reverse so lower parts dock before upper crown seals!)
+      const indexedByHeight = project.components
+        .map((c, idx) => ({ idx, y: c.expandedTransform.position[1] }))
+        .sort((a, b) => b.y - a.y);
+      const orderByIdx = new Map<number, number>();
+      indexedByHeight.forEach((entry, rank) => orderByIdx.set(entry.idx, rank));
+
       explodeEngine.registerParts(
         'project',
         project.id,
-        project.components.map((c) => ({
-          id: c.id,
-          meshName: c.meshGroupName,
-          originalTransform: c.originalTransform,
-          expandedTransform: c.expandedTransform,
-          delaySec: c.delaySec,
-          durationSec: c.durationSec,
-        }))
+        project.components.map((c, idx) => {
+          const rank = orderByIdx.get(idx) ?? idx;
+          return {
+            id: c.id,
+            meshName: c.meshGroupName,
+            originalTransform: c.originalTransform,
+            expandedTransform: c.expandedTransform,
+            delaySec: rank * 0.14,
+            durationSec: 0.48,
+          };
+        })
       );
     } else {
       animationManager.killChannel(`proj-explode-${project.id}`);
@@ -260,7 +271,8 @@ function InteractiveProjectStructure({
         explodeEngine.forceReset();
         explodeEngine.beginExpand();
       }
-      const proxy = { t: 0 };
+      const startT = Math.min(0.99, Math.max(0, explodeEngine.getSnapshot().progress));
+      const proxy = { t: startT };
       const tl = animationManager.createTimeline(`proj-explode-${project.id}`, {
         onUpdate: () => {
           explodeEngine.setProgress(proxy.t);
@@ -278,8 +290,8 @@ function InteractiveProjectStructure({
       });
       tl.to(proxy, {
         t: 1,
-        duration: animationManager.effectiveDuration(0.95),
-        ease: 'power3.out',
+        duration: animationManager.effectiveDuration(Math.max(0.25, 1.12 * (1 - startT))),
+        ease: 'none',
       });
     } else if (projectExplodedState === 'collapsing') {
       if (!explodeEngine.beginCollapse()) {
@@ -321,8 +333,8 @@ function InteractiveProjectStructure({
       });
       tl.to(proxy, {
         t: 0,
-        duration: animationManager.effectiveDuration(0.85),
-        ease: 'power3.inOut',
+        duration: animationManager.effectiveDuration(Math.max(0.25, 0.98 * startT)),
+        ease: 'none',
       });
     }
   }, [explodeEngine, isSelectedProject, project, projectExplodedState, setProjectExplodedState]);

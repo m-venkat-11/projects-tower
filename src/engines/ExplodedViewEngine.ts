@@ -123,13 +123,26 @@ export class ExplodedViewEngine {
   setProgress(normalizedProgress: number): void {
     const t = Math.max(0, Math.min(1, normalizedProgress));
     this.progress = t;
+
+    let maxEnd = 0.001;
     for (const part of this.parts.values()) {
+      maxEnd = Math.max(maxEnd, Math.max(0, part.delaySec) + Math.max(0.05, part.durationSec));
+    }
+    const clockSec = t * maxEnd;
+
+    for (const part of this.parts.values()) {
+      const delay = Math.max(0, part.delaySec);
+      const dur = Math.max(0.05, part.durationSec);
+      const raw = t <= 0 ? 0 : t >= 1 ? 1 : Math.max(0, Math.min(1, (clockSec - delay) / dur));
+      // Symmetric S-curve smoothstep (3t^2 - 2t^3): preserves exact 0.5 midpoint while giving crisp staggered ease-in/out
+      const partT = raw * raw * (3 - 2 * raw);
+
       part.currentTransform = {
-        position: lerpTuple(part.originalTransform.position, part.expandedTransform.position, t),
-        rotation: lerpTuple(part.originalTransform.rotation, part.expandedTransform.rotation, t),
+        position: lerpTuple(part.originalTransform.position, part.expandedTransform.position, partT),
+        rotation: lerpTuple(part.originalTransform.rotation, part.expandedTransform.rotation, partT),
         scale:
           part.originalTransform.scale && part.expandedTransform.scale
-            ? lerpTuple(part.originalTransform.scale, part.expandedTransform.scale, t)
+            ? lerpTuple(part.originalTransform.scale, part.expandedTransform.scale, partT)
             : part.originalTransform.scale,
       };
     }

@@ -11,7 +11,12 @@ import { BlendFunction, DepthOfFieldEffect, ToneMappingMode } from 'postprocessi
 import * as THREE from 'three';
 import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
-import type { CameraMode, QualityPreset, WorldExperienceState } from '../../types/worldport';
+import type {
+  CameraMode,
+  ExplodedMachineState,
+  QualityPreset,
+  WorldExperienceState,
+} from '../../types/worldport';
 import { cameraFocusRuntime } from '../camera/cameraFocusRuntime';
 
 export interface DepthOfFieldEvaluation {
@@ -33,33 +38,43 @@ export function computeDepthOfFieldState(params: {
   cameraMode: CameraMode;
   isTransitioning: boolean;
   distanceToTarget: number;
+  projectExplodedState?: ExplodedMachineState;
+  towerExplodedState?: ExplodedMachineState;
 }): DepthOfFieldEvaluation {
   const quality = QUALITY_CONFIGS[params.qualityPreset];
   if (!quality.enableDoF) {
     return { enabled: false, bokehScale: 0, focusRange: 250, opacity: 0 };
   }
 
-  if (params.experienceState === 'intro') {
-    return { enabled: true, bokehScale: 1.35, focusRange: 145, opacity: 0.68 };
+  // Never blur exploded assemblies, assembling/disassembling animations, or active component splits
+  if (
+    params.experienceState === 'exploded' ||
+    (params.projectExplodedState && params.projectExplodedState !== 'idle') ||
+    (params.towerExplodedState && params.towerExplodedState !== 'idle')
+  ) {
+    return { enabled: false, bokehScale: 0, focusRange: 250, opacity: 0 };
   }
 
-  if (
-    params.cameraMode === 'focus_object' ||
-    params.experienceState === 'project_inspect' ||
-    params.experienceState === 'exploded'
-  ) {
-    return { enabled: true, bokehScale: 1.55, focusRange: 20, opacity: 0.72 };
+  if (params.experienceState === 'intro') {
+    return { enabled: true, bokehScale: 1.15, focusRange: 160, opacity: 0.56 };
+  }
+
+  if (params.cameraMode === 'focus_object' || params.experienceState === 'project_inspect') {
+    if (params.isTransitioning) {
+      return { enabled: false, bokehScale: 0, focusRange: 250, opacity: 0 };
+    }
+    return { enabled: true, bokehScale: 0.45, focusRange: 52, opacity: 0.25 };
   }
 
   if (params.isTransitioning || params.cameraMode === 'cinematic_transition') {
-    return { enabled: true, bokehScale: 1.1, focusRange: 55, opacity: 0.52 };
+    return { enabled: true, bokehScale: 0.68, focusRange: 80, opacity: 0.36 };
   }
 
   if (
     params.experienceState === 'tower_approach' ||
     (params.cameraMode === 'orbit' && params.distanceToTarget < 38)
   ) {
-    return { enabled: true, bokehScale: 0.85, focusRange: 42, opacity: 0.45 };
+    return { enabled: true, bokehScale: 0.65, focusRange: 55, opacity: 0.34 };
   }
 
   return { enabled: false, bokehScale: 0, focusRange: 250, opacity: 0 };
@@ -77,21 +92,24 @@ function DepthOfFieldController({ qualityPreset }: { qualityPreset: QualityPrese
     const dof = dofRef.current;
     if (!dof) return;
 
-    const { experienceState, cameraMode } = useWorldStore.getState();
+    const { experienceState, cameraMode, projectExplodedState, towerExplodedState } =
+      useWorldStore.getState();
     const next = computeDepthOfFieldState({
       qualityPreset,
       experienceState,
       cameraMode,
       isTransitioning: cameraFocusRuntime.isTransitioning,
       distanceToTarget: cameraFocusRuntime.distanceToTarget,
+      projectExplodedState,
+      towerExplodedState,
     });
 
-    const t = Math.min(1, delta * 7.5);
+    const t = Math.min(1, delta * 9.5);
     smoothBokehRef.current = THREE.MathUtils.lerp(smoothBokehRef.current, next.bokehScale, t);
     smoothRangeRef.current = THREE.MathUtils.lerp(smoothRangeRef.current, next.focusRange, t);
     smoothOpacityRef.current = THREE.MathUtils.lerp(smoothOpacityRef.current, next.opacity, t);
 
-    const isOff = !next.enabled && smoothOpacityRef.current < 0.025;
+    const isOff = !next.enabled && smoothOpacityRef.current < 0.02;
     if (lastSkipStateRef.current !== isOff) {
       lastSkipStateRef.current = isOff;
       dof.blendMode.setBlendFunction(isOff ? BlendFunction.SKIP : BlendFunction.NORMAL);
@@ -116,7 +134,7 @@ function DepthOfFieldController({ qualityPreset }: { qualityPreset: QualityPrese
       worldFocusRange={120}
       bokehScale={0}
       opacity={0}
-      resolutionScale={0.5}
+      resolutionScale={0.75}
     />
   );
 }

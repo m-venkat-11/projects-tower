@@ -136,6 +136,31 @@ describe('WORLDPORT Ultra-Realistic Rendering Pipeline', () => {
         distanceToTarget: 4.5,
       }).enabled
     ).toBe(false);
+
+    // Assembling, disassembling, and exploded assemblies NEVER blur components
+    for (const st of ['expanding', 'expanded', 'focusing_component', 'collapsing'] as const) {
+      const res = computeDepthOfFieldState({
+        qualityPreset: 'ULTRA',
+        experienceState: 'project_inspect',
+        cameraMode: 'focus_object',
+        isTransitioning: false,
+        distanceToTarget: 2.5,
+        projectExplodedState: st,
+      });
+      expect(res.enabled).toBe(false);
+      expect(res.bokehScale).toBe(0);
+    }
+
+    expect(
+      computeDepthOfFieldState({
+        qualityPreset: 'ULTRA',
+        experienceState: 'exploded',
+        cameraMode: 'orbit',
+        isTransitioning: false,
+        distanceToTarget: 95,
+        towerExplodedState: 'expanded',
+      }).enabled
+    ).toBe(false);
   });
 
   it('applies selective subsurface scattering only to foliage materials', () => {

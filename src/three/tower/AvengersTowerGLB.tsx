@@ -60,7 +60,7 @@ export function AvengersTowerGLB() {
     setAssetProgress(0, 100, 'Loading Avengers Tower architectural GLB...');
 
     loader.load(
-      '/models/avengers-tower.glb',
+      '/models/avengers-tower.glb?v=20261227b',
       (gltf) => {
         if (cancelled) return;
         const root = gltf.scene;
@@ -429,7 +429,8 @@ export function AvengersTowerGLB() {
         towerExplodeEngine.forceReset();
         towerExplodeEngine.beginExpand();
       }
-      const proxy = { t: 0 };
+      const startT = Math.min(0.99, Math.max(0, towerExplodeEngine.getSnapshot().progress));
+      const proxy = { t: startT };
       const tl = animationManager.createTimeline('tower-explode', {
         onUpdate: () => {
           towerExplodeEngine.setProgress(proxy.t);
@@ -447,8 +448,8 @@ export function AvengersTowerGLB() {
       });
       tl.to(proxy, {
         t: 1,
-        duration: animationManager.effectiveDuration(1.15),
-        ease: 'power3.out',
+        duration: animationManager.effectiveDuration(Math.max(0.3, 1.38 * (1 - startT))),
+        ease: 'none',
       });
     } else if (towerExplodedState === 'collapsing') {
       if (!towerExplodeEngine.beginCollapse()) {
@@ -463,7 +464,8 @@ export function AvengersTowerGLB() {
         return;
       }
 
-      const proxy = { t: 1 };
+      const startT = Math.max(0.01, towerExplodeEngine.getSnapshot().progress);
+      const proxy = { t: startT };
       const tl = animationManager.createTimeline('tower-explode', {
         onUpdate: () => {
           towerExplodeEngine.setProgress(proxy.t);
@@ -487,8 +489,8 @@ export function AvengersTowerGLB() {
       });
       tl.to(proxy, {
         t: 0,
-        duration: animationManager.effectiveDuration(0.95),
-        ease: 'power3.inOut',
+        duration: animationManager.effectiveDuration(Math.max(0.3, 1.18 * startT)),
+        ease: 'none',
       });
     }
   }, [setTowerExplodedState, towerExplodedState, towerScene]);

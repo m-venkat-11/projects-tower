@@ -49,6 +49,40 @@ describe('WORLDPORT Phase 1 Core Engines', () => {
     expect(engine.getSnapshot().parts[0].currentTransform.rotation).toEqual([0, 0, 0]);
   });
 
+  it('ExplodedViewEngine staggers multi-part movement by delaySec and durationSec', () => {
+    const engine = new ExplodedViewEngine();
+    engine.registerParts('project', 'proj-stagger', [
+      {
+        id: 'top-lid',
+        meshName: 'Mesh_Top',
+        originalTransform: { position: [0, 0, 0], rotation: [0, 0, 0] },
+        expandedTransform: { position: [0, 10, 0], rotation: [0, 0, 0] },
+        delaySec: 0,
+        durationSec: 0.5,
+      },
+      {
+        id: 'base-unit',
+        meshName: 'Mesh_Base',
+        originalTransform: { position: [0, 0, 0], rotation: [0, 0, 0] },
+        expandedTransform: { position: [0, -2, -6], rotation: [0, 0, 0] },
+        delaySec: 0.5,
+        durationSec: 0.5,
+      },
+    ]);
+
+    engine.beginExpand();
+    // At 30% of 1.0s schedule (tSec = 0.3): top-lid is moving strongly while base-unit has not started yet
+    engine.setProgress(0.3);
+    const snapEarly = engine.getSnapshot();
+    expect(snapEarly.parts[0].currentTransform.position[1]).toBeGreaterThan(5);
+    expect(snapEarly.parts[1].currentTransform.position).toEqual([0, 0, 0]);
+
+    engine.setProgress(1);
+    const snapEnd = engine.getSnapshot();
+    expect(snapEnd.parts[0].currentTransform.position).toEqual([0, 10, 0]);
+    expect(snapEnd.parts[1].currentTransform.position).toEqual([0, -2, -6]);
+  });
+
   it('CameraController clamps exterior camera outside tower envelope and relaxes inside interior mode', () => {
     const cam = new CameraController();
     cam.setMode('orbit');

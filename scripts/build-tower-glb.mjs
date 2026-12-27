@@ -244,6 +244,166 @@ function createSweepingArchBladeGeometry(curve, segments = 76, width = 2.4, thic
   return geo;
 }
 
+function sampleEnvelopeSliceAtY(slices, y) {
+  if (y <= slices[0].y) return slices[0];
+  for (let s = 0; s < slices.length - 1; s++) {
+    if (y >= slices[s].y && y <= slices[s + 1].y) {
+      const t = (y - slices[s].y) / Math.max(0.001, slices[s + 1].y - slices[s].y);
+      return {
+        y,
+        xLeft: slices[s].xLeft + (slices[s + 1].xLeft - slices[s].xLeft) * t,
+        xRight: slices[s].xRight + (slices[s + 1].xRight - slices[s].xRight) * t,
+        zHalf: slices[s].zHalf + (slices[s + 1].zHalf - slices[s].zHalf) * t,
+        superEllipsePower: slices[s].superEllipsePower ?? 1.95,
+      };
+    }
+  }
+  return slices[slices.length - 1];
+}
+
+/**
+ * Evaluates a point and true outward unit normal on the super-ellipse tower skin at height y
+ * and horizontal position xTarget, ensuring structural arch ribs hug the curved glass flush.
+ */
+function sampleSkinAtXY(slices, xTarget, yTarget, zSign) {
+  const slice = sampleEnvelopeSliceAtY(slices, yTarget);
+  const centerX = (slice.xLeft + slice.xRight) * 0.5;
+  const rx = Math.max(0.5, (slice.xRight - slice.xLeft) * 0.5);
+  const exp = slice.superEllipsePower ?? 1.95;
+
+  // Outside horizontal envelope (e.g. under outer cantilever tip): sweep smoothly onto cant soffit edge
+  if (xTarget > slice.xRight - 0.6) {
+    const overhangT = Math.min(1, Math.max(0, (xTarget - (slice.xRight - 0.6)) / 10.5));
+    const zEdge = slice.zHalf * (0.45 + 0.35 * (1 - overhangT));
+    return {
+      pos: new THREE.Vector3(xTarget, yTarget, zSign * Math.max(4.5, zEdge)),
+      normal: new THREE.Vector3(0.18, 0, zSign * 0.98).normalize(),
+    };
+  }
+
+  const nxNorm = Math.max(-0.92, Math.min(0.92, (xTarget - centerX) / rx));
+  const absCos = Math.pow(Math.abs(nxNorm), exp * 0.5);
+  const cosT = nxNorm < 0 ? -absCos : absCos;
+  const theta = zSign * Math.acos(Math.max(-1, Math.min(1, cosT)));
+  const [px, py, pz] = evalSlicePoint(slice, theta);
+  const [nx, nz] = evalSliceNormalXZ(slice, theta);
+  return {
+    pos: new THREE.Vector3(px, py, pz),
+    normal: new THREE.Vector3(nx, 0, nz).normalize(),
+  };
+}
+
+/**
+ * Generates a closed, chamfered solid structural girder rib aligned strictly perpendicular
+ * to the curved hull surface normal (zero twisting, zero U-bend self-intersection, capped ends).
+ */
+function createHullAlignedArchGeometry(
+  pointsXY,
+  slices,
+  zSign,
+  segments = 84,
+  width = 1.65,
+  proud = 0.52,
+  embed = 0.35
+) {
+  const curveXY = new THREE.CatmullRomCurve3(
+    pointsXY.map(([x, y]) => new THREE.Vector3(x, y, 0)),
+    false,
+    'centripetal',
+    0.5
+  );
+
+  const sampledPos = [];
+  const sampledNorm = [];
+  for (let i = 0; i <= segments; i++) {
+    const p2 = curveXY.getPointAt(i / segments);
+    const { pos, normal } = sampleSkinAtXY(slices, p2.x, p2.y, zSign);
+    sampledPos.push(pos);
+    sampledNorm.push(normal);
+  }
+
+  // Smooth normals gently along arc length so seam transitions stay mirror-clean
+  const smoothNorms = sampledNorm.map((n, i) => {
+    const prev = sampledNorm[Math.max(0, i - 2)];
+    const next = sampledNorm[Math.min(segments, i + 2)];
+    return new THREE.Vector3().add(prev).add(n).add(next).normalize();
+  });
+
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  const ringVerts = 6;
+  const hw = width * 0.5;
+
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const p = sampledPos[i];
+    const pPrev = sampledPos[Math.max(0, i - 1)];
+    const pNext = sampledPos[Math.min(segments, i + 1)];
+    const tangent = new THREE.Vector3().subVectors(pNext, pPrev).normalize();
+    const normal = smoothNorms[i];
+    const lateral = new THREE.Vector3().crossVectors(tangent, normal);
+    if (lateral.lengthSq() < 0.001) {
+      lateral.set(0, 1, 0);
+    }
+    lateral.normalize();
+    const outNormal = new THREE.Vector3().crossVectors(lateral, tangent).normalize();
+
+    const widthScale = 1.06 - 0.14 * Math.sin(t * Math.PI);
+    const w = hw * widthScale;
+
+    // 6-point chamfered girder profile: [-embed .. +proud] along outNormal
+    const profile = [
+      [-w, -embed],
+      [w, -embed],
+      [w, proud * 0.62],
+      [w * 0.68, proud],
+      [-w * 0.68, proud],
+      [-w, proud * 0.62],
+    ];
+
+    for (let k = 0; k < ringVerts; k++) {
+      const [u, v] = profile[k];
+      positions.push(
+        p.x + lateral.x * u + outNormal.x * v,
+        p.y + lateral.y * u + outNormal.y * v,
+        p.z + lateral.z * u + outNormal.z * v
+      );
+      uvs.push(t * 8, k / ringVerts);
+    }
+  }
+
+  for (let i = 0; i < segments; i++) {
+    for (let k = 0; k < ringVerts; k++) {
+      const kn = (k + 1) % ringVerts;
+      const a = i * ringVerts + k;
+      const b = i * ringVerts + kn;
+      const c = (i + 1) * ringVerts + k;
+      const d = (i + 1) * ringVerts + kn;
+      indices.push(a, b, d, a, d, c);
+    }
+  }
+
+  // Clean closed end-caps so no hollow tube ends ever show
+  for (const capStart of [0, segments * ringVerts]) {
+    const flip = capStart !== 0;
+    for (let k = 1; k < ringVerts - 1; k++) {
+      if (flip) {
+        indices.push(capStart, capStart + k, capStart + k + 1);
+      } else {
+        indices.push(capStart, capStart + k + 1, capStart + k);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function createCantileverDeckGeometry(xBack, xFront, zHalf, thickness, bevel = 0.2) {
   const shape = new THREE.Shape();
   const len = xFront - xBack;
@@ -602,33 +762,77 @@ async function buildAvengersTowerGLB() {
     appendThreeGeometry(doc, buffer, mesh, createLoftedArchitectureGeometry(spineSlices, 32, true, 0.5), matDarkSteel);
   }
 
-  // 5. Tower_LowerArch_Ribs (Flush beveled sweeping parabolic blades + lower chamfered buttress fin)
+  // 5. Tower_LowerArch_Ribs (Skin-aligned swept parabolic titanium exoskeleton C-arch + lower front arch — zero twist or floating gaps!)
   {
     const { mesh } = createGroupNode('Tower_LowerArch_Ribs');
-    for (const zSign of [1, -1]) {
-      const archCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(17.6, 0.4, zSign * 13.7),
-        new THREE.Vector3(11.0, 22.0, zSign * 12.5),
-        new THREE.Vector3(1.6, 43.0, zSign * 11.3),
-        new THREE.Vector3(-8.4, 56.0, zSign * 10.4),
-        new THREE.Vector3(-2.0, 65.2, zSign * 10.4),
-        new THREE.Vector3(11.5, 70.4, zSign * 11.0),
-        new THREE.Vector3(26.5, 72.2, zSign * 10.0),
-      ]);
-      appendThreeGeometry(doc, buffer, mesh, createSweepingArchBladeGeometry(archCurve, 76, 2.35, 0.85), matTitanium);
+    const fullEnvelopeSlices = [
+      { y: 0.4, xLeft: -16.4, xRight: 17.2, zHalf: 13.8, superEllipsePower: 2.0 },
+      { y: 14.0, xLeft: -16.0, xRight: 14.6, zHalf: 12.8, superEllipsePower: 2.0 },
+      { y: 28.0, xLeft: -15.6, xRight: 11.4, zHalf: 11.7, superEllipsePower: 2.0 },
+      { y: 42.0, xLeft: -15.2, xRight: 10.6, zHalf: 10.8, superEllipsePower: 2.0 },
+      { y: 55.0, xLeft: -15.0, xRight: 10.2, zHalf: 10.4, superEllipsePower: 2.0 },
+      { y: 63.0, xLeft: -14.6, xRight: 11.8, zHalf: 10.3, superEllipsePower: 2.0 },
+      { y: 68.5, xLeft: -14.3, xRight: 15.2, zHalf: 10.6, superEllipsePower: 2.0 },
+      { y: 72.8, xLeft: -14.0, xRight: 19.2, zHalf: 11.0, superEllipsePower: 2.0 },
+    ];
+    const lowerAtriumSkin = [
+      { y: 0.4, xLeft: -12.6, xRight: 17.4, zHalf: 13.9, superEllipsePower: 1.95 },
+      { y: 14.0, xLeft: -12.3, xRight: 14.6, zHalf: 12.8, superEllipsePower: 1.95 },
+      { y: 28.0, xLeft: -12.0, xRight: 11.2, zHalf: 11.6, superEllipsePower: 1.95 },
+      { y: 42.0, xLeft: -11.7, xRight: 7.2, zHalf: 10.4, superEllipsePower: 1.95 },
+      { y: 56.0, xLeft: -11.4, xRight: 3.2, zHalf: 9.2, superEllipsePower: 1.95 },
+    ];
 
-      const trimCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(16.6, 0.4, zSign * 13.2),
-        new THREE.Vector3(9.8, 22.0, zSign * 12.0),
-        new THREE.Vector3(0.5, 43.0, zSign * 10.8),
-        new THREE.Vector3(-9.1, 56.0, zSign * 9.9),
-        new THREE.Vector3(-2.5, 64.8, zSign * 9.9),
-        new THREE.Vector3(10.8, 69.6, zSign * 10.4),
-      ]);
-      appendThreeGeometry(doc, buffer, mesh, createSweepingArchBladeGeometry(trimCurve, 56, 0.95, 0.65), matDarkSteel);
+    for (const zSign of [1, -1]) {
+      // Iconic sweeping C/S-arch exoskeleton blade hugging hull skin from plaza prow up into cantilever soffit
+      const mainCSpineXY = [
+        [16.8, 0.5],
+        [12.4, 18.0],
+        [6.4, 36.0],
+        [-0.8, 50.5],
+        [-4.2, 57.6],
+        [2.6, 65.0],
+        [13.8, 69.8],
+        [24.6, 72.0],
+      ];
+      appendThreeGeometry(
+        doc,
+        buffer,
+        mesh,
+        createHullAlignedArchGeometry(mainCSpineXY, fullEnvelopeSlices, zSign, 86, 1.75, 0.55, 0.36),
+        matTitanium
+      );
+      appendThreeGeometry(
+        doc,
+        buffer,
+        mesh,
+        createHullAlignedArchGeometry(mainCSpineXY, fullEnvelopeSlices, zSign, 72, 0.54, 0.64, 0.12),
+        matDarkSteel
+      );
+
+      // Symmetrical lower front parabolic atrium arch rising from plaza pier smoothly into the upper spine
+      const frontAtriumArchXY = [
+        [-7.4, 0.5],
+        [-5.2, 20.5],
+        [-1.8, 37.5],
+        [1.2, 46.2],
+      ];
+      appendThreeGeometry(
+        doc,
+        buffer,
+        mesh,
+        createHullAlignedArchGeometry(frontAtriumArchXY, lowerAtriumSkin, zSign, 44, 1.45, 0.44, 0.32),
+        matTitanium
+      );
+      appendThreeGeometry(
+        doc,
+        buffer,
+        mesh,
+        createHullAlignedArchGeometry(frontAtriumArchXY, lowerAtriumSkin, zSign, 36, 0.44, 0.52, 0.1),
+        matDarkSteel
+      );
     }
 
-    appendThreeGeometry(doc, buffer, mesh, new THREE.BoxGeometry(2.2, 19.0, 1.8), matTitanium, makeMatrix(11.8, 9.6, 12.6, 0, 0, 0.25));
     appendThreeGeometry(doc, buffer, mesh, createCantileverDeckGeometry(-8.0, 23.5, 9.6, 1.0, 0.22), matDarkSteel, makeMatrix(0, 71.1, 0));
   }
 
