@@ -126,7 +126,7 @@ export function buildComponentsForModel(
   projectName: string
 ) {
   const offsets: Array<[number, number, number]> = [
-    [0, -0.25, -0.9],
+    [0, 0.04, -0.85],
     [-1.05, 0.85, 0.3],
     [1.05, 0.95, 0.35],
     [0, 1.55, 0.15],

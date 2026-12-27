@@ -147,13 +147,12 @@ export function CinematicPostProcessing() {
       multisampling={0}
     >
       <N8AO
-        aoRadius={settings.qualityPreset === 'ULTRA' ? 2.4 : 1.9}
-        intensity={theme.aoIntensity}
-        distanceFalloff={0.85}
-        aoSamples={settings.qualityPreset === 'ULTRA' ? 8 : 4}
+        aoRadius={settings.qualityPreset === 'ULTRA' ? 1.35 : 1.15}
+        intensity={theme.aoIntensity * 0.72}
+        distanceFalloff={1.15}
+        aoSamples={settings.qualityPreset === 'ULTRA' ? 6 : 4}
         denoiseSamples={settings.qualityPreset === 'ULTRA' ? 4 : 2}
-        quality="performance"
-        halfRes
+        quality="medium"
       />
       <Bloom
         mipmapBlur

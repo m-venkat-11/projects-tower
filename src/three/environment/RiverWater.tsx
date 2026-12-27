@@ -17,7 +17,7 @@ export function RiverWater() {
   const waterObj = useMemo(() => {
     if (!quality.enablePlanarReflections) return null;
     const res = settings.qualityPreset === 'ULTRA' ? 512 : 256;
-    const geo = new THREE.PlaneGeometry(5200, 5200);
+    const geo = new THREE.PlaneGeometry(3600, 3600);
     const water = new Water(geo, {
       textureWidth: res,
       textureHeight: res,

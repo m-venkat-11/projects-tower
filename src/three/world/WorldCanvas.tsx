@@ -61,7 +61,7 @@ export function WorldCanvas() {
         <Canvas
           shadows={quality.shadows}
           dpr={quality.dpr}
-          camera={{ position: [136, 74, 178], fov: 42, near: 1.2, far: 3800 }}
+          camera={{ position: [136, 74, 178], fov: 42, near: 2.0, far: 3000 }}
           gl={{
             antialias: settings.qualityPreset === 'LITE',
             powerPreference: 'high-performance',

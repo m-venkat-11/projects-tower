@@ -94,18 +94,20 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
         dummy.updateMatrix();
         parkLawnRef.current.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(cx, 0.35, cz);
+        dummy.position.set(cx, 0.366, cz);
         dummy.updateMatrix();
         parkPathXRef.current.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(cx, 0.371, cz);
+        dummy.updateMatrix();
         parkPathZRef.current.setMatrixAt(i, dummy.matrix);
 
         const hasMiniFountain = !(cx === 0 && cz === 60);
-        dummy.position.set(cx, hasMiniFountain ? 0.54 : -10, cz);
+        dummy.position.set(cx, hasMiniFountain ? 0.56 : -10, cz);
         dummy.updateMatrix();
         parkFountainRimRef.current.setMatrixAt(i, dummy.matrix);
 
         dummy.rotation.set(-Math.PI / 2, 0, 0);
-        dummy.position.set(cx, hasMiniFountain ? 0.77 : -10, cz);
+        dummy.position.set(cx, hasMiniFountain ? 0.795 : -10, cz);
         dummy.updateMatrix();
         parkFountainWaterRef.current.setMatrixAt(i, dummy.matrix);
       });
@@ -174,7 +176,7 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
       {mergedPoolWaterGeo && (
         <mesh
           geometry={mergedPoolWaterGeo}
-          position={[0, 0.612, 29]}
+          position={[0, 0.62, 29]}
           rotation={[-Math.PI / 2, 0, 0]}
           name="Zone_A_TwinReflectingPoolsWater"
         >
@@ -182,11 +184,11 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
             color="#153954"
             roughness={0.07}
             metalness={0.42}
-            mirror={0.62}
-            mixBlur={0.38}
-            mixStrength={1.35}
+            mirror={0.58}
+            mixBlur={0.42}
+            mixStrength={1.25}
             blur={[180, 48]}
-            depthScale={0.12}
+            depthScale={0}
             envMapIntensity={1.65}
           />
         </mesh>
@@ -204,7 +206,7 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
             <meshStandardMaterial color="#2f3947" roughness={0.48} metalness={0.2} />
           </mesh>
           {[-4.2, 0, 4.2].map((fx) => (
-            <group key={fx} position={[fx, 0.38, 0]}>
+            <group key={fx} position={[fx, 0.42, 0]}>
               <mesh rotation={[-Math.PI / 2, 0, 0]}>
                 <ringGeometry args={[0.18, 0.72, 18]} />
                 <meshBasicMaterial color="#ccebff" transparent opacity={0.34} />
@@ -307,12 +309,12 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
             <meshStandardMaterial color="#385e33" roughness={0.92} />
           </instancedMesh>
           <instancedMesh ref={parkPathXRef} args={[undefined, undefined, parkCenters.length]}>
-            <boxGeometry args={[MANHATTAN_GRID.blockW - 3.6, 0.03, 2.2]} />
-            <meshStandardMaterial color="#a69e90" roughness={0.85} />
+            <boxGeometry args={[MANHATTAN_GRID.blockW - 3.6, 0.032, 2.2]} />
+            <meshStandardMaterial color="#a69e90" roughness={0.85} polygonOffset polygonOffsetFactor={-1} />
           </instancedMesh>
           <instancedMesh ref={parkPathZRef} args={[undefined, undefined, parkCenters.length]}>
-            <boxGeometry args={[2.2, 0.03, MANHATTAN_GRID.blockD - 3.6]} />
-            <meshStandardMaterial color="#a69e90" roughness={0.85} />
+            <boxGeometry args={[2.2, 0.032, MANHATTAN_GRID.blockD - 3.6]} />
+            <meshStandardMaterial color="#a69e90" roughness={0.85} polygonOffset polygonOffsetFactor={-2} />
           </instancedMesh>
           <instancedMesh ref={parkFountainRimRef} args={[undefined, undefined, parkCenters.length]}>
             <cylinderGeometry args={[2.1, 2.3, 0.44, 16]} />

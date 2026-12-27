@@ -46,7 +46,7 @@ void main() {
 }
 `;
 
-function createVolumetricMaterial(color: string, intensity: number, softness = 1.8): THREE.ShaderMaterial {
+function createVolumetricMaterial(color: string, intensity: number, softness = 2.0): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uColor: { value: new THREE.Color(color) },
@@ -59,7 +59,7 @@ function createVolumetricMaterial(color: string, intensity: number, softness = 1
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
+    side: THREE.FrontSide,
   });
 }
 
@@ -89,15 +89,15 @@ export function VolumetricAtmosphere() {
   }, [theme.sunPosition]);
 
   const skylineShaftMat = useMemo(
-    () => createVolumetricMaterial(theme.volumetricColor, theme.volumetricIntensity * 0.19, 2.0),
+    () => createVolumetricMaterial(theme.volumetricColor, theme.volumetricIntensity * 0.14, 2.2),
     []
   );
   const atriumBeamMat = useMemo(
-    () => createVolumetricMaterial(theme.volumetricColor, theme.volumetricIntensity * 0.24, 1.8),
+    () => createVolumetricMaterial(theme.volumetricColor, theme.volumetricIntensity * 0.18, 2.0),
     []
   );
   const architecturalSpotMat = useMemo(
-    () => createVolumetricMaterial('#9ecaff', isNightLike ? 0.13 : 0.04, 1.65),
+    () => createVolumetricMaterial('#9ecaff', isNightLike ? 0.1 : 0.03, 1.9),
     []
   );
 
@@ -105,16 +105,16 @@ export function VolumetricAtmosphere() {
   useEffect(() => {
     skylineShaftMat.uniforms.uColor.value.set(theme.volumetricColor);
     skylineShaftMat.uniforms.uIntensity.value = isNightLike
-      ? theme.volumetricIntensity * 0.08
-      : theme.volumetricIntensity * 0.22;
+      ? theme.volumetricIntensity * 0.06
+      : theme.volumetricIntensity * 0.14;
 
     atriumBeamMat.uniforms.uColor.value.set(
       isNightLike ? '#b9d8ff' : theme.volumetricColor
     );
     atriumBeamMat.uniforms.uIntensity.value =
       experienceState === 'tower_interior' || experienceState === 'floor_focus'
-        ? theme.volumetricIntensity * 0.22
-        : theme.volumetricIntensity * 0.14;
+        ? theme.volumetricIntensity * 0.16
+        : theme.volumetricIntensity * 0.1;
 
     architecturalSpotMat.uniforms.uColor.value.set(
       settings.timeOfDay === 'twilight'
@@ -125,10 +125,10 @@ export function VolumetricAtmosphere() {
     );
     architecturalSpotMat.uniforms.uIntensity.value =
       settings.timeOfDay === 'twilight'
-        ? 0.14
+        ? 0.1
         : settings.timeOfDay === 'blue_hour'
-          ? 0.1
-          : 0.025;
+          ? 0.075
+          : 0.02;
   }, [
     architecturalSpotMat,
     atriumBeamMat,

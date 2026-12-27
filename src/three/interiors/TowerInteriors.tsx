@@ -20,7 +20,6 @@ import {
 import { getProjectsOnFloorPage } from '../../utils/projectLayout';
 import { GlbProp } from '../components/GlbProp';
 import { IronSpiderSuit } from '../tower/IronSpiderSuit';
-import { PlanarReflectiveSurface } from '../rendering/PlanarReflectiveSurface';
 
 /**
  * Tailored low-profile woven architectural rug with contrasting mitered trim band.
@@ -41,14 +40,20 @@ function AreaRug({
   rotationY?: number;
 }) {
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group position={[position[0], position[1] + 0.015, position[2]]} rotation={[0, rotationY, 0]}>
       <mesh receiveShadow>
-        <boxGeometry args={[width, 0.014, depth]} />
+        <boxGeometry args={[width, 0.022, depth]} />
         <meshStandardMaterial color={borderColor} roughness={0.9} metalness={0.04} />
       </mesh>
-      <mesh position={[0, 0.004, 0]} receiveShadow>
-        <boxGeometry args={[width - 0.36, 0.012, depth - 0.36]} />
-        <meshStandardMaterial color={color} roughness={0.94} metalness={0.02} />
+      <mesh position={[0, 0.012, 0]} receiveShadow>
+        <boxGeometry args={[width - 0.36, 0.016, depth - 0.36]} />
+        <meshStandardMaterial
+          color={color}
+          roughness={0.94}
+          metalness={0.02}
+          polygonOffset
+          polygonOffsetFactor={-1}
+        />
       </mesh>
     </group>
   );
@@ -330,34 +335,41 @@ function FloorProjectStations({
               inspectProject(proj.id);
             }}
           >
-            {/* Baked soft radial ambient occlusion contact shadow grounding pedestal flush to travertine */}
-            <mesh position={[0, -pedestalHeight * 0.5 + 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[2.95, 2.95]} />
-              <meshBasicMaterial map={contactShadowTex} transparent opacity={0.72} depthWrite={false} />
+            {/* Baked soft radial ambient occlusion contact shadow grounding pedestal flush to floor */}
+            <mesh position={[0, -pedestalHeight * 0.5 + 0.024, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[2.55, 2.55]} />
+              <meshBasicMaterial
+                map={contactShadowTex}
+                transparent
+                opacity={0.7}
+                depthWrite={false}
+                polygonOffset
+                polygonOffsetFactor={-2}
+              />
             </mesh>
-            {/* Honed Travertine Museum Plinth Body */}
+            {/* Tapered Travertine Museum Column Pedestal (clean profile, never dwarfs 3D objects) */}
             <mesh castShadow receiveShadow>
-              <cylinderGeometry args={[0.92, 0.99, pedestalHeight, 36]} />
+              <cylinderGeometry args={[0.78, 0.85, pedestalHeight, 40]} />
               <meshStandardMaterial color="#e6e1d9" metalness={0.08} roughness={0.34} />
             </mesh>
             {/* Recessed Brushed Champagne Shadow-Gap Kickplate */}
             <mesh position={[0, -pedestalHeight * 0.5 + 0.035, 0]}>
-              <cylinderGeometry args={[0.92, 0.92, 0.07, 36]} />
+              <cylinderGeometry args={[0.78, 0.78, 0.07, 40]} />
               <meshStandardMaterial color="#7e8590" metalness={0.82} roughness={0.28} />
             </mesh>
-            {/* Satin Ceramic Display Deck + Subtle Trim Halo */}
-            <mesh position={[0, pedestalHeight * 0.5 - 0.025, 0]}>
-              <cylinderGeometry args={[0.89, 0.93, 0.05, 36]} />
-              <meshStandardMaterial color="#f5f2ed" metalness={0.14} roughness={0.2} />
+            {/* Satin Titanium Top Deck Collar + Exterior Trim Ring (clear below flat top surface) */}
+            <mesh position={[0, pedestalHeight * 0.5 - 0.024, 0]}>
+              <cylinderGeometry args={[0.81, 0.8, 0.048, 40]} />
+              <meshStandardMaterial color="#d8dde4" metalness={0.62} roughness={0.24} />
             </mesh>
-            <mesh position={[0, pedestalHeight * 0.5 + 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.89, 0.94, 40]} />
+            <mesh position={[0, pedestalHeight * 0.5 - 0.022, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.815, 0.014, 10, 44]} />
               <meshBasicMaterial color={revealFloorProjects ? '#38bdf8' : '#94a3b8'} />
             </mesh>
 
             {revealFloorProjects && plaqueTex && (
               <group
-                position={[Math.sin(facingAngle) * 1.02, -0.02, Math.cos(facingAngle) * 1.02]}
+                position={[Math.sin(facingAngle) * 0.9, -pedestalHeight * 0.5 + 0.24, Math.cos(facingAngle) * 0.9]}
                 rotation={[0, facingAngle, 0]}
                 onClick={(e) => {
                   if (e.delta > 5) return;
@@ -366,11 +378,11 @@ function FloorProjectStations({
                 }}
               >
                 <mesh position={[0, 0, 0.015]} rotation={[-0.44, 0, 0]}>
-                  <boxGeometry args={[1.02, 0.36, 0.035]} />
+                  <boxGeometry args={[0.98, 0.34, 0.035]} />
                   <meshStandardMaterial color="#273242" metalness={0.82} roughness={0.24} />
                 </mesh>
                 <mesh position={[0, 0, 0.038]} rotation={[-0.44, 0, 0]}>
-                  <planeGeometry args={[0.96, 0.31]} />
+                  <planeGeometry args={[0.92, 0.29]} />
                   <meshStandardMaterial
                     map={plaqueTex}
                     emissive="#ffffff"
@@ -653,21 +665,17 @@ export function TowerInteriors() {
       <group position={[0, 2.88 + floorShiftY(0), 0]} name="Interior_Floor_0_About">
         <mesh position={[-0.4, 0.04, 0]} receiveShadow>
           <cylinderGeometry args={[11.4, 11.4, 0.08, 48]} />
-          <PlanarReflectiveSurface
+          <meshStandardMaterial
             color="#f5f1ea"
             map={travertinePbr.map}
             roughnessMap={travertinePbr.roughnessMap}
-            normalMap={travertinePbr.normalMap}
-            normalScale={[0.26, 0.26]}
-            aoMap={travertinePbr.aoMap}
+            normalMap={quality.enableNormalMaps ? travertinePbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.28, 0.28)}
+            aoMap={quality.enableAO ? travertinePbr.aoMap : null}
             aoMapIntensity={0.62}
             roughness={0.34}
             metalness={0.08}
-            mirror={0.32}
-            mixBlur={0.78}
-            mixStrength={0.68}
-            blur={[260, 80]}
-            forceFallback={!(selectedFloorIndex === 0 || experienceState === 'tower_approach')}
+            envMapIntensity={1.4}
           />
         </mesh>
         <mesh position={[0.4, 0.1, 2.8]} receiveShadow>
@@ -1207,24 +1215,20 @@ export function TowerInteriors() {
       {/* TOP FLOOR (Y=75.3): CONTACT — Luxury Penthouse (Ref Image 83ab5c97)   */}
       {/* ===================================================================== */}
       <group position={[4.5, 75.3 + floorShiftY(5), 0]} name="Interior_Floor_5_Contact">
-        {/* Satin Polished European Oak Penthouse Deck with Selective Planar Reflections */}
+        {/* Satin Polished European Oak Penthouse Deck */}
         <mesh position={[2.2, 0.08, 0]} receiveShadow>
           <boxGeometry args={[24.2, 0.16, 15.6]} />
-          <PlanarReflectiveSurface
+          <meshStandardMaterial
             color="#e7dfd2"
             map={woodTex}
             roughnessMap={oakPbr.roughnessMap}
-            normalMap={oakPbr.normalMap}
-            normalScale={[0.28, 0.28]}
-            aoMap={oakPbr.aoMap}
+            normalMap={quality.enableNormalMaps ? oakPbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.3, 0.3)}
+            aoMap={quality.enableAO ? oakPbr.aoMap : null}
             aoMapIntensity={0.6}
             roughness={0.38}
             metalness={0.06}
-            mirror={0.28}
-            mixBlur={0.82}
-            mixStrength={0.62}
-            blur={[260, 84]}
-            forceFallback={selectedFloorIndex !== 5 && !towerCutaway}
+            envMapIntensity={1.38}
           />
         </mesh>
         <ElevatorVestibuleFrame floorY={0.16} xPos={-7.42} />

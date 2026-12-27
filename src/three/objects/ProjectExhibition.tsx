@@ -310,7 +310,7 @@ function InteractiveProjectStructure({
   }, [isSelectedProject, project, projectExplodedState, setProjectExplodedState]);
 
   const anchorRotY = project.anchorRotationY ?? Math.PI / 2;
-  const baseWorldY = project.anchorPosition[1] + towerShiftY;
+  const baseWorldY = project.anchorPosition[1] + towerShiftY + 0.006;
 
   useFrame((_, delta) => {
     if (!isInsideTower) return;
@@ -413,14 +413,17 @@ function InteractiveProjectStructure({
       scale={PROJECT_OBJECT_SCALE}
       name={`Project_${project.id}`}
     >
-      {/* Illuminated Selection & Hover Halo Ring flush around diorama base */}
+      {/* Illuminated Selection & Hover Halo Ring aligned cleanly to outer stage collar */}
       {(isSelectedProject || isHoveredWhole) && (
-        <mesh position={[0, 0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.03, 1.15, 48]} />
+        <mesh position={[0, 0.092, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.84, 0.94, 48]} />
           <meshBasicMaterial
             color={isSelectedProject ? '#38bdf8' : '#7dd3fc'}
             transparent
-            opacity={isSelectedProject ? 0.92 : 0.72}
+            opacity={isSelectedProject ? 0.88 : 0.68}
+            depthWrite={false}
+            polygonOffset
+            polygonOffsetFactor={-2}
             toneMapped={false}
           />
         </mesh>

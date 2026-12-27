@@ -185,7 +185,7 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
 
       const isPark = parkKeys.has(key);
       sidewalks.push({
-        position: [blockX, sidewalkHeight / 2, blockZ],
+        position: [blockX, sidewalkHeight / 2 + 0.02, blockZ],
         scale: [blockW, sidewalkHeight, blockD],
         isPark,
       });
@@ -395,16 +395,16 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
       if (Math.abs(aveCenterX) < 51 && Math.abs(bz) < 42) continue;
       for (const offX of [-0.2, 0.2]) {
         roadMarkings.push({
-          position: [aveCenterX + offX, 0.06, bz],
-          scale: [0.16, 0.04, blockD - 1.2],
+          position: [aveCenterX + offX, 0.068, bz],
+          scale: [0.16, 0.036, blockD - 1.2],
           kind: 'yellow_line',
         });
       }
       for (const laneX of [-3.1, 3.1]) {
         for (const zSub of [-6.0, 0.0, 6.0]) {
           roadMarkings.push({
-            position: [aveCenterX + laneX, 0.065, bz + zSub],
-            scale: [0.14, 0.04, 2.5],
+            position: [aveCenterX + laneX, 0.075, bz + zSub],
+            scale: [0.14, 0.036, 2.5],
             kind: 'white_dash',
           });
         }
@@ -418,13 +418,13 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
         if (Math.abs(aveCenterX) < 54 && Math.abs(stCenterZ) < 44) continue;
         for (let b = -3; b <= 3; b++) {
           roadMarkings.push({
-            position: [aveCenterX + b * 1.45, 0.07, stCenterZ - streetW / 2 - 1.2],
-            scale: [0.46, 0.04, 1.9],
+            position: [aveCenterX + b * 1.45, 0.082, stCenterZ - streetW / 2 - 1.2],
+            scale: [0.46, 0.036, 1.9],
             kind: 'crosswalk',
           });
           roadMarkings.push({
-            position: [aveCenterX + b * 1.45, 0.07, stCenterZ + streetW / 2 + 1.2],
-            scale: [0.46, 0.04, 1.9],
+            position: [aveCenterX + b * 1.45, 0.082, stCenterZ + streetW / 2 + 1.2],
+            scale: [0.46, 0.036, 1.9],
             kind: 'crosswalk',
           });
         }
@@ -440,8 +440,8 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
       if (Math.abs(bx) < 51 && Math.abs(stCenterZ) < 42) continue;
       for (const xSub of [-7.5, 0.0, 7.5]) {
         roadMarkings.push({
-          position: [bx + xSub, 0.065, stCenterZ],
-          scale: [2.6, 0.04, 0.14],
+          position: [bx + xSub, 0.075, stCenterZ],
+          scale: [2.6, 0.036, 0.14],
           kind: 'white_dash',
         });
       }
@@ -464,9 +464,9 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
       for (let rz = -rowLimitZ; rz <= rowLimitZ; rz += colStep) {
         const bz = rz * outerPitchZ;
 
-        // Every outer-borough city block sits cleanly on a raised concrete sidewalk pad
+        // Every outer-borough city block sits cleanly above asphalt on raised concrete sidewalk pad
         sidewalks.push({
-          position: [bx, sidewalkHeight / 2, bz],
+          position: [bx, sidewalkHeight / 2 + 0.02, bz],
           scale: [outerBlockW, sidewalkHeight, outerBlockD],
           isPark: false,
         });

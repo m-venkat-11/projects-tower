@@ -237,7 +237,7 @@ export function ProceduralSkyEnv() {
       </Environment>
 
       <mesh material={skyMaterial} renderOrder={-10} frustumCulled={false}>
-        <sphereGeometry args={[2800, 48, 32]} />
+        <sphereGeometry args={[2400, 48, 32]} />
       </mesh>
     </group>
   );

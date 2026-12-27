@@ -601,8 +601,8 @@ export function ManhattanCity() {
               <boxGeometry args={[1200, 1.55, 3400]} />
               <meshStandardMaterial color="#3c424c" roughness={0.92} />
             </mesh>
-            {/* Outer-borough asphalt deck fading smoothly into atmospheric horizon haze */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSign * 920, 0.0, 0]} receiveShadow>
+            {/* Outer-borough asphalt deck cleanly offset below waterfront sidewalks & greenways */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSign * 920, -0.04, 0]} receiveShadow>
               <planeGeometry args={[1196, 3390]} />
               <meshStandardMaterial
                 map={asphaltTex.map}

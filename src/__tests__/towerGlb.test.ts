@@ -79,9 +79,32 @@ describe('WORLDPORT Phase 3 Avengers Tower GLB Integrity', () => {
       expect(scene).toBeDefined();
 
       const nodeNames = new Set(scene.listChildren().map((n) => n.getName()));
+      let glbMinY = Infinity;
+      let glbMaxY = -Infinity;
+      const tmpV = [0, 0, 0];
+      for (const n of scene.listChildren()) {
+        const m = n.getMesh();
+        if (!m) continue;
+        const tr = n.getTranslation();
+        const sc = n.getScale();
+        for (const p of m.listPrimitives()) {
+          const pos = p.getAttribute('POSITION');
+          if (!pos) continue;
+          for (let vi = 0; vi < pos.getCount(); vi++) {
+            pos.getElement(vi, tmpV);
+            const wy = tmpV[1] * sc[1] + tr[1];
+            if (wy < glbMinY) glbMinY = wy;
+            if (wy > glbMaxY) glbMaxY = wy;
+          }
+        }
+      }
+      expect(glbMinY).toBeGreaterThanOrEqual(-0.001);
+      expect(glbMaxY).toBeGreaterThanOrEqual(1.0);
+
       for (const comp of proj.components) {
         expect(nodeNames.has(comp.meshGroupName)).toBe(true);
         expect(URLManager.validateExternalUrl(comp.destinationUrl).valid).toBe(true);
+        expect(comp.expandedTransform.position[1]).toBeGreaterThanOrEqual(0);
 
         // Verify exploded component stays strictly inside its assigned floor's outer glass skin & ceiling
         const [rx, ry, rz] = rotateOffsetByY(
