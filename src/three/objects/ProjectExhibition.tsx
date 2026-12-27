@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -9,8 +9,6 @@ import { ExplodedViewEngine } from '../../engines/ExplodedViewEngine';
 import { useWorldStore } from '../../store/useWorldStore';
 import type { PortfolioProject, ProjectComponentItem } from '../../types/worldport';
 import { CUSTOM_MONOLITH_URL, GALLERY_FLOOR_INDICES, getProjectsOnFloorPage } from '../../utils/projectLayout';
-
-const projectExplodeEngine = new ExplodedViewEngine();
 
 function ArchitecturalMonolithPlaceholder({ label }: { label: string }) {
   return (
@@ -67,7 +65,9 @@ function InteractiveProjectStructure({
   );
   const spinGroupRef = useRef<THREE.Group>(null!);
   const compRefs = useRef<Map<string, THREE.Group>>(new Map());
+  const hoverRefs = useRef<Map<string, THREE.Group>>(new Map());
   const originalEmissiveRef = useRef<Map<THREE.Material, THREE.Color>>(new Map());
+  const explodeEngine = useMemo(() => new ExplodedViewEngine(), [project.id]);
 
   const towerShiftY = getTowerExplodeFloorShiftY(project.floorIndex, towerExplodedState === 'expanded');
 
@@ -84,7 +84,7 @@ function InteractiveProjectStructure({
     loader.setMeshoptDecoder(MeshoptDecoder);
 
     const loadUrl = project.modelUrl.startsWith('/')
-      ? `${project.modelUrl}?v=20261227c`
+      ? `${project.modelUrl}?v=20261227d`
       : project.modelUrl;
 
     loader.load(
@@ -124,11 +124,18 @@ function InteractiveProjectStructure({
           }
         });
 
+        // Compute assembled GLB world bounds so base sits cleanly flush on the pedestal top (y = 0.000)
+        gltf.scene.updateMatrixWorld(true);
+        const fullBox = new THREE.Box3().setFromObject(gltf.scene);
+        const liftFixY = Number.isFinite(fullBox.min.y) ? -fullBox.min.y : 0;
+
         for (const comp of project.components) {
           const found = gltf.scene.getObjectByName(comp.meshGroupName);
           if (found) {
-            found.position.set(0, 0, 0);
-            found.rotation.set(0, 0, 0);
+            // Preserve quantized node TRS intact — only normalize any residual global minY offset
+            if (Math.abs(liftFixY) > 0.0005) {
+              found.position.y += liftFixY;
+            }
             map.set(comp.id, found);
           }
         }
@@ -155,7 +162,7 @@ function InteractiveProjectStructure({
   // Reset stale animations & transforms immediately whenever a different project is chosen or deselected
   useEffect(() => {
     if (isSelectedProject) {
-      projectExplodeEngine.registerParts(
+      explodeEngine.registerParts(
         'project',
         project.id,
         project.components.map((c) => ({
@@ -169,6 +176,7 @@ function InteractiveProjectStructure({
       );
     } else {
       animationManager.killChannel(`proj-explode-${project.id}`);
+      explodeEngine.forceReset();
       setHoveredCompId(null);
     }
 
@@ -178,8 +186,10 @@ function InteractiveProjectStructure({
         grp.position.set(...c.originalTransform.position);
         grp.rotation.set(...c.originalTransform.rotation);
       }
+      const hGrp = hoverRefs.current.get(c.id);
+      if (hGrp) hGrp.position.y = 0;
     }
-  }, [isSelectedProject, project]);
+  }, [explodeEngine, isSelectedProject, project.id, project.components]);
 
   const isHoveredWhole = hoveredCompId !== null;
   const originalColorRef = useRef<Map<THREE.Material, THREE.Color>>(new Map());
@@ -241,20 +251,20 @@ function InteractiveProjectStructure({
     }
   }, [hoveredCompId, isHoveredWhole, isSelectedProject, loadedGroups, project.components, projectExplodedState, selectedComponentId]);
 
-  // Execute reversible GSAP expansion / collapse timeline
+  // Execute reversible GSAP expansion / collapse timeline cleanly on per-project ExplodedViewEngine
   useEffect(() => {
     if (!isSelectedProject) return;
 
     if (projectExplodedState === 'expanding') {
-      if (!projectExplodeEngine.beginExpand()) {
-        projectExplodeEngine.forceReset();
-        projectExplodeEngine.beginExpand();
+      if (!explodeEngine.beginExpand()) {
+        explodeEngine.forceReset();
+        explodeEngine.beginExpand();
       }
       const proxy = { t: 0 };
       const tl = animationManager.createTimeline(`proj-explode-${project.id}`, {
         onUpdate: () => {
-          projectExplodeEngine.setProgress(proxy.t);
-          for (const state of projectExplodeEngine.getSnapshot().parts) {
+          explodeEngine.setProgress(proxy.t);
+          for (const state of explodeEngine.getSnapshot().parts) {
             const grp = compRefs.current.get(state.id);
             if (!grp) continue;
             grp.position.set(...state.currentTransform.position);
@@ -262,7 +272,7 @@ function InteractiveProjectStructure({
           }
         },
         onComplete: () => {
-          projectExplodeEngine.completeExpand();
+          explodeEngine.completeExpand();
           setProjectExplodedState('expanded');
         },
       });
@@ -272,8 +282,8 @@ function InteractiveProjectStructure({
         ease: 'power3.out',
       });
     } else if (projectExplodedState === 'collapsing') {
-      if (!projectExplodeEngine.beginCollapse()) {
-        projectExplodeEngine.forceReset();
+      if (!explodeEngine.beginCollapse()) {
+        explodeEngine.forceReset();
         for (const c of project.components) {
           const grp = compRefs.current.get(c.id);
           if (grp) {
@@ -285,11 +295,12 @@ function InteractiveProjectStructure({
         return;
       }
 
-      const proxy = { t: 1 };
+      const startT = Math.max(0.01, explodeEngine.getSnapshot().progress);
+      const proxy = { t: startT };
       const tl = animationManager.createTimeline(`proj-explode-${project.id}`, {
         onUpdate: () => {
-          projectExplodeEngine.setProgress(proxy.t);
-          for (const state of projectExplodeEngine.getSnapshot().parts) {
+          explodeEngine.setProgress(proxy.t);
+          for (const state of explodeEngine.getSnapshot().parts) {
             const grp = compRefs.current.get(state.id);
             if (!grp) continue;
             grp.position.set(...state.currentTransform.position);
@@ -297,7 +308,7 @@ function InteractiveProjectStructure({
           }
         },
         onComplete: () => {
-          projectExplodeEngine.completeCollapse();
+          explodeEngine.completeCollapse();
           for (const c of project.components) {
             const grp = compRefs.current.get(c.id);
             if (grp) {
@@ -310,21 +321,21 @@ function InteractiveProjectStructure({
       });
       tl.to(proxy, {
         t: 0,
-        duration: animationManager.effectiveDuration(0.8),
+        duration: animationManager.effectiveDuration(0.85),
         ease: 'power3.inOut',
       });
     }
-  }, [isSelectedProject, project, projectExplodedState, setProjectExplodedState]);
+  }, [explodeEngine, isSelectedProject, project, projectExplodedState, setProjectExplodedState]);
 
   const anchorRotY = project.anchorRotationY ?? Math.PI / 2;
-  const baseWorldY = project.anchorPosition[1] + towerShiftY + 0.006;
+  const baseWorldY = project.anchorPosition[1] + towerShiftY + 0.008;
 
   useFrame((_, delta) => {
     if (!isInsideTower) return;
 
-    // Museum exhibition poise with smooth hover lift & gentle scale emphasis
+    // Museum exhibition poise with gentle hover scale emphasis (never fights exploded base transform)
     if (spinGroupRef.current) {
-      const targetHoverY = baseWorldY + (hoveredCompId !== null && !isSelectedProject ? 0.1 : 0);
+      const targetHoverY = baseWorldY + (hoveredCompId !== null && !isSelectedProject ? 0.07 : 0);
       if (Math.abs(spinGroupRef.current.position.y - targetHoverY) > 0.001) {
         spinGroupRef.current.position.y = THREE.MathUtils.lerp(
           spinGroupRef.current.position.y,
@@ -333,7 +344,7 @@ function InteractiveProjectStructure({
         );
       }
       const targetScale =
-        PROJECT_OBJECT_SCALE * (isSelectedProject ? 1.03 : hoveredCompId !== null ? 1.055 : 1.0);
+        PROJECT_OBJECT_SCALE * (isSelectedProject ? 1.02 : hoveredCompId !== null ? 1.045 : 1.0);
       if (Math.abs(spinGroupRef.current.scale.x - targetScale) > 0.001) {
         const nextS = THREE.MathUtils.lerp(spinGroupRef.current.scale.x, targetScale, Math.min(1, delta * 10));
         spinGroupRef.current.scale.setScalar(nextS);
@@ -347,15 +358,17 @@ function InteractiveProjectStructure({
       }
     }
 
-    if (!isSelectedProject || projectExplodedState !== 'expanded') return;
-    const step = Math.min(1, delta * 9);
+    const step = Math.min(1, delta * 10);
+    const expandedMode = isSelectedProject && projectExplodedState === 'expanded';
     for (const c of project.components) {
-      const grp = compRefs.current.get(c.id);
-      if (!grp) continue;
-      const isActive = hoveredCompId === c.id || selectedComponentId === c.id;
-      const targetY = c.expandedTransform.position[1] + (isActive ? 0.24 : 0);
-      if (Math.abs(grp.position.y - targetY) > 0.002) {
-        grp.position.y = THREE.MathUtils.lerp(grp.position.y, targetY, step);
+      const hGrp = hoverRefs.current.get(c.id);
+      if (!hGrp) continue;
+      const isActive = expandedMode && (hoveredCompId === c.id || selectedComponentId === c.id);
+      const targetLift = isActive ? 0.16 : 0;
+      if (Math.abs(hGrp.position.y - targetLift) > 0.002) {
+        hGrp.position.y = THREE.MathUtils.lerp(hGrp.position.y, targetLift, step);
+      } else if (hGrp.position.y !== targetLift) {
+        hGrp.position.y = targetLift;
       }
     }
   });
@@ -374,7 +387,7 @@ function InteractiveProjectStructure({
     }
 
     if (projectExplodedState === 'expanded' || projectExplodedState === 'focusing_component') {
-      projectExplodeEngine.focusPart(comp.id);
+      explodeEngine.focusPart(comp.id);
       selectComponent(comp.id);
       const pose = computeProjectInspectCameraPose(
         [project.anchorPosition[0], project.anchorPosition[1] + towerShiftY, project.anchorPosition[2]],
@@ -475,7 +488,14 @@ function InteractiveProjectStructure({
             }}
             onClick={(e) => handleComponentClick(e, comp)}
           >
-            <primitive object={obj} />
+            <group
+              ref={(el) => {
+                if (el) hoverRefs.current.set(comp.id, el);
+                else hoverRefs.current.delete(comp.id);
+              }}
+            >
+              <primitive object={obj} />
+            </group>
           </group>
         );
       })}

@@ -8,6 +8,7 @@ import { createWaterNormalsTexture } from '../../utils/proceduralTextures';
 
 export function RiverWater() {
   const settings = useWorldStore((s) => s.settings);
+  const experienceState = useWorldStore((s) => s.experienceState);
   const theme = LIGHTING_THEMES[settings.timeOfDay];
   const quality = QUALITY_CONFIGS[settings.qualityPreset];
 
@@ -16,7 +17,7 @@ export function RiverWater() {
 
   const waterObj = useMemo(() => {
     if (!quality.enablePlanarReflections) return null;
-    const res = settings.qualityPreset === 'ULTRA' ? 512 : 256;
+    const res = settings.qualityPreset === 'ULTRA' ? 384 : 256;
     const geo = new THREE.PlaneGeometry(3600, 3600);
     const water = new Water(geo, {
       textureWidth: res,
@@ -53,27 +54,43 @@ export function RiverWater() {
     };
   }, [waterObj]);
 
+  // Skip duplicate full-scene planar mirror render while zoomed tightly inside a project bay
+  const usePlanarMirror =
+    Boolean(waterObj) &&
+    experienceState !== 'project_inspect' &&
+    experienceState !== 'fallback_2d';
+
   useFrame((_, delta) => {
-    if (waterObj) {
+    if (waterObj && usePlanarMirror) {
       waterObj.material.uniforms.time.value += Math.min(delta, 0.05) * 0.45;
     }
   });
 
-  if (!waterObj) {
-    return (
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.5, 0]} name="Zone_D_Waterways_Lite">
+  return (
+    <group name="Zone_D_Waterways">
+      {waterObj && (
+        <primitive
+          object={waterObj}
+          visible={usePlanarMirror}
+          name="Zone_D_Waterways_Reflective"
+        />
+      )}
+      <mesh
+        visible={!usePlanarMirror}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, -1.5, 0]}
+        name="Zone_D_Waterways_Lite"
+      >
         <planeGeometry args={[4200, 4200]} />
         <meshStandardMaterial
           color={theme.waterColor}
           normalMap={normalsTex}
           normalScale={new THREE.Vector2(0.35, 0.35)}
-          metalness={0.84}
-          roughness={0.18}
-          envMapIntensity={1.15}
+          metalness={0.82}
+          roughness={0.2}
+          envMapIntensity={1.25}
         />
       </mesh>
-    );
-  }
-
-  return <primitive object={waterObj} name="Zone_D_Waterways_Reflective" />;
+    </group>
+  );
 }

@@ -4,7 +4,6 @@ import {
   Bloom,
   DepthOfField,
   EffectComposer,
-  SSAO,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -41,7 +40,7 @@ export function computeDepthOfFieldState(params: {
   }
 
   if (params.experienceState === 'intro') {
-    return { enabled: true, bokehScale: 1.4, focusRange: 140, opacity: 0.72 };
+    return { enabled: true, bokehScale: 1.35, focusRange: 145, opacity: 0.68 };
   }
 
   if (
@@ -49,18 +48,18 @@ export function computeDepthOfFieldState(params: {
     params.experienceState === 'project_inspect' ||
     params.experienceState === 'exploded'
   ) {
-    return { enabled: true, bokehScale: 1.65, focusRange: 18, opacity: 0.8 };
+    return { enabled: true, bokehScale: 1.55, focusRange: 20, opacity: 0.72 };
   }
 
   if (params.isTransitioning || params.cameraMode === 'cinematic_transition') {
-    return { enabled: true, bokehScale: 1.15, focusRange: 55, opacity: 0.6 };
+    return { enabled: true, bokehScale: 1.1, focusRange: 55, opacity: 0.52 };
   }
 
   if (
     params.experienceState === 'tower_approach' ||
     (params.cameraMode === 'orbit' && params.distanceToTarget < 38)
   ) {
-    return { enabled: true, bokehScale: 0.9, focusRange: 40, opacity: 0.5 };
+    return { enabled: true, bokehScale: 0.85, focusRange: 42, opacity: 0.45 };
   }
 
   return { enabled: false, bokehScale: 0, focusRange: 250, opacity: 0 };
@@ -72,6 +71,7 @@ function DepthOfFieldController({ qualityPreset }: { qualityPreset: QualityPrese
   const smoothRangeRef = useRef(120);
   const smoothOpacityRef = useRef(0);
   const targetVecRef = useRef(new THREE.Vector3(0, 66, 0));
+  const lastSkipStateRef = useRef<boolean | null>(null);
 
   useFrame((_, delta) => {
     const dof = dofRef.current;
@@ -91,8 +91,14 @@ function DepthOfFieldController({ qualityPreset }: { qualityPreset: QualityPrese
     smoothRangeRef.current = THREE.MathUtils.lerp(smoothRangeRef.current, next.focusRange, t);
     smoothOpacityRef.current = THREE.MathUtils.lerp(smoothOpacityRef.current, next.opacity, t);
 
-    dof.bokehScale = smoothBokehRef.current < 0.02 ? 0 : smoothBokehRef.current;
-    dof.blendMode.opacity.value = smoothOpacityRef.current < 0.02 ? 0 : smoothOpacityRef.current;
+    const isOff = !next.enabled && smoothOpacityRef.current < 0.025;
+    if (lastSkipStateRef.current !== isOff) {
+      lastSkipStateRef.current = isOff;
+      dof.blendMode.setBlendFunction(isOff ? BlendFunction.SKIP : BlendFunction.NORMAL);
+    }
+
+    dof.bokehScale = isOff ? 0 : smoothBokehRef.current;
+    dof.blendMode.opacity.value = isOff ? 0 : smoothOpacityRef.current;
     dof.cocMaterial.focusRange = smoothRangeRef.current;
 
     if (experienceState === 'intro') {
@@ -116,30 +122,19 @@ function DepthOfFieldController({ qualityPreset }: { qualityPreset: QualityPrese
 }
 
 /**
- * Profile-calibrated post-processing pipeline (black-square / NaN-safe):
- * - Uses hardware-normal SSAO (enableNormalPass) instead of finite-difference cross(dpdx, dpdy)
- *   to eliminate zero-area triangle NaNs from feeding into Bloom mipmapBlur.
- * - LITE: Native Three.js ACESFilmicToneMapping (zero extra FBO overhead)
- * - BALANCED: SSAO, controlled Bloom, Vignette, ACES_FILMIC ToneMapping
- * - ULTRA: Higher-sample SSAO, controlled Bloom, camera-gated DepthOfField, Vignette, ACES_FILMIC
+ * Profile-calibrated post-processing pipeline (constant-pass, zero rebuild flicker):
+ * - Avoids expensive per-frame N8AO / NormalPass whole-city double renders that cause stutter
+ *   and square artifacts, relying instead on genuine surface cavity aoMaps & shader crevice AO.
+ * - Keeps EffectComposer child tree static per qualityPreset (never tears down passes mid-transition)
+ *   and uses BlendFunction.SKIP to zero out DoF overhead cleanly during free navigation.
  */
 export function CinematicPostProcessing() {
   const settings = useWorldStore((s) => s.settings);
-  const experienceState = useWorldStore((s) => s.experienceState);
-  const cameraMode = useWorldStore((s) => s.cameraMode);
   const { gl } = useThree();
 
   const theme = LIGHTING_THEMES[settings.timeOfDay];
   const quality = QUALITY_CONFIGS[settings.qualityPreset];
   const useComposer = quality.enableAO || quality.enableBloom;
-
-  // Mount DepthOfField strictly in ULTRA dedicated focus modes (prevents DoF CoC buffer artifacts in free explore)
-  const mountDofPass =
-    quality.enableDoF &&
-    (experienceState === 'intro' ||
-      cameraMode === 'focus_object' ||
-      experienceState === 'project_inspect' ||
-      experienceState === 'exploded');
 
   useEffect(() => {
     gl.toneMapping = useComposer ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
@@ -154,26 +149,8 @@ export function CinematicPostProcessing() {
   return (
     <EffectComposer
       key={`composer_${settings.qualityPreset}`}
-      enableNormalPass={quality.enableAO}
       multisampling={0}
     >
-      {quality.enableAO ? (
-        <SSAO
-          blendFunction={BlendFunction.MULTIPLY}
-          samples={settings.qualityPreset === 'ULTRA' ? 16 : 8}
-          rings={4}
-          distanceThreshold={0.78}
-          distanceFalloff={0.14}
-          rangeThreshold={0.002}
-          rangeFalloff={0.0005}
-          luminanceInfluence={0.58}
-          radius={0.04}
-          bias={0.025}
-          intensity={theme.aoIntensity * 1.15}
-        />
-      ) : (
-        <></>
-      )}
       <Bloom
         mipmapBlur
         levels={settings.qualityPreset === 'ULTRA' ? 4 : 3}
@@ -186,7 +163,7 @@ export function CinematicPostProcessing() {
         }
         radius={theme.bloomRadius}
       />
-      {mountDofPass ? <DepthOfFieldController qualityPreset={settings.qualityPreset} /> : <></>}
+      {quality.enableDoF ? <DepthOfFieldController qualityPreset={settings.qualityPreset} /> : <></>}
       <Vignette eskil={false} offset={0.24} darkness={0.32} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>

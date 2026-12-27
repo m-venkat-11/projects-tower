@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, quantize } from '@gltf-transform/functions';
+import { dedup, meshopt, prune } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
 const OUT_DIR = path.resolve('public/models/projects');
@@ -946,7 +946,6 @@ for (const [filename, spec] of Object.entries(BUILDERS)) {
   await doc.transform(
     prune(),
     dedup(),
-    quantize(),
     meshopt({ encoder: MeshoptEncoder, level: 'medium' })
   );
 

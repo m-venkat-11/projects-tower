@@ -15,7 +15,12 @@ import { PlanarReflectiveSurface } from '../rendering/PlanarReflectiveSurface';
  */
 export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, number]> }) {
   const qualityPreset = useWorldStore((s) => s.settings.qualityPreset);
+  const experienceState = useWorldStore((s) => s.experienceState);
   const quality = QUALITY_CONFIGS[qualityPreset];
+  const isOutdoorPlazaVisible =
+    experienceState === 'city' ||
+    experienceState === 'tower_approach' ||
+    experienceState === 'intro';
 
   const plazaTex = useMemo(
     () => createPlazaGraniteTextures(16, 12, qualityPreset),
@@ -184,12 +189,13 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
             color="#153954"
             roughness={0.07}
             metalness={0.42}
-            mirror={0.58}
+            mirror={0.54}
             mixBlur={0.42}
-            mixStrength={1.25}
-            blur={[180, 48]}
+            mixStrength={1.2}
+            blur={[140, 40]}
             depthScale={0}
             envMapIntensity={1.65}
+            forceFallback={!isOutdoorPlazaVisible}
           />
         </mesh>
       )}

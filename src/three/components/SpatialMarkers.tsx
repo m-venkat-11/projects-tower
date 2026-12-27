@@ -119,7 +119,7 @@ export function SpatialMarkers() {
                 key={comp.id}
                 position={[
                   ax + cx * PROJECT_OBJECT_SCALE,
-                  ay + cy * PROJECT_OBJECT_SCALE + 0.68,
+                  ay + Math.min(2.15, (cy + 1.08) * PROJECT_OBJECT_SCALE),
                   az + cz * PROJECT_OBJECT_SCALE,
                 ]}
               >

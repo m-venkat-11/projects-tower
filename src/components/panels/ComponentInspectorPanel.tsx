@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Minimize2, Pencil, Sparkles } from 'lucide-react';
-import { TOWER_FLOORS } from '../../data/defaultPortfolio';
+import { TOWER_FLOORS, computeProjectInspectCameraPose } from '../../data/defaultPortfolio';
 import { useWorldStore } from '../../store/useWorldStore';
 
 export function ComponentInspectorPanel() {
@@ -14,6 +14,7 @@ export function ComponentInspectorPanel() {
   const selectComponent = useWorldStore((s) => s.selectComponent);
   const inspectProject = useWorldStore((s) => s.inspectProject);
   const selectFloor = useWorldStore((s) => s.selectFloor);
+  const requestCameraTransition = useWorldStore((s) => s.requestCameraTransition);
   const openProjectManager = useWorldStore((s) => s.openProjectManager);
   const exitTowerToCity = useWorldStore((s) => s.exitTowerToCity);
   const launchExternalUrl = useWorldStore((s) => s.launchExternalUrl);
@@ -164,6 +165,16 @@ export function ComponentInspectorPanel() {
               onClick={() => {
                 selectComponent(null);
                 setProjectExplodedState('collapsing');
+                requestCameraTransition(
+                  computeProjectInspectCameraPose(
+                    project.anchorPosition,
+                    [0, 0, 0],
+                    false,
+                    project.floorIndex,
+                    project.anchorRotationY ?? Math.PI / 2
+                  ),
+                  'focus_object'
+                );
               }}
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-400/20 px-3 py-2 text-xs font-semibold text-amber-200 ring-1 ring-amber-400/40 transition hover:bg-amber-400/30 disabled:opacity-50"
             >
