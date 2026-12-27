@@ -18,7 +18,7 @@ export function RiverWater() {
   const waterObj = useMemo(() => {
     if (!quality.enablePlanarReflections) return null;
     const res = settings.qualityPreset === 'ULTRA' ? 384 : 256;
-    const geo = new THREE.PlaneGeometry(3600, 3600);
+    const geo = new THREE.CircleGeometry(2150, 72);
     const water = new Water(geo, {
       textureWidth: res,
       textureHeight: res,
@@ -81,7 +81,7 @@ export function RiverWater() {
         position={[0, -1.5, 0]}
         name="Zone_D_Waterways_Lite"
       >
-        <planeGeometry args={[4200, 4200]} />
+        <circleGeometry args={[2150, 72]} />
         <meshStandardMaterial
           color={theme.waterColor}
           normalMap={normalsTex}

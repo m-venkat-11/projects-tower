@@ -185,8 +185,8 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
 
       const isPark = parkKeys.has(key);
       sidewalks.push({
-        position: [blockX, sidewalkHeight / 2 + 0.02, blockZ],
-        scale: [blockW, sidewalkHeight, blockD],
+        position: [blockX, 0.08, blockZ],
+        scale: [blockW, 0.36, blockD],
         isPark,
       });
 
@@ -464,10 +464,10 @@ export function generateManhattanLayout(quality: QualityPreset): CityLayout {
       for (let rz = -rowLimitZ; rz <= rowLimitZ; rz += colStep) {
         const bz = rz * outerPitchZ;
 
-        // Every outer-borough city block sits cleanly above asphalt on raised concrete sidewalk pad
+        // Every outer-borough city block sits firmly embedded into roadbed (no 2cm gap flicker!)
         sidewalks.push({
-          position: [bx, sidewalkHeight / 2 + 0.02, bz],
-          scale: [outerBlockW, sidewalkHeight, outerBlockD],
+          position: [bx, 0.08, bz],
+          scale: [outerBlockW, 0.36, outerBlockD],
           isPark: false,
         });
 

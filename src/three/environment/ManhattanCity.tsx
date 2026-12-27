@@ -135,8 +135,8 @@ function WaterfrontExpressway({
         <meshStandardMaterial color="#343840" roughness={0.82} metalness={0.1} />
       </mesh>
       {[-6.05, 0, 6.05].map((bx) => (
-        <mesh key={bx} position={[bx, 2.68, 0]}>
-          <boxGeometry args={[bx === 0 ? 0.45 : 0.35, 0.72, 680]} />
+        <mesh key={bx} position={[bx, 2.71, 0]}>
+          <boxGeometry args={[bx === 0 ? 0.45 : 0.35, 0.72, 678]} />
           <meshStandardMaterial color="#7d8187" roughness={0.84} />
         </mesh>
       ))}
@@ -592,43 +592,45 @@ export function ManhattanCity() {
       {/* Real-time Wave-Normal Reflective Rivers (East & Hudson) */}
       <RiverWater />
 
-      {/* Outer Borough Urban Peninsulas (Brooklyn / LIC + New Jersey) with Seawalls, Esplanades & Pilings */}
+      {/* Outer Borough Urban Peninsulas (Brooklyn / LIC + New Jersey) with Grounded Seawalls & No Coplanar Overlaps */}
       <group name="Zone_D_OuterLandmasses">
         {[1, -1].map((bankSign) => (
           <group key={bankSign}>
-            {/* Concrete waterfront bulkhead seawall rising cleanly out of East & Hudson Rivers */}
-            <mesh position={[bankSign * 920, -0.82, 0]} receiveShadow>
-              <boxGeometry args={[1200, 1.55, 3400]} />
-              <meshStandardMaterial color="#3c424c" roughness={0.92} />
+            {/* Concrete waterfront bulkhead seawall cleanly recessed well below roadway plane */}
+            <mesh position={[bankSign * 530, -1.08, 0]} receiveShadow>
+              <boxGeometry args={[420, 1.5, 1160]} />
+              <meshStandardMaterial color="#373d47" roughness={0.92} />
             </mesh>
-            {/* Outer-borough asphalt deck cleanly offset below waterfront sidewalks & greenways */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSign * 920, -0.04, 0]} receiveShadow>
-              <planeGeometry args={[1196, 3390]} />
+            {/* Outer-borough urban ground plane cleanly separated (+0.31m) above bulkhead top */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSign * 530, -0.02, 0]} receiveShadow>
+              <planeGeometry args={[414, 1154]} />
               <meshStandardMaterial
-                map={asphaltTex.map}
-                color="#4d535e"
+                color="#414752"
                 roughness={0.92}
-                metalness={0.04}
+                metalness={0.03}
+                polygonOffset
+                polygonOffsetFactor={1}
+                polygonOffsetUnits={1}
               />
             </mesh>
-            {/* Stone riverfront coping edge along bulkhead */}
-            <mesh position={[bankSign * 321, 0.08, 0]}>
-              <boxGeometry args={[2.2, 0.36, 3400]} />
-              <meshStandardMaterial color="#8f9499" roughness={0.78} />
+            {/* Stone riverfront coping edge anchored down below waterline */}
+            <mesh position={[bankSign * 320.6, -0.61, 0]}>
+              <boxGeometry args={[2.4, 1.98, 1162]} />
+              <meshStandardMaterial color="#8f9499" roughness={0.8} />
             </mesh>
-            {/* Waterfront landscaped greenway esplanade lining both outer banks */}
-            <mesh position={[bankSign * 332, 0.16, 0]} receiveShadow>
-              <boxGeometry args={[18, 0.34, 2400]} />
+            {/* Waterfront landscaped greenway esplanade seated firmly through outer deck */}
+            <mesh position={[bankSign * 331.5, -0.015, 0]} receiveShadow>
+              <boxGeometry args={[17, 0.47, 1140]} />
               <meshStandardMaterial color="#354b35" roughness={0.95} />
             </mesh>
             {/* Outer-borough waterfront ferry piers supported on grounded timber pilings */}
             {[-275, -145, 10, 275].map((pz) => (
               <group key={pz} position={[bankSign * 308, 0, pz]}>
                 <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
-                  <boxGeometry args={[30, 0.58, 14]} />
+                  <boxGeometry args={[26, 0.58, 14]} />
                   <meshStandardMaterial color="#595651" roughness={0.86} />
                 </mesh>
-                {[-12, -4, 4, 12].map((dx) =>
+                {[-10, -3.5, 3.5, 10].map((dx) =>
                   [-5.2, 5.2].map((dz) => (
                     <mesh key={`${dx}-${dz}`} position={[dx, -1.0, dz]}>
                       <cylinderGeometry args={[0.36, 0.42, 2.2, 6]} />
@@ -668,8 +670,8 @@ export function ManhattanCity() {
         ))}
       </group>
 
-      {/* Manhattan Concrete Bulkhead & Island Roadway Base (World-aligned Weathered Asphalt!) */}
-      <mesh position={[0, -1.0, 0]} receiveShadow name="Zone_C_Seawall">
+      {/* Manhattan Concrete Bulkhead & Island Roadway Base (Zero Coplanar Seawall/Esplanade Overlap) */}
+      <mesh position={[0, -1.08, 0]} receiveShadow name="Zone_C_Seawall">
         <boxGeometry args={[MANHATTAN_GRID.islandW + 6, 1.5, MANHATTAN_GRID.islandD + 6]} />
         <meshStandardMaterial color="#3c414a" roughness={0.86} />
       </mesh>
@@ -685,24 +687,27 @@ export function ManhattanCity() {
           roughness={0.86}
           metalness={quality.enableWetRoads ? 0.14 : 0.06}
           envMapIntensity={quality.enableWetRoads ? 1.28 : 0.9}
+          polygonOffset
+          polygonOffsetFactor={1}
+          polygonOffsetUnits={1}
         />
       </mesh>
 
-      {/* Waterfront Green Esplanade Promenades & River Piers */}
+      {/* Waterfront Green Esplanade Promenades & River Piers (firmly seated below y=0 roadbed & outside seawall) */}
       {[-226, 226].map((ex) => (
-        <mesh key={ex} position={[ex, 0.18, 0]} receiveShadow>
-          <boxGeometry args={[5.5, 0.36, 680]} />
+        <mesh key={ex} position={[ex, 0.06, 0]} receiveShadow>
+          <boxGeometry args={[5.6, 0.56, 680]} />
           <meshStandardMaterial color="#325233" roughness={0.9} />
         </mesh>
       ))}
       {[-220, -80, 80, 220].map((pz) => (
         <group key={`pier-${pz}`}>
-          <mesh position={[246, 0.3, pz]} castShadow receiveShadow>
-            <boxGeometry args={[34, 0.65, 14]} />
+          <mesh position={[248, 0.16, pz]} castShadow receiveShadow>
+            <boxGeometry args={[32, 0.72, 14]} />
             <meshStandardMaterial color="#4a4845" roughness={0.86} />
           </mesh>
-          <mesh position={[-246, 0.3, pz + 30]} castShadow receiveShadow>
-            <boxGeometry args={[34, 0.65, 14]} />
+          <mesh position={[-248, 0.16, pz + 30]} castShadow receiveShadow>
+            <boxGeometry args={[32, 0.72, 14]} />
             <meshStandardMaterial color="#4a4845" roughness={0.86} />
           </mesh>
         </group>

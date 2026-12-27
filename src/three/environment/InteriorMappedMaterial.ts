@@ -219,7 +219,7 @@ export function patchInteriorMappedShader(
        float imGrain = 0.8;
 
        if (isRoofOrBottomIM) {
-         vec3 roofSample = texture2D(uRoofTex, fract(vWorldPosIM.xz * 0.045)).rgb;
+         vec3 roofSample = texture2D(uRoofTex, vWorldPosIM.xz * 0.045).rgb;
          // Subtle roof parapet rim AO without dirty stains
          float roofEdgeAO = mix(0.86, 1.0, smoothstep(0.0, 0.08, min(min(vWallMetricUvIM.x, 1.0 - vWallMetricUvIM.x), min(vWallMetricUvIM.y, 1.0 - vWallMetricUvIM.y))));
          diffuseColor.rgb *= roofSample * roofEdgeAO;
@@ -240,23 +240,24 @@ export function patchInteriorMappedShader(
          vec2 cellUv = fract(bayCoord);
          imCellUv = cellUv;
 
-         // Refined anti-aliased mullions & spandrels with recessed lintel shadow
+         // Derivative-aware anti-aliased mullions & spandrels (prevents horizon sub-pixel window shimmer!)
+         vec2 pixelFootprint = clamp(fwidth(bayCoord), vec2(0.028), vec2(0.45));
+         float aaFade = clamp(1.0 - max(pixelFootprint.x, pixelFootprint.y) * 1.35, 0.12, 1.0);
          float mThick = mix(uMullionThick, uMullionThick * 0.48, isStorefront);
-         float edgeSoft = 0.028;
-         float frameX = smoothstep(mThick, mThick + edgeSoft, cellUv.x)
-                      * smoothstep(mThick, mThick + edgeSoft, 1.0 - cellUv.x);
+         float frameX = smoothstep(mThick, mThick + pixelFootprint.x, cellUv.x)
+                      * smoothstep(mThick, mThick + pixelFootprint.x, 1.0 - cellUv.x);
          float bottomSill = mix(mThick * 0.9, 0.08, isStorefront);
          float topHeader = mix(mThick * 1.15, 0.14, isStorefront);
-         float frameY = smoothstep(bottomSill, bottomSill + edgeSoft, cellUv.y)
-                      * smoothstep(topHeader, topHeader + edgeSoft, 1.0 - cellUv.y);
-         imIsWindow = frameX * frameY * (1.0 - isMechFloor) * (1.0 - isCorniceBand);
+         float frameY = smoothstep(bottomSill, bottomSill + pixelFootprint.y, cellUv.y)
+                      * smoothstep(topHeader, topHeader + pixelFootprint.y, 1.0 - cellUv.y);
+         imIsWindow = mix(0.42, frameX * frameY, aaFade) * (1.0 - isMechFloor) * (1.0 - isCorniceBand);
 
          // Subtle masonry/metal micro-grain so stone & brick have authentic architectural texture
          imGrain = texture2D(uMasonryTex, vWallMetricUvIM * 0.22).r;
          vec3 frameCol = mix(uFrameColor, uSpandrelDark, isStorefront * 0.58) * (0.8 + 0.3 * imGrain);
          float isPilaster = step(0.88, fract(bayCoord.x * 0.333));
          frameCol *= mix(1.0, 1.06, isPilaster);
-         float louverStripes = 0.68 + 0.32 * sin(wallY * 14.0);
+         float louverStripes = 0.68 + 0.32 * sin(wallY * 14.0) * aaFade;
          frameCol = mix(frameCol, uSpandrelDark * 0.8 * louverStripes, isMechFloor);
 
          vec3 viewDir = normalize(vWorldPosIM - cameraPosition);
