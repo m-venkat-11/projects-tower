@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getTowerExplodeFloorShiftY } from '../../data/defaultPortfolio';
-import { LIGHTING_THEMES } from '../../themes/tokens';
+import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
 import type { PortfolioProject } from '../../types/worldport';
 import {
@@ -10,6 +10,7 @@ import {
   createContactShadowTexture,
   createTravertineFloorPBR,
   createWarmOakPlankPBR,
+  type ArchvizPBRSet,
 } from '../../utils/archvizTextures';
 import {
   createDisplayCardTexture,
@@ -19,6 +20,7 @@ import {
 import { getProjectsOnFloorPage } from '../../utils/projectLayout';
 import { GlbProp } from '../components/GlbProp';
 import { IronSpiderSuit } from '../tower/IronSpiderSuit';
+import { PlanarReflectiveSurface } from '../rendering/PlanarReflectiveSurface';
 
 /**
  * Tailored low-profile woven architectural rug with contrasting mitered trim band.
@@ -174,12 +176,16 @@ function InteriorRoomShell({
   coveColor = '#fff0d9',
   pilasterCount = 5,
   slatMap,
+  enableNormalMaps = true,
+  enableAO = true,
 }: {
   radius: number;
   wallHeight?: number;
   coveColor?: string;
   pilasterCount?: number;
-  slatMap?: { map: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture };
+  slatMap?: ArchvizPBRSet;
+  enableNormalMaps?: boolean;
+  enableAO?: boolean;
 }) {
   const thetaStart = Math.PI * 0.88;
   const thetaLength = Math.PI * 0.78;
@@ -211,8 +217,10 @@ function InteriorRoomShell({
         <meshStandardMaterial
           map={slatMap?.map}
           roughnessMap={slatMap?.roughnessMap}
-          bumpMap={slatMap?.bumpMap}
-          bumpScale={0.06}
+          normalMap={enableNormalMaps ? slatMap?.normalMap : undefined}
+          normalScale={new THREE.Vector2(0.45, 0.45)}
+          aoMap={enableAO ? slatMap?.aoMap : undefined}
+          aoMapIntensity={0.68}
           color={slatMap ? '#ffffff' : '#6e4b32'}
           roughness={0.68}
           metalness={0.08}
@@ -406,10 +414,20 @@ export function TowerInteriors() {
 
   const floorPageByIndex = useWorldStore((s) => s.floorPageByIndex);
   const theme = LIGHTING_THEMES[settings.timeOfDay];
+  const quality = QUALITY_CONFIGS[settings.qualityPreset];
 
-  const travertinePbr = useMemo(() => createTravertineFloorPBR(4, 4), []);
-  const oakPbr = useMemo(() => createWarmOakPlankPBR(3, 3), []);
-  const slatPbr = useMemo(() => createAcousticSlatWallPBR(7, 1), []);
+  const travertinePbr = useMemo(
+    () => createTravertineFloorPBR(4, 4, settings.qualityPreset),
+    [settings.qualityPreset]
+  );
+  const oakPbr = useMemo(
+    () => createWarmOakPlankPBR(3, 3, settings.qualityPreset),
+    [settings.qualityPreset]
+  );
+  const slatPbr = useMemo(
+    () => createAcousticSlatWallPBR(7, 1, settings.qualityPreset),
+    [settings.qualityPreset]
+  );
   const contactShadowTex = useMemo(() => createContactShadowTexture(), []);
   const woodTex = oakPbr.map;
 
@@ -543,18 +561,19 @@ export function TowerInteriors() {
   // Persistent dual-light interior rig avoids mounting/unmounting pointLights (zero shader recompile stalls!)
   const interiorLightSpec = useMemo(() => {
     const isNight = settings.timeOfDay === 'twilight';
+    const isBlueHour = settings.timeOfDay === 'blue_hour';
     const isSunset = settings.timeOfDay === 'golden_hour';
-    const timeFactor = isNight ? 1.75 : isSunset ? 1.2 : 1.0;
+    const timeFactor = isNight ? 1.75 : isBlueHour ? 1.45 : isSunset ? 1.2 : 1.0;
     if (selectedFloorIndex === null && towerExplodedState === 'idle') {
       return {
         keyPos: [2, 22, 4] as [number, number, number],
         keyColor: '#ffe0b3',
-        keyIntensity: isNight ? 62 : 20 * timeFactor,
+        keyIntensity: isNight ? 62 : isBlueHour ? 42 : 20 * timeFactor,
         keyDistance: 78,
         keyDecay: 1.2,
         fillPos: [2, 68, 4] as [number, number, number],
         fillColor: '#ffe8c8',
-        fillIntensity: isNight ? 66 : 16 * timeFactor,
+        fillIntensity: isNight ? 66 : isBlueHour ? 44 : 16 * timeFactor,
         fillDistance: 78,
         fillDecay: 1.2,
       };
@@ -634,13 +653,21 @@ export function TowerInteriors() {
       <group position={[0, 2.88 + floorShiftY(0), 0]} name="Interior_Floor_0_About">
         <mesh position={[-0.4, 0.04, 0]} receiveShadow>
           <cylinderGeometry args={[11.4, 11.4, 0.08, 48]} />
-          <meshStandardMaterial
+          <PlanarReflectiveSurface
+            color="#f5f1ea"
             map={travertinePbr.map}
             roughnessMap={travertinePbr.roughnessMap}
-            bumpMap={travertinePbr.bumpMap}
-            bumpScale={0.02}
-            roughness={0.42}
+            normalMap={travertinePbr.normalMap}
+            normalScale={[0.26, 0.26]}
+            aoMap={travertinePbr.aoMap}
+            aoMapIntensity={0.62}
+            roughness={0.34}
             metalness={0.08}
+            mirror={0.32}
+            mixBlur={0.78}
+            mixStrength={0.68}
+            blur={[260, 80]}
+            forceFallback={!(selectedFloorIndex === 0 || experienceState === 'tower_approach')}
           />
         </mesh>
         <mesh position={[0.4, 0.1, 2.8]} receiveShadow>
@@ -648,13 +675,23 @@ export function TowerInteriors() {
           <meshStandardMaterial
             map={oakPbr.map}
             roughnessMap={oakPbr.roughnessMap}
-            bumpMap={oakPbr.bumpMap}
-            bumpScale={0.02}
+            normalMap={quality.enableNormalMaps ? oakPbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.32, 0.32)}
+            aoMap={quality.enableAO ? oakPbr.aoMap : null}
+            aoMapIntensity={0.58}
             roughness={0.48}
             metalness={0.05}
           />
         </mesh>
-        <InteriorRoomShell radius={11.1} wallHeight={7.6} coveColor="#ffe8c9" pilasterCount={6} slatMap={slatPbr} />
+        <InteriorRoomShell
+          radius={11.1}
+          wallHeight={7.6}
+          coveColor="#ffe8c9"
+          pilasterCount={6}
+          slatMap={slatPbr}
+          enableNormalMaps={quality.enableNormalMaps}
+          enableAO={quality.enableAO}
+        />
         <ElevatorVestibuleFrame />
 
         {/* Architectural Backlit Identity Wall Grounded on Brushed Titanium Credenza Plinth */}
@@ -751,8 +788,10 @@ export function TowerInteriors() {
           <meshStandardMaterial
             map={travertinePbr.map}
             roughnessMap={travertinePbr.roughnessMap}
-            bumpMap={travertinePbr.bumpMap}
-            bumpScale={0.02}
+            normalMap={quality.enableNormalMaps ? travertinePbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.32, 0.32)}
+            aoMap={quality.enableAO ? travertinePbr.aoMap : null}
+            aoMapIntensity={0.62}
             roughness={0.42}
             metalness={0.08}
           />
@@ -762,12 +801,22 @@ export function TowerInteriors() {
           <meshStandardMaterial
             map={oakPbr.map}
             roughnessMap={oakPbr.roughnessMap}
-            bumpMap={oakPbr.bumpMap}
-            bumpScale={0.02}
+            normalMap={quality.enableNormalMaps ? oakPbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.32, 0.32)}
+            aoMap={quality.enableAO ? oakPbr.aoMap : null}
+            aoMapIntensity={0.58}
             roughness={0.48}
           />
         </mesh>
-        <InteriorRoomShell radius={10.1} wallHeight={8.6} coveColor="#fff0d9" pilasterCount={5} slatMap={slatPbr} />
+        <InteriorRoomShell
+          radius={10.1}
+          wallHeight={8.6}
+          coveColor="#fff0d9"
+          pilasterCount={5}
+          slatMap={slatPbr}
+          enableNormalMaps={quality.enableNormalMaps}
+          enableAO={quality.enableAO}
+        />
         <ElevatorVestibuleFrame />
 
         {/* Rear Wall Exhibition Directory Banner Anchored to Twin Floor Stanchions */}
@@ -851,17 +900,35 @@ export function TowerInteriors() {
           <meshStandardMaterial
             map={travertinePbr.map}
             roughnessMap={travertinePbr.roughnessMap}
-            bumpMap={travertinePbr.bumpMap}
-            bumpScale={0.02}
+            normalMap={quality.enableNormalMaps ? travertinePbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.32, 0.32)}
+            aoMap={quality.enableAO ? travertinePbr.aoMap : null}
+            aoMapIntensity={0.62}
             roughness={0.42}
             metalness={0.08}
           />
         </mesh>
         <mesh position={[0.4, 0.09, 0]} receiveShadow>
           <boxGeometry args={[11.2, 0.04, 10.2]} />
-          <meshStandardMaterial map={woodTex} roughness={0.5} />
+          <meshStandardMaterial
+            map={woodTex}
+            roughnessMap={oakPbr.roughnessMap}
+            normalMap={quality.enableNormalMaps ? oakPbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.3, 0.3)}
+            aoMap={quality.enableAO ? oakPbr.aoMap : null}
+            aoMapIntensity={0.58}
+            roughness={0.5}
+          />
         </mesh>
-        <InteriorRoomShell radius={9.4} wallHeight={7.2} coveColor="#e0f2fe" pilasterCount={5} slatMap={slatPbr} />
+        <InteriorRoomShell
+          radius={9.4}
+          wallHeight={7.2}
+          coveColor="#e0f2fe"
+          pilasterCount={5}
+          slatMap={slatPbr}
+          enableNormalMaps={quality.enableNormalMaps}
+          enableAO={quality.enableAO}
+        />
         <ElevatorVestibuleFrame />
 
         {/* Rear Brushed Steel Telemetry Server Cabinets supporting upper wall skill screens */}
@@ -974,13 +1041,23 @@ export function TowerInteriors() {
           <meshStandardMaterial
             map={travertinePbr.map}
             roughnessMap={travertinePbr.roughnessMap}
-            bumpMap={travertinePbr.bumpMap}
-            bumpScale={0.02}
+            normalMap={quality.enableNormalMaps ? travertinePbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.32, 0.32)}
+            aoMap={quality.enableAO ? travertinePbr.aoMap : null}
+            aoMapIntensity={0.62}
             roughness={0.42}
             metalness={0.08}
           />
         </mesh>
-        <InteriorRoomShell radius={7.9} wallHeight={7.0} coveColor="#fef3c7" pilasterCount={5} slatMap={slatPbr} />
+        <InteriorRoomShell
+          radius={7.9}
+          wallHeight={7.0}
+          coveColor="#fef3c7"
+          pilasterCount={5}
+          slatMap={slatPbr}
+          enableNormalMaps={quality.enableNormalMaps}
+          enableAO={quality.enableAO}
+        />
         <ElevatorVestibuleFrame />
 
         {displayTextures.achievements.map((tex, idx) => {
@@ -1041,17 +1118,35 @@ export function TowerInteriors() {
           <meshStandardMaterial
             map={travertinePbr.map}
             roughnessMap={travertinePbr.roughnessMap}
-            bumpMap={travertinePbr.bumpMap}
-            bumpScale={0.02}
+            normalMap={quality.enableNormalMaps ? travertinePbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.32, 0.32)}
+            aoMap={quality.enableAO ? travertinePbr.aoMap : null}
+            aoMapIntensity={0.62}
             roughness={0.42}
             metalness={0.08}
           />
         </mesh>
         <mesh position={[0.2, 0.09, 0]} receiveShadow>
           <boxGeometry args={[10.8, 0.04, 10.6]} />
-          <meshStandardMaterial map={woodTex} roughness={0.46} />
+          <meshStandardMaterial
+            map={woodTex}
+            roughnessMap={oakPbr.roughnessMap}
+            normalMap={quality.enableNormalMaps ? oakPbr.normalMap : null}
+            normalScale={new THREE.Vector2(0.3, 0.3)}
+            aoMap={quality.enableAO ? oakPbr.aoMap : null}
+            aoMapIntensity={0.58}
+            roughness={0.46}
+          />
         </mesh>
-        <InteriorRoomShell radius={7.9} wallHeight={7.0} coveColor="#d1fae5" pilasterCount={5} slatMap={slatPbr} />
+        <InteriorRoomShell
+          radius={7.9}
+          wallHeight={7.0}
+          coveColor="#d1fae5"
+          pilasterCount={5}
+          slatMap={slatPbr}
+          enableNormalMaps={quality.enableNormalMaps}
+          enableAO={quality.enableAO}
+        />
         <ElevatorVestibuleFrame />
 
         {/* Continuous Chronoline Rail Beam Linking All 3 Career Monoliths along rear wall */}
@@ -1112,10 +1207,25 @@ export function TowerInteriors() {
       {/* TOP FLOOR (Y=75.3): CONTACT — Luxury Penthouse (Ref Image 83ab5c97)   */}
       {/* ===================================================================== */}
       <group position={[4.5, 75.3 + floorShiftY(5), 0]} name="Interior_Floor_5_Contact">
-        {/* Warm Architectural Oak Floor */}
+        {/* Satin Polished European Oak Penthouse Deck with Selective Planar Reflections */}
         <mesh position={[2.2, 0.08, 0]} receiveShadow>
           <boxGeometry args={[24.2, 0.16, 15.6]} />
-          <meshStandardMaterial map={woodTex} roughness={0.46} metalness={0.06} />
+          <PlanarReflectiveSurface
+            color="#e7dfd2"
+            map={woodTex}
+            roughnessMap={oakPbr.roughnessMap}
+            normalMap={oakPbr.normalMap}
+            normalScale={[0.28, 0.28]}
+            aoMap={oakPbr.aoMap}
+            aoMapIntensity={0.6}
+            roughness={0.38}
+            metalness={0.06}
+            mirror={0.28}
+            mixBlur={0.82}
+            mixStrength={0.62}
+            blur={[260, 84]}
+            forceFallback={selectedFloorIndex !== 5 && !towerCutaway}
+          />
         </mesh>
         <ElevatorVestibuleFrame floorY={0.16} xPos={-7.42} />
 

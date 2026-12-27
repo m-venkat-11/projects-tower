@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import {
+  buildNormalAndAOMapsFromHeightCanvas,
+  getQualityTextureParams,
+} from '../three/rendering/PbrTexturePipeline';
+import type { QualityPreset } from '../types/worldport';
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -34,53 +39,90 @@ function configureTex(
   return tex;
 }
 
+function scaleCanvasIfNeeded(src: HTMLCanvasElement, targetSize: number): HTMLCanvasElement {
+  if (src.width === targetSize && src.height === targetSize) return src;
+  const [scaled, ctx] = makeCanvas(targetSize, targetSize);
+  ctx.drawImage(src, 0, 0, targetSize, targetSize);
+  return scaled;
+}
+
 export interface PBRTextureSet {
   map: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
+  normalMap: THREE.DataTexture;
+  aoMap: THREE.DataTexture;
   dispose: () => void;
 }
 
 /**
  * Tileable weathered Manhattan asphalt (aggregate grain, longitudinal tire wear polish,
- * tar patch seams) with matching roughness & bump maps.
+ * damp road patches, tar repair seams) with albedo, roughness, tangent-space normal,
+ * cavity AO, and bump maps scaled by rendering profile.
  */
-export function createAsphaltTextures(repeatX = 18, repeatY = 26): PBRTextureSet {
-  const size = 512;
-  const [cCan, cCtx] = makeCanvas(size, size);
-  const [rCan, rCtx] = makeCanvas(size, size);
-  const [bCan, bCtx] = makeCanvas(size, size);
+export function createAsphaltTextures(
+  repeatX = 18,
+  repeatY = 26,
+  quality: QualityPreset = 'ULTRA'
+): PBRTextureSet {
+  const q = getQualityTextureParams(quality);
+  const size = Math.max(128, Math.round(512 * q.resolutionScale));
+  const [cCan, cCtx] = makeCanvas(512, 512);
+  const [rCan, rCtx] = makeCanvas(512, 512);
+  const [bCan, bCtx] = makeCanvas(512, 512);
   const rand = makePrng(4001);
 
-  // Base warm-charcoal asphalt (real weathered road is NOT pure #000000!)
+  // Base weathered warm-charcoal asphalt
   cCtx.fillStyle = '#2d3138';
-  cCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#d4d4d4'; // Rough matte aggregate (~0.83)
-  rCtx.fillRect(0, 0, size, size);
+  cCtx.fillRect(0, 0, 512, 512);
+  rCtx.fillStyle = '#d6d6d6'; // Rough matte aggregate (~0.84)
+  rCtx.fillRect(0, 0, 512, 512);
   bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, size, size);
+  bCtx.fillRect(0, 0, 512, 512);
 
-  // Subtle longitudinal tire-track wear lanes (slightly darker & glossier)
+  // Subtle longitudinal tire-track wear lanes (slightly darker & smoother)
   for (const tx of [105, 190, 322, 407]) {
     const gradC = cCtx.createLinearGradient(tx - 32, 0, tx + 32, 0);
     gradC.addColorStop(0, 'rgba(20, 22, 26, 0)');
-    gradC.addColorStop(0.5, 'rgba(18, 20, 24, 0.34)');
+    gradC.addColorStop(0.5, 'rgba(18, 20, 24, 0.36)');
     gradC.addColorStop(1, 'rgba(20, 22, 26, 0)');
     cCtx.fillStyle = gradC;
-    cCtx.fillRect(tx - 32, 0, 64, size);
+    cCtx.fillRect(tx - 32, 0, 64, 512);
 
     const gradR = rCtx.createLinearGradient(tx - 30, 0, tx + 30, 0);
-    gradR.addColorStop(0, 'rgba(120, 120, 120, 0)');
-    gradR.addColorStop(0.5, 'rgba(85, 85, 85, 0.55)');
-    gradR.addColorStop(1, 'rgba(120, 120, 120, 0)');
+    gradR.addColorStop(0, 'rgba(128, 128, 128, 0)');
+    gradR.addColorStop(0.5, 'rgba(72, 72, 72, 0.62)');
+    gradR.addColorStop(1, 'rgba(128, 128, 128, 0)');
     rCtx.fillStyle = gradR;
-    rCtx.fillRect(tx - 30, 0, 60, size);
+    rCtx.fillRect(tx - 30, 0, 60, 512);
   }
 
-  // Fine mineral aggregate stone speckle (color + bump)
+  // Subtle damp/wet micro-sheen patches along gutter edges & wheel tracks (ULTRA/BALANCED)
+  if (q.enableWetRoads) {
+    for (let w = 0; w < 6; w++) {
+      const wx = (w % 2 === 0 ? 78 : 378) + (rand() - 0.5) * 44;
+      const wy = rand() * 512;
+      const radius = 36 + rand() * 48;
+      const wetGrad = rCtx.createRadialGradient(wx, wy, 4, wx, wy, radius);
+      wetGrad.addColorStop(0, 'rgba(42, 42, 42, 0.72)');
+      wetGrad.addColorStop(0.55, 'rgba(74, 74, 74, 0.42)');
+      wetGrad.addColorStop(1, 'rgba(160, 160, 160, 0)');
+      rCtx.fillStyle = wetGrad;
+      rCtx.fillRect(wx - radius, wy - radius, radius * 2, radius * 2);
+
+      // Damp asphalt also darkens slightly in albedo
+      const tintGrad = cCtx.createRadialGradient(wx, wy, 4, wx, wy, radius);
+      tintGrad.addColorStop(0, 'rgba(16, 18, 22, 0.34)');
+      tintGrad.addColorStop(1, 'rgba(16, 18, 22, 0)');
+      cCtx.fillStyle = tintGrad;
+      cCtx.fillRect(wx - radius, wy - radius, radius * 2, radius * 2);
+    }
+  }
+
+  // Fine mineral aggregate stone speckle (color + bump height)
   for (let i = 0; i < 16000; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
+    const x = rand() * 512;
+    const y = rand() * 512;
     const s = 1 + (rand() > 0.85 ? 1.6 : 0.8);
     const v = 30 + Math.floor(rand() * 44);
     cCtx.fillStyle = `rgb(${v}, ${v + 2}, ${v + 5})`;
@@ -91,10 +133,10 @@ export function createAsphaltTextures(repeatX = 18, repeatY = 26): PBRTextureSet
     bCtx.fillRect(x, y, s, s);
   }
 
-  // Subtle asphalt repair patches & tar cracks
+  // Subtle asphalt repair patches & tar seams
   for (let p = 0; p < 4; p++) {
-    const px = rand() * (size - 90);
-    const py = rand() * (size - 90);
+    const px = rand() * 422;
+    const py = rand() * 422;
     const pw = 40 + rand() * 55;
     const ph = 35 + rand() * 60;
     cCtx.fillStyle = `rgba(34, 37, 43, ${0.35 + rand() * 0.2})`;
@@ -102,20 +144,38 @@ export function createAsphaltTextures(repeatX = 18, repeatY = 26): PBRTextureSet
     cCtx.strokeStyle = 'rgba(18, 20, 24, 0.55)';
     cCtx.lineWidth = 2;
     cCtx.strokeRect(px, py, pw, ph);
+    bCtx.strokeStyle = '#525252';
+    bCtx.lineWidth = 2;
+    bCtx.strokeRect(px, py, pw, ph);
   }
 
-  const map = configureTex(cCan, repeatX, repeatY, true);
-  const roughnessMap = configureTex(rCan, repeatX, repeatY, false);
-  const bumpMap = configureTex(bCan, repeatX, repeatY, false);
+  const cScaled = scaleCanvasIfNeeded(cCan, size);
+  const rScaled = scaleCanvasIfNeeded(rCan, size);
+  const bScaled = scaleCanvasIfNeeded(bCan, size);
+
+  const map = configureTex(cScaled, repeatX, repeatY, true, q.anisotropy);
+  const roughnessMap = configureTex(rScaled, repeatX, repeatY, false, q.anisotropy);
+  const bumpMap = configureTex(bScaled, repeatX, repeatY, false, q.anisotropy);
+  const { normalMap, aoMap, dispose: disposeNA } = buildNormalAndAOMapsFromHeightCanvas(bScaled, {
+    normalStrength: 2.35,
+    aoStrength: 1.3,
+    aoMin: 0.6,
+    repeatX,
+    repeatY,
+    anisotropy: q.anisotropy,
+  });
 
   return {
     map,
     roughnessMap,
     bumpMap,
+    normalMap,
+    aoMap,
     dispose: () => {
       map.dispose();
       roughnessMap.dispose();
       bumpMap.dispose();
+      disposeNA();
     },
   };
 }
@@ -124,22 +184,27 @@ export function createAsphaltTextures(repeatX = 18, repeatY = 26): PBRTextureSet
  * Tileable Midtown concrete pedestrian sidewalk flags with crisp expansion joints,
  * surface grit, and curb darkening along edges.
  */
-export function createSidewalkConcreteTextures(repeatX = 4, repeatY = 3): PBRTextureSet {
-  const size = 512;
-  const [cCan, cCtx] = makeCanvas(size, size);
-  const [rCan, rCtx] = makeCanvas(size, size);
-  const [bCan, bCtx] = makeCanvas(size, size);
+export function createSidewalkConcreteTextures(
+  repeatX = 4,
+  repeatY = 3,
+  quality: QualityPreset = 'ULTRA'
+): PBRTextureSet {
+  const q = getQualityTextureParams(quality);
+  const size = Math.max(128, Math.round(512 * q.resolutionScale));
+  const [cCan, cCtx] = makeCanvas(512, 512);
+  const [rCan, rCtx] = makeCanvas(512, 512);
+  const [bCan, bCtx] = makeCanvas(512, 512);
   const rand = makePrng(5107);
 
   cCtx.fillStyle = '#8b8d8e';
-  cCtx.fillRect(0, 0, size, size);
+  cCtx.fillRect(0, 0, 512, 512);
   rCtx.fillStyle = '#c8c8c8';
-  rCtx.fillRect(0, 0, size, size);
+  rCtx.fillRect(0, 0, 512, 512);
   bCtx.fillStyle = '#909090';
-  bCtx.fillRect(0, 0, size, size);
+  bCtx.fillRect(0, 0, 512, 512);
 
   const tiles = 8;
-  const step = size / tiles;
+  const step = 512 / tiles;
   for (let ty = 0; ty < tiles; ty++) {
     for (let tx = 0; tx < tiles; tx++) {
       const shade = 128 + Math.floor((rand() - 0.5) * 20);
@@ -162,20 +227,20 @@ export function createSidewalkConcreteTextures(repeatX = 4, repeatY = 3): PBRTex
     const p = i * step;
     cCtx.beginPath();
     cCtx.moveTo(p, 0);
-    cCtx.lineTo(p, size);
+    cCtx.lineTo(p, 512);
     cCtx.stroke();
     cCtx.beginPath();
     cCtx.moveTo(0, p);
-    cCtx.lineTo(size, p);
+    cCtx.lineTo(512, p);
     cCtx.stroke();
 
     bCtx.beginPath();
     bCtx.moveTo(p, 0);
-    bCtx.lineTo(p, size);
+    bCtx.lineTo(p, 512);
     bCtx.stroke();
     bCtx.beginPath();
     bCtx.moveTo(0, p);
-    bCtx.lineTo(size, p);
+    bCtx.lineTo(512, p);
     bCtx.stroke();
   }
 
@@ -183,21 +248,36 @@ export function createSidewalkConcreteTextures(repeatX = 4, repeatY = 3): PBRTex
   for (let i = 0; i < 6500; i++) {
     const v = 100 + Math.floor(rand() * 56);
     cCtx.fillStyle = `rgba(${v},${v},${v},0.16)`;
-    cCtx.fillRect(rand() * size, rand() * size, 2, 2);
+    cCtx.fillRect(rand() * 512, rand() * 512, 2, 2);
   }
 
-  const map = configureTex(cCan, repeatX, repeatY, true);
-  const roughnessMap = configureTex(rCan, repeatX, repeatY, false);
-  const bumpMap = configureTex(bCan, repeatX, repeatY, false);
+  const cScaled = scaleCanvasIfNeeded(cCan, size);
+  const rScaled = scaleCanvasIfNeeded(rCan, size);
+  const bScaled = scaleCanvasIfNeeded(bCan, size);
+
+  const map = configureTex(cScaled, repeatX, repeatY, true, q.anisotropy);
+  const roughnessMap = configureTex(rScaled, repeatX, repeatY, false, q.anisotropy);
+  const bumpMap = configureTex(bScaled, repeatX, repeatY, false, q.anisotropy);
+  const { normalMap, aoMap, dispose: disposeNA } = buildNormalAndAOMapsFromHeightCanvas(bScaled, {
+    normalStrength: 2.1,
+    aoStrength: 1.55,
+    aoMin: 0.56,
+    repeatX,
+    repeatY,
+    anisotropy: q.anisotropy,
+  });
 
   return {
     map,
     roughnessMap,
     bumpMap,
+    normalMap,
+    aoMap,
     dispose: () => {
       map.dispose();
       roughnessMap.dispose();
       bumpMap.dispose();
+      disposeNA();
     },
   };
 }
@@ -205,24 +285,29 @@ export function createSidewalkConcreteTextures(repeatX = 4, repeatY = 3): PBRTex
 /**
  * Architectural flamed granite pavers for the Central Midtown Tower Plaza.
  */
-export function createPlazaGraniteTextures(repeatX = 12, repeatY = 10): PBRTextureSet {
-  const size = 512;
-  const [cCan, cCtx] = makeCanvas(size, size);
-  const [rCan, rCtx] = makeCanvas(size, size);
-  const [bCan, bCtx] = makeCanvas(size, size);
+export function createPlazaGraniteTextures(
+  repeatX = 12,
+  repeatY = 10,
+  quality: QualityPreset = 'ULTRA'
+): PBRTextureSet {
+  const q = getQualityTextureParams(quality);
+  const size = Math.max(128, Math.round(512 * q.resolutionScale));
+  const [cCan, cCtx] = makeCanvas(512, 512);
+  const [rCan, rCtx] = makeCanvas(512, 512);
+  const [bCan, bCtx] = makeCanvas(512, 512);
   const rand = makePrng(6203);
 
   cCtx.fillStyle = '#3b414a';
-  cCtx.fillRect(0, 0, size, size);
+  cCtx.fillRect(0, 0, 512, 512);
   rCtx.fillStyle = '#909090';
-  rCtx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#888888';
-  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillRect(0, 0, 512, 512);
+  bCtx.fillStyle = '#606060';
+  bCtx.fillRect(0, 0, 512, 512);
 
   const cols = 4;
   const rows = 8;
-  const cw = size / cols;
-  const ch = size / rows;
+  const cw = 512 / cols;
+  const ch = 512 / rows;
   for (let ry = 0; ry < rows; ry++) {
     const off = (ry % 2) * (cw * 0.5);
     for (let cx = -1; cx <= cols; cx++) {
@@ -232,7 +317,7 @@ export function createPlazaGraniteTextures(repeatX = 12, repeatY = 10): PBRTextu
       const rv = 115 + Math.floor((rand() - 0.5) * 35);
       rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
       rCtx.fillRect(cx * cw + off + 2, ry * ch + 2, cw - 4, ch - 4);
-      bCtx.fillStyle = '#a0a0a0';
+      bCtx.fillStyle = '#a4a4a4';
       bCtx.fillRect(cx * cw + off + 2, ry * ch + 2, cw - 4, ch - 4);
     }
   }
@@ -240,21 +325,36 @@ export function createPlazaGraniteTextures(repeatX = 12, repeatY = 10): PBRTextu
   for (let i = 0; i < 6000; i++) {
     const v = 50 + Math.floor(rand() * 80);
     cCtx.fillStyle = `rgba(${v},${v + 2},${v + 6},0.16)`;
-    cCtx.fillRect(rand() * size, rand() * size, 1.5, 1.5);
+    cCtx.fillRect(rand() * 512, rand() * 512, 1.5, 1.5);
   }
 
-  const map = configureTex(cCan, repeatX, repeatY, true);
-  const roughnessMap = configureTex(rCan, repeatX, repeatY, false);
-  const bumpMap = configureTex(bCan, repeatX, repeatY, false);
+  const cScaled = scaleCanvasIfNeeded(cCan, size);
+  const rScaled = scaleCanvasIfNeeded(rCan, size);
+  const bScaled = scaleCanvasIfNeeded(bCan, size);
+
+  const map = configureTex(cScaled, repeatX, repeatY, true, q.anisotropy);
+  const roughnessMap = configureTex(rScaled, repeatX, repeatY, false, q.anisotropy);
+  const bumpMap = configureTex(bScaled, repeatX, repeatY, false, q.anisotropy);
+  const { normalMap, aoMap, dispose: disposeNA } = buildNormalAndAOMapsFromHeightCanvas(bScaled, {
+    normalStrength: 2.0,
+    aoStrength: 1.5,
+    aoMin: 0.58,
+    repeatX,
+    repeatY,
+    anisotropy: q.anisotropy,
+  });
 
   return {
     map,
     roughnessMap,
     bumpMap,
+    normalMap,
+    aoMap,
     dispose: () => {
       map.dispose();
       roughnessMap.dispose();
       bumpMap.dispose();
+      disposeNA();
     },
   };
 }
@@ -449,25 +549,28 @@ export function createInteriorAtlasV2(): THREE.CanvasTexture {
  * Generates ultra-clean architectural low-iron glass pane bump + roughness maps
  * for the central Avengers Tower (NO baked fake yellow squares — real 3D mullions & interiors shine through!).
  */
-export function createTowerGlassPaneMaps(): {
+export function createTowerGlassPaneMaps(quality: QualityPreset = 'ULTRA'): {
   roughnessMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
+  normalMap: THREE.DataTexture;
+  aoMap: THREE.DataTexture;
   dispose: () => void;
 } {
-  const size = 512;
-  const [rCan, rCtx] = makeCanvas(size, size);
-  const [bCan, bCtx] = makeCanvas(size, size);
+  const q = getQualityTextureParams(quality);
+  const size = Math.max(128, Math.round(512 * q.resolutionScale));
+  const [rCan, rCtx] = makeCanvas(512, 512);
+  const [bCan, bCtx] = makeCanvas(512, 512);
   const rand = makePrng(31415);
 
   rCtx.fillStyle = '#0e0e0e'; // Glossy architectural float glass (~0.055 roughness)
-  rCtx.fillRect(0, 0, size, size);
+  rCtx.fillRect(0, 0, 512, 512);
   bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, size, size);
+  bCtx.fillRect(0, 0, 512, 512);
 
   const cols = 8;
   const rows = 12;
-  const cw = size / cols;
-  const ch = size / rows;
+  const cw = 512 / cols;
+  const ch = 512 / rows;
 
   for (let ry = 0; ry < rows; ry++) {
     for (let cx = 0; cx < cols; cx++) {
@@ -490,33 +593,46 @@ export function createTowerGlassPaneMaps(): {
   for (let i = 0; i <= cols; i++) {
     bCtx.beginPath();
     bCtx.moveTo(i * cw, 0);
-    bCtx.lineTo(i * cw, size);
+    bCtx.lineTo(i * cw, 512);
     bCtx.stroke();
     rCtx.beginPath();
     rCtx.moveTo(i * cw, 0);
-    rCtx.lineTo(i * cw, size);
+    rCtx.lineTo(i * cw, 512);
     rCtx.stroke();
   }
   for (let j = 0; j <= rows; j++) {
     bCtx.beginPath();
     bCtx.moveTo(0, j * ch);
-    bCtx.lineTo(size, j * ch);
+    bCtx.lineTo(512, j * ch);
     bCtx.stroke();
     rCtx.beginPath();
     rCtx.moveTo(0, j * ch);
-    rCtx.lineTo(size, j * ch);
+    rCtx.lineTo(512, j * ch);
     rCtx.stroke();
   }
 
-  const roughnessMap = configureTex(rCan, 3, 5, false, 8);
-  const bumpMap = configureTex(bCan, 3, 5, false, 8);
+  const rScaled = scaleCanvasIfNeeded(rCan, size);
+  const bScaled = scaleCanvasIfNeeded(bCan, size);
+  const roughnessMap = configureTex(rScaled, 3, 5, false, q.anisotropy);
+  const bumpMap = configureTex(bScaled, 3, 5, false, q.anisotropy);
+  const { normalMap, aoMap, dispose: disposeNA } = buildNormalAndAOMapsFromHeightCanvas(bScaled, {
+    normalStrength: 1.55,
+    aoStrength: 1.25,
+    aoMin: 0.68,
+    repeatX: 3,
+    repeatY: 5,
+    anisotropy: q.anisotropy,
+  });
 
   return {
     roughnessMap,
     bumpMap,
+    normalMap,
+    aoMap,
     dispose: () => {
       roughnessMap.dispose();
       bumpMap.dispose();
+      disposeNA();
     },
   };
 }

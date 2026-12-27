@@ -1,9 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
-import { QUALITY_CONFIGS } from '../../themes/tokens';
+import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
 import { CameraRig } from '../camera/CameraRig';
 import { SpatialMarkers } from '../components/SpatialMarkers';
@@ -11,6 +9,9 @@ import { ManhattanCity } from '../environment/ManhattanCity';
 import { ProceduralSkyEnv } from '../environment/ProceduralSkyEnv';
 import { TowerInteriors } from '../interiors/TowerInteriors';
 import { ProjectExhibition } from '../objects/ProjectExhibition';
+import { CinematicPostProcessing } from '../rendering/CinematicPostProcessing';
+import { ensureKtx2Loader } from '../rendering/PbrTexturePipeline';
+import { VolumetricAtmosphere } from '../rendering/VolumetricAtmosphere';
 import { AvengersTowerGLB } from '../tower/AvengersTowerGLB';
 import { IronManSuit } from '../tower/IronManSuit';
 
@@ -52,6 +53,7 @@ export function WorldCanvas() {
   const settings = useWorldStore((s) => s.settings);
   const finishLoading = useWorldStore((s) => s.finishLoading);
   const quality = QUALITY_CONFIGS[settings.qualityPreset];
+  const theme = LIGHTING_THEMES[settings.timeOfDay];
 
   return (
     <CanvasErrorBoundary>
@@ -61,12 +63,13 @@ export function WorldCanvas() {
           dpr={quality.dpr}
           camera={{ position: [136, 74, 178], fov: 42, near: 1.2, far: 3800 }}
           gl={{
-            antialias: false,
+            antialias: settings.qualityPreset === 'LITE',
             powerPreference: 'high-performance',
             toneMapping: THREE.NoToneMapping,
-            toneMappingExposure: 1.05,
+            toneMappingExposure: theme.exposure,
           }}
-          onCreated={() => {
+          onCreated={({ gl }) => {
+            ensureKtx2Loader(gl, '/basis/');
             finishLoading();
           }}
         >
@@ -76,29 +79,10 @@ export function WorldCanvas() {
           <IronManSuit />
           <TowerInteriors />
           <ProjectExhibition />
+          <VolumetricAtmosphere />
           <SpatialMarkers />
           <CameraRig />
-
-          <EffectComposer multisampling={0}>
-            <N8AO
-              aoRadius={2.4}
-              intensity={1.5}
-              distanceFalloff={0.85}
-              aoSamples={8}
-              denoiseSamples={4}
-              quality="performance"
-              halfRes
-            />
-            <Bloom
-              mipmapBlur
-              levels={4}
-              luminanceThreshold={1.65}
-              luminanceSmoothing={0.3}
-              intensity={0.22}
-            />
-            <Vignette eskil={false} offset={0.22} darkness={0.36} />
-            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          </EffectComposer>
+          <CinematicPostProcessing />
         </Canvas>
       </div>
     </CanvasErrorBoundary>

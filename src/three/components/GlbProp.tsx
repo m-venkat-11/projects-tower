@@ -2,6 +2,34 @@ import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { QUALITY_CONFIGS } from '../../themes/tokens';
+import { useWorldStore } from '../../store/useWorldStore';
+import { applyFoliageSubsurfaceScattering } from '../rendering/FoliageSubsurface';
+
+function isBotanicalFoliageAsset(url: string): boolean {
+  return /shade-tree|houseplant|planter-divider/i.test(url);
+}
+
+function isFoliageMesh(mesh: THREE.Mesh, mat: THREE.MeshStandardMaterial): boolean {
+  if (/leaf|leaves|foliage|canopy|crown|frond|shrub|plant/i.test(`${mesh.name} ${mat.name}`)) {
+    return true;
+  }
+  const colorAttr = mesh.geometry.getAttribute('color');
+  if (colorAttr && colorAttr.count > 0) {
+    let greenDominant = 0;
+    const sampleStep = Math.max(1, Math.floor(colorAttr.count / 16));
+    let sampled = 0;
+    for (let i = 0; i < colorAttr.count; i += sampleStep) {
+      const r = colorAttr.getX(i);
+      const g = colorAttr.getY(i);
+      const b = colorAttr.getZ(i);
+      if (g > r * 1.06 && g > b * 1.08) greenDominant++;
+      sampled++;
+    }
+    return sampled > 0 && greenDominant / sampled > 0.45;
+  }
+  return mat.color.g > mat.color.r * 1.06 && mat.color.g > mat.color.b * 1.08;
+}
 
 interface CachedGlbEntry {
   scene: THREE.Group;
@@ -86,6 +114,8 @@ export function GlbProp({
   onClick,
 }: GlbPropProps) {
   const [entry, setEntry] = useState<CachedGlbEntry | null>(null);
+  const qualityPreset = useWorldStore((s) => s.settings.qualityPreset);
+  const quality = QUALITY_CONFIGS[qualityPreset];
 
   useEffect(() => {
     let cancelled = false;
@@ -104,6 +134,7 @@ export function GlbProp({
   const cloned = useMemo(() => {
     if (!entry) return null;
     const clone = entry.scene.clone(true);
+    const maybeBotanical = isBotanicalFoliageAsset(url);
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.castShadow = castShadow;
@@ -115,9 +146,9 @@ export function GlbProp({
             mat.vertexColors = true;
             mat.metalness = Math.min(0.28, mat.metalness);
             mat.roughness = Math.max(0.36, Math.min(0.76, mat.roughness));
-            mat.envMapIntensity = 1.05;
+            mat.envMapIntensity = 1.08;
           } else {
-            mat.envMapIntensity = 1.25;
+            mat.envMapIntensity = 1.28;
           }
           if (tint) {
             mat.color.multiply(new THREE.Color(tint));
@@ -126,12 +157,20 @@ export function GlbProp({
             mat.emissive.set(emissiveColor);
             mat.emissiveIntensity = emissiveIntensity;
           }
+          // Selective subsurface scattering ONLY for foliage meshes, never plastic/wood/metal
+          if (maybeBotanical && quality.enableSubsurfaceScattering && isFoliageMesh(child, mat)) {
+            applyFoliageSubsurfaceScattering(mat, {
+              subsurfaceColor: '#7eb64c',
+              intensity: 0.48,
+              power: 2.5,
+            });
+          }
           child.material = mat;
         }
       }
     });
     return clone;
-  }, [castShadow, emissiveColor, emissiveIntensity, entry, receiveShadow, tint]);
+  }, [castShadow, emissiveColor, emissiveIntensity, entry, quality.enableSubsurfaceScattering, receiveShadow, tint, url]);
 
   useEffect(() => {
     return () => {

@@ -424,7 +424,7 @@ export function IronSpiderSuit() {
     };
   }, [cabinetAssets]);
 
-  const isNight = settings.timeOfDay === 'twilight';
+  const isNight = settings.timeOfDay === 'twilight' || settings.timeOfDay === 'blue_hour';
   useEffect(() => {
     for (const mat of pbrArmorMatsRef.current) {
       mat.envMapIntensity = isNight ? 0.92 : 0.88;

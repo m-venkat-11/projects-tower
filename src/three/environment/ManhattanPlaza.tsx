@@ -1,16 +1,57 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { QUALITY_CONFIGS } from '../../themes/tokens';
+import { useWorldStore } from '../../store/useWorldStore';
 import { createPlazaGraniteTextures } from '../../utils/realWorldTextures';
 import { MANHATTAN_GRID } from '../../utils/cityGenerator';
 import { GlbProp } from '../components/GlbProp';
+import { applyFoliageSubsurfaceScattering } from '../rendering/FoliageSubsurface';
+import { PlanarReflectiveSurface } from '../rendering/PlanarReflectiveSurface';
 
 /**
  * Grounded Central Midtown Superblock Plaza + batched Bryant Park-style pocket parks.
- * Uses instanced meshes for all repeating planters, bollards, benches, and parks (~10 draws total).
+ * Uses instanced meshes + single-pass twin-pool planar reflection + foliage SSS.
  */
 export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, number]> }) {
-  const plazaTex = useMemo(() => createPlazaGraniteTextures(16, 12), []);
+  const qualityPreset = useWorldStore((s) => s.settings.qualityPreset);
+  const quality = QUALITY_CONFIGS[qualityPreset];
+
+  const plazaTex = useMemo(
+    () => createPlazaGraniteTextures(16, 12, qualityPreset),
+    [qualityPreset]
+  );
   useEffect(() => () => plazaTex.dispose(), [plazaTex]);
+
+  // Merge both twin reflecting pool water planes into one geometry so 1 planar reflector covers both pools
+  const mergedPoolWaterGeo = useMemo(() => {
+    const left = new THREE.PlaneGeometry(16.1, 10.1);
+    left.translate(-19.5, 0, 0);
+    const right = new THREE.PlaneGeometry(16.1, 10.1);
+    right.translate(19.5, 0, 0);
+    const merged = mergeGeometries([left, right], false);
+    left.dispose();
+    right.dispose();
+    return merged;
+  }, []);
+  useEffect(() => () => mergedPoolWaterGeo?.dispose(), [mergedPoolWaterGeo]);
+
+  const shrubMaterials = useMemo(() => {
+    const sA = new THREE.MeshStandardMaterial({ color: '#3f6938', roughness: 0.86, metalness: 0.02 });
+    const sB = new THREE.MeshStandardMaterial({ color: '#33582f', roughness: 0.88, metalness: 0.02 });
+    if (quality.enableSubsurfaceScattering) {
+      applyFoliageSubsurfaceScattering(sA, { subsurfaceColor: '#7eb548', intensity: 0.54 });
+      applyFoliageSubsurfaceScattering(sB, { subsurfaceColor: '#6da13e', intensity: 0.48 });
+    }
+    return { sA, sB };
+  }, [quality.enableSubsurfaceScattering]);
+
+  useEffect(() => {
+    return () => {
+      shrubMaterials.sA.dispose();
+      shrubMaterials.sB.dispose();
+    };
+  }, [shrubMaterials]);
 
   const superW = MANHATTAN_GRID.blockW * 3 + MANHATTAN_GRID.aveW * 2; // 102m
   const superD = MANHATTAN_GRID.blockD * 3 + MANHATTAN_GRID.streetW * 2; // 80m
@@ -116,16 +157,40 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
         <meshStandardMaterial
           map={plazaTex.map}
           roughnessMap={plazaTex.roughnessMap}
-          bumpMap={plazaTex.bumpMap}
-          bumpScale={0.03}
-          roughness={0.62}
-          metalness={0.18}
+          normalMap={quality.enableNormalMaps ? plazaTex.normalMap : null}
+          normalScale={new THREE.Vector2(0.4, 0.4)}
+          aoMap={quality.enableAO ? plazaTex.aoMap : null}
+          aoMapIntensity={0.72}
+          roughness={0.64}
+          metalness={0.16}
         />
       </mesh>
       <mesh position={[0, 0.06, 0]} receiveShadow>
         <boxGeometry args={[superW + 0.55, 0.18, superD + 0.55]} />
         <meshStandardMaterial color="#8c8e91" roughness={0.78} />
       </mesh>
+
+      {/* Unified Planar Reflection Water Plane shared across Twin Reflecting Pools */}
+      {mergedPoolWaterGeo && (
+        <mesh
+          geometry={mergedPoolWaterGeo}
+          position={[0, 0.612, 29]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          name="Zone_A_TwinReflectingPoolsWater"
+        >
+          <PlanarReflectiveSurface
+            color="#153954"
+            roughness={0.07}
+            metalness={0.42}
+            mirror={0.62}
+            mixBlur={0.38}
+            mixStrength={1.35}
+            blur={[180, 48]}
+            depthScale={0.12}
+            envMapIntensity={1.65}
+          />
+        </mesh>
+      )}
 
       {/* Twin Architectural Reflecting Pools with Beveled Granite Coping & Subtle Fountain Jets */}
       {[-19.5, 19.5].map((px) => (
@@ -137,10 +202,6 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
           <mesh position={[0, 0.22, 0]}>
             <boxGeometry args={[16.8, 0.26, 10.8]} />
             <meshStandardMaterial color="#2f3947" roughness={0.48} metalness={0.2} />
-          </mesh>
-          <mesh position={[0, 0.37, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[16.1, 10.1]} />
-            <meshStandardMaterial color="#163b56" metalness={0.88} roughness={0.05} envMapIntensity={2.0} />
           </mesh>
           {[-4.2, 0, 4.2].map((fx) => (
             <group key={fx} position={[fx, 0.38, 0]}>
@@ -157,7 +218,7 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
         </group>
       ))}
 
-      {/* Sculpted Travertine Side Planter Beds with Multi-Lobe Botanical Shrubs */}
+      {/* Sculpted Travertine Side Planter Beds with Subsurface-Scattered Botanical Shrubs */}
       {[-39, 39].map((px) => (
         <group key={`planter-${px}`}>
           {[-18, 0, 18].map((pz) => (
@@ -180,9 +241,9 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
                     key={`${sx}-${sz}`}
                     position={[sx, 0.96, sz]}
                     scale={[1.15, 0.72 + ((sx + sz) % 2 === 0 ? 0.14 : 0), 1.08]}
+                    material={sx === 0 ? shrubMaterials.sA : shrubMaterials.sB}
                   >
                     <icosahedronGeometry args={[0.78, 1]} />
-                    <meshStandardMaterial color={sx === 0 ? '#3f6938' : '#33582f'} roughness={0.88} />
                   </mesh>
                 ))
               )}

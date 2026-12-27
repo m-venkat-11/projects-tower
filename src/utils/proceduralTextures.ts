@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import {
+  buildNormalAndAOMapsFromHeightCanvas,
+  getQualityTextureParams,
+} from '../three/rendering/PbrTexturePipeline';
+import type { QualityPreset } from '../types/worldport';
 
 function createCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
@@ -30,14 +35,21 @@ export interface SkyscraperTextureSet {
   emissiveMap: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
+  normalMap: THREE.DataTexture;
+  aoMap: THREE.DataTexture;
   dispose: () => void;
 }
 
 /**
- * Generates crisp 1024x1024 architectural facade atlases with fine window mullions,
- * recessed interior shadow/blind variation, and structural spandrel bands.
+ * Generates high-resolution architectural facade atlases with fine window mullions,
+ * recessed interior shadow/blind variation, structural spandrel bands, tangent-space
+ * normals, and recess AO maps.
  */
-export function createSkyscraperStyleTexture(style: CityFacadeStyle): SkyscraperTextureSet {
+export function createSkyscraperStyleTexture(
+  style: CityFacadeStyle,
+  quality: QualityPreset = 'ULTRA'
+): SkyscraperTextureSet {
+  const q = getQualityTextureParams(quality);
   const size = 1024;
   const [cCan, cCtx] = createCanvas(size, size);
   const [eCan, eCtx] = createCanvas(size, size);
@@ -198,27 +210,43 @@ export function createSkyscraperStyleTexture(style: CityFacadeStyle): Skyscraper
   const cfgTex = (t: THREE.CanvasTexture, srgb: boolean) => {
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 8;
+    t.anisotropy = q.anisotropy;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.needsUpdate = true;
     return t;
   };
 
+  // Downsample bump height buffer to 512px max for rapid startup tangent-normal + AO synthesis
+  const naSize = Math.min(512, Math.max(256, Math.round(512 * q.resolutionScale)));
+  const [bSmall, bSmallCtx] = createCanvas(naSize, naSize);
+  bSmallCtx.drawImage(bCan, 0, 0, naSize, naSize);
+
   const map = cfgTex(new THREE.CanvasTexture(cCan), true);
   const emissiveMap = cfgTex(new THREE.CanvasTexture(eCan), true);
   const roughnessMap = cfgTex(new THREE.CanvasTexture(rCan), false);
   const bumpMap = cfgTex(new THREE.CanvasTexture(bCan), false);
+  const { normalMap, aoMap, dispose: disposeNA } = buildNormalAndAOMapsFromHeightCanvas(bSmall, {
+    normalStrength: 2.0,
+    aoStrength: 1.5,
+    aoMin: 0.56,
+    repeatX: 1,
+    repeatY: 1,
+    anisotropy: q.anisotropy,
+  });
 
   return {
     map,
     emissiveMap,
     roughnessMap,
     bumpMap,
+    normalMap,
+    aoMap,
     dispose: () => {
       map.dispose();
       emissiveMap.dispose();
       roughnessMap.dispose();
       bumpMap.dispose();
+      disposeNA();
     },
   };
 }

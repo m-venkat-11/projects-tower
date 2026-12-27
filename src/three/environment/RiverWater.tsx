@@ -2,22 +2,25 @@ import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Water } from 'three/examples/jsm/objects/Water.js';
-import { LIGHTING_THEMES } from '../../themes/tokens';
+import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
 import { createWaterNormalsTexture } from '../../utils/proceduralTextures';
 
 export function RiverWater() {
   const settings = useWorldStore((s) => s.settings);
   const theme = LIGHTING_THEMES[settings.timeOfDay];
+  const quality = QUALITY_CONFIGS[settings.qualityPreset];
 
   const normalsTex = useMemo(() => createWaterNormalsTexture(), []);
   useEffect(() => () => normalsTex.dispose(), [normalsTex]);
 
   const waterObj = useMemo(() => {
+    if (!quality.enablePlanarReflections) return null;
+    const res = settings.qualityPreset === 'ULTRA' ? 512 : 256;
     const geo = new THREE.PlaneGeometry(5200, 5200);
     const water = new Water(geo, {
-      textureWidth: 384,
-      textureHeight: 384,
+      textureWidth: res,
+      textureHeight: res,
       waterNormals: normalsTex,
       sunDirection: new THREE.Vector3(...theme.sunPosition).normalize(),
       sunColor: new THREE.Color(theme.sunColor).getHex(),
@@ -30,15 +33,15 @@ export function RiverWater() {
     water.position.y = -1.5;
     water.material.uniforms.size.value = 6.8;
     return water;
-  }, [normalsTex]);
+  }, [normalsTex, quality.enablePlanarReflections, settings.qualityPreset]);
 
   useEffect(() => {
     if (!waterObj) return;
-    const isNight = settings.timeOfDay === 'twilight';
+    const isNightLike = settings.timeOfDay === 'twilight' || settings.timeOfDay === 'blue_hour';
     waterObj.material.uniforms.sunDirection.value.set(...theme.sunPosition).normalize();
     waterObj.material.uniforms.sunColor.value.set(theme.sunColor);
     waterObj.material.uniforms.waterColor.value.set(theme.waterColor);
-    waterObj.material.uniforms.distortionScale.value = isNight ? 0.42 : 0.72;
+    waterObj.material.uniforms.distortionScale.value = isNightLike ? 0.45 : 0.72;
   }, [settings.timeOfDay, theme, waterObj]);
 
   useEffect(() => {
@@ -59,8 +62,15 @@ export function RiverWater() {
   if (!waterObj) {
     return (
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.5, 0]} name="Zone_D_Waterways_Lite">
-        <planeGeometry args={[3800, 3800]} />
-        <meshStandardMaterial color={theme.waterColor} metalness={0.85} roughness={0.18} />
+        <planeGeometry args={[4200, 4200]} />
+        <meshStandardMaterial
+          color={theme.waterColor}
+          normalMap={normalsTex}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          metalness={0.84}
+          roughness={0.18}
+          envMapIntensity={1.15}
+        />
       </mesh>
     );
   }

@@ -215,9 +215,14 @@ export function patchInteriorMappedShader(
        bool isRoofOrBottomIM = abs(vObjNormalIM.y) > 0.5;
        vec3 imRoomLight = vec3(0.0);
        float imIsWindow = 0.0;
+       vec2 imCellUv = vec2(0.5);
+       float imGrain = 0.8;
 
        if (isRoofOrBottomIM) {
-         diffuseColor.rgb *= texture2D(uRoofTex, fract(vWorldPosIM.xz * 0.045)).rgb;
+         vec3 roofSample = texture2D(uRoofTex, fract(vWorldPosIM.xz * 0.045)).rgb;
+         // Subtle roof parapet rim AO without dirty stains
+         float roofEdgeAO = mix(0.86, 1.0, smoothstep(0.0, 0.08, min(min(vWallMetricUvIM.x, 1.0 - vWallMetricUvIM.x), min(vWallMetricUvIM.y, 1.0 - vWallMetricUvIM.y))));
+         diffuseColor.rgb *= roofSample * roofEdgeAO;
        } else {
          float wallY = vWallMetricUvIM.y;
          float isStorefront = uStorefrontH > 0.1
@@ -233,6 +238,7 @@ export function patchInteriorMappedShader(
          vec2 bayCoord = vec2(vWallMetricUvIM.x, wallY) / activeBay;
          vec2 roomId = floor(bayCoord);
          vec2 cellUv = fract(bayCoord);
+         imCellUv = cellUv;
 
          // Refined anti-aliased mullions & spandrels with recessed lintel shadow
          float mThick = mix(uMullionThick, uMullionThick * 0.48, isStorefront);
@@ -246,8 +252,8 @@ export function patchInteriorMappedShader(
          imIsWindow = frameX * frameY * (1.0 - isMechFloor) * (1.0 - isCorniceBand);
 
          // Subtle masonry/metal micro-grain so stone & brick have authentic architectural texture
-         float grain = texture2D(uMasonryTex, vWallMetricUvIM * 0.22).r;
-         vec3 frameCol = mix(uFrameColor, uSpandrelDark, isStorefront * 0.58) * (0.8 + 0.3 * grain);
+         imGrain = texture2D(uMasonryTex, vWallMetricUvIM * 0.22).r;
+         vec3 frameCol = mix(uFrameColor, uSpandrelDark, isStorefront * 0.58) * (0.8 + 0.3 * imGrain);
          float isPilaster = step(0.88, fract(bayCoord.x * 0.333));
          frameCol *= mix(1.0, 1.06, isPilaster);
          float louverStripes = 0.68 + 0.32 * sin(wallY * 14.0);
@@ -259,7 +265,7 @@ export function patchInteriorMappedShader(
          float ndv = max(dot(-viewDir, nWS), 0.0);
          float fresnel = pow(1.0 - ndv, 2.4);
 
-         // Photoreal sky-and-sunlight Fresnel reflection scaled by time-of-day (luminous cobalt twilight at Night!)
+         // Photoreal sky-and-sunlight Fresnel reflection scaled across Daylight/Golden/BlueHour/Night
          vec3 reflDir = reflect(viewDir, nWS);
          float skyBand = clamp(reflDir.y * 1.4 + 0.28, 0.0, 1.0);
          vec3 dayReflCol = mix(vec3(0.48, 0.56, 0.67), vec3(0.24, 0.4, 0.6), skyBand);
@@ -267,22 +273,39 @@ export function patchInteriorMappedShader(
          vec3 skyReflCol = mix(nightReflCol, dayReflCol, uDayFactor);
          float sunGlint = max(dot(reflDir, normalize(vec3(0.75, 0.35, 0.52))), 0.0);
          skyReflCol += vec3(0.44, 0.32, 0.2) * pow(sunGlint, 6.0) * uDayFactor;
-         float headerShadow = mix(0.82, 1.0, smoothstep(0.0, 0.25, 1.0 - cellUv.y));
+
+         // Window reveal & cornice contact AO (subtle depth in corners & lintels)
+         float headerShadow = mix(0.78, 1.0, smoothstep(0.0, 0.22, 1.0 - cellUv.y));
+         float revealAO = mix(0.84, 1.0, smoothstep(0.0, 0.14, min(cellUv.x, 1.0 - cellUv.x)));
+         float parapetAO = mix(0.86, 1.0, smoothstep(0.0, 2.2, vBuildHeightIM - wallY));
 
          float paneVar = 0.88 + 0.24 * fract(sin(dot(roomId + vInstanceSeedIM * 11.0, vec2(41.2, 17.7))) * 9123.5);
          vec3 glassColor = mix(
-           (roomColor * 0.56 + uGlassTint * 0.44 * mix(0.38, 1.0, uDayFactor)) * headerShadow,
+           (roomColor * 0.56 + uGlassTint * 0.44 * mix(0.38, 1.0, uDayFactor)) * headerShadow * revealAO,
            (skyReflCol * 0.72 + uGlassTint * 0.28 * mix(0.34, 1.0, uDayFactor)) * paneVar,
            clamp(0.32 + fresnel * 0.64, 0.0, 0.96)
          );
 
          // Subtle street-level canyon Ambient Occlusion with crisp moonlit legibility at night
-         float streetAO = mix(0.55, 1.0, smoothstep(0.0, 14.0, wallY));
-         float nightFacadeDim = mix(0.48, 1.0, uDayFactor);
-         diffuseColor.rgb *= mix(frameCol * nightFacadeDim, glassColor, imIsWindow) * streetAO;
+         float streetAO = mix(0.6, 1.0, smoothstep(0.0, 12.0, wallY));
+         float nightFacadeDim = mix(0.5, 1.0, uDayFactor);
+         diffuseColor.rgb *= mix(frameCol * nightFacadeDim * parapetAO, glassColor, imIsWindow) * streetAO;
 
          float storefrontWarm = isStorefront * 0.95;
          imRoomLight = roomColor * imIsWindow * (uNightGlow * 0.72 + storefrontWarm * uNightGlow * 0.45);
+       }`
+    )
+    .replace(
+      '#include <normal_fragment_maps>',
+      `#include <normal_fragment_maps>
+       if (!isRoofOrBottomIM) {
+         // Analytic bevel + masonry micro-bump normal perturbation for physically crisp facade edges
+         vec3 tU = normalize((viewMatrix * vec4(vTangentUIM, 0.0)).xyz);
+         vec3 tV = normalize((viewMatrix * vec4(vTangentVIM, 0.0)).xyz);
+         float bevelX = (1.0 - smoothstep(0.0, 0.16, imCellUv.x)) - (1.0 - smoothstep(0.0, 0.16, 1.0 - imCellUv.x));
+         float bevelY = (1.0 - smoothstep(0.0, 0.16, imCellUv.y)) - (1.0 - smoothstep(0.0, 0.16, 1.0 - imCellUv.y));
+         float masonryNoiseBump = (imGrain - 0.78) * 0.18 * (1.0 - imIsWindow);
+         normal = normalize(normal + (tU * (bevelX * 0.18 + masonryNoiseBump) + tV * (bevelY * 0.18)));
        }`
     )
     .replace(

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { LIGHTING_THEMES } from '../../themes/tokens';
+import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
 import {
   generateManhattanLayout,
@@ -17,6 +17,7 @@ import {
   createRoofBallastTexture,
   createSidewalkConcreteTextures,
 } from '../../utils/realWorldTextures';
+import { applyFoliageSubsurfaceScattering } from '../rendering/FoliageSubsurface';
 import { CityTraffic } from './CityTraffic';
 import { createInteriorMappedBuildingMaterial } from './InteriorMappedMaterial';
 import { GlbProp } from '../components/GlbProp';
@@ -162,19 +163,50 @@ function WaterfrontExpressway({
 export function ManhattanCity() {
   const settings = useWorldStore((s) => s.settings);
   const theme = LIGHTING_THEMES[settings.timeOfDay];
+  const quality = QUALITY_CONFIGS[settings.qualityPreset];
 
   const layout = useMemo(
     () => generateManhattanLayout(settings.qualityPreset),
     [settings.qualityPreset]
   );
 
-  // High-resolution procedural real-world PBR textures
-  const asphaltTex = useMemo(() => createAsphaltTextures(14, 22), []);
-  const sidewalkTex = useMemo(() => createSidewalkConcreteTextures(4, 3), []);
+  // High-resolution procedural real-world PBR textures (quality-scaled normal, roughness & AO maps)
+  const asphaltTex = useMemo(
+    () => createAsphaltTextures(14, 22, settings.qualityPreset),
+    [settings.qualityPreset]
+  );
+  const sidewalkTex = useMemo(
+    () => createSidewalkConcreteTextures(4, 3, settings.qualityPreset),
+    [settings.qualityPreset]
+  );
   const roomAtlas = useMemo(() => createInteriorAtlasV2(), []);
   const roofTex = useMemo(() => createRoofBallastTexture(), []);
   const masonryTex = useMemo(() => createMasonryGrainTexture(), []);
   const cedarTex = useMemo(() => createCedarWaterTowerTexture(), []);
+  const treeCanopyMaterials = useMemo(() => {
+    const matA = new THREE.MeshStandardMaterial({ roughness: 0.84, metalness: 0.02 });
+    const matB = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0.02 });
+    if (quality.enableSubsurfaceScattering) {
+      applyFoliageSubsurfaceScattering(matA, {
+        subsurfaceColor: '#7eb64c',
+        intensity: 0.52,
+        power: 2.5,
+      });
+      applyFoliageSubsurfaceScattering(matB, {
+        subsurfaceColor: '#6da33f',
+        intensity: 0.48,
+        power: 2.6,
+      });
+    }
+    return { matA, matB };
+  }, [quality.enableSubsurfaceScattering]);
+
+  useEffect(() => {
+    return () => {
+      treeCanopyMaterials.matA.dispose();
+      treeCanopyMaterials.matB.dispose();
+    };
+  }, [treeCanopyMaterials]);
   const naturalCanopyGeo = useMemo(() => {
     const lobes = [
       { pos: [0, 0.0, 0], scale: [1.0, 0.86, 1.0] },
@@ -305,9 +337,10 @@ export function ManhattanCity() {
   useEffect(() => {
     const glow = 0.72 * theme.buildingEmissiveMultiplier;
     const isNight = settings.timeOfDay === 'twilight';
+    const isBlueHour = settings.timeOfDay === 'blue_hour';
     const isSunset = settings.timeOfDay === 'golden_hour';
-    const dayFactor = isNight ? 0.36 : isSunset ? 0.72 : 1.0;
-    const envIntensity = isNight ? 0.92 : isSunset ? 1.18 : 1.65;
+    const dayFactor = isNight ? 0.36 : isBlueHour ? 0.54 : isSunset ? 0.76 : 1.0;
+    const envIntensity = isNight ? 0.92 : isBlueHour ? 1.12 : isSunset ? 1.24 : 1.65;
     const apply = (m: THREE.MeshStandardMaterial) => {
       m.userData.uNightGlow.value = glow;
       m.userData.uDayFactor.value = dayFactor;
@@ -645,10 +678,13 @@ export function ManhattanCity() {
         <meshStandardMaterial
           map={asphaltTex.map}
           roughnessMap={asphaltTex.roughnessMap}
-          bumpMap={asphaltTex.bumpMap}
-          bumpScale={0.04}
+          normalMap={quality.enableNormalMaps ? asphaltTex.normalMap : null}
+          normalScale={new THREE.Vector2(0.45, 0.45)}
+          aoMap={quality.enableAO ? asphaltTex.aoMap : null}
+          aoMapIntensity={0.65}
           roughness={0.86}
-          metalness={0.08}
+          metalness={quality.enableWetRoads ? 0.14 : 0.06}
+          envMapIntensity={quality.enableWetRoads ? 1.28 : 0.9}
         />
       </mesh>
 
@@ -683,10 +719,12 @@ export function ManhattanCity() {
         <meshStandardMaterial
           map={sidewalkTex.map}
           roughnessMap={sidewalkTex.roughnessMap}
-          bumpMap={sidewalkTex.bumpMap}
-          bumpScale={0.025}
-          roughness={0.82}
-          metalness={0.05}
+          normalMap={quality.enableNormalMaps ? sidewalkTex.normalMap : null}
+          normalScale={new THREE.Vector2(0.38, 0.38)}
+          aoMap={quality.enableAO ? sidewalkTex.aoMap : null}
+          aoMapIntensity={0.6}
+          roughness={0.84}
+          metalness={0.04}
         />
       </instancedMesh>
 
@@ -815,12 +853,14 @@ export function ManhattanCity() {
             <cylinderGeometry args={[0.14, 0.22, 2.6, 6]} />
             <meshStandardMaterial color="#42362b" roughness={0.94} />
           </instancedMesh>
-          <instancedMesh ref={treeCanopyARef} args={[naturalCanopyGeo, undefined, layout.trees.length]}>
-            <meshStandardMaterial roughness={0.88} />
-          </instancedMesh>
-          <instancedMesh ref={treeCanopyBRef} args={[naturalCanopyGeo, undefined, layout.trees.length]}>
-            <meshStandardMaterial roughness={0.88} />
-          </instancedMesh>
+          <instancedMesh
+            ref={treeCanopyARef}
+            args={[naturalCanopyGeo, treeCanopyMaterials.matA, layout.trees.length]}
+          />
+          <instancedMesh
+            ref={treeCanopyBRef}
+            args={[naturalCanopyGeo, treeCanopyMaterials.matB, layout.trees.length]}
+          />
         </group>
       )}
 

@@ -87,19 +87,23 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(useWorldStore.getState().projectExplodedState).toBe('collapsing');
     expect(useWorldStore.getState().selectedComponentId).toBeNull();
 
-    // 5. Switch between Morning / Sunset / Night & verify ULTRA-only quality mode lock
-    expect(screen.queryByLabelText(/rendering quality preset/i)).toBeNull();
+    // 5. Switch between Daylight / Golden / Blue Hour / Night & verify ULTRA / BALANCED / LITE quality presets
+    expect(screen.getByLabelText(/rendering quality preset/i)).toBeTruthy();
     expect(useWorldStore.getState().settings.qualityPreset).toBe('ULTRA');
-    act(() => {
-      useWorldStore.getState().setQualityPreset('LITE');
-    });
+    fireEvent.click(screen.getByRole('button', { name: /^balanced$/i }));
+    expect(useWorldStore.getState().settings.qualityPreset).toBe('BALANCED');
+    fireEvent.click(screen.getByRole('button', { name: /^lite$/i }));
+    expect(useWorldStore.getState().settings.qualityPreset).toBe('LITE');
+    fireEvent.click(screen.getByRole('button', { name: /^ultra$/i }));
     expect(useWorldStore.getState().settings.qualityPreset).toBe('ULTRA');
 
-    fireEvent.click(screen.getByRole('button', { name: /morning/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^daylight$/i }));
     expect(useWorldStore.getState().settings.timeOfDay).toBe('daylight');
-    fireEvent.click(screen.getByRole('button', { name: /night/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^blue hour$/i }));
+    expect(useWorldStore.getState().settings.timeOfDay).toBe('blue_hour');
+    fireEvent.click(screen.getByRole('button', { name: /^night$/i }));
     expect(useWorldStore.getState().settings.timeOfDay).toBe('twilight');
-    fireEvent.click(screen.getByRole('button', { name: /sunset/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^golden$/i }));
     expect(useWorldStore.getState().settings.timeOfDay).toBe('golden_hour');
 
     // 6. Switch to Accessible 2D Fallback and verify portfolio parity

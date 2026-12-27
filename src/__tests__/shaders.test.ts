@@ -14,6 +14,9 @@ describe('WORLDPORT GLSL Shader Safety Checks', () => {
     expect(instancedPatched.vertexShader).toContain('#ifdef USE_INSTANCING');
     expect(instancedPatched.vertexShader).toContain('vWallMetricUvIM');
     expect(instancedPatched.fragmentShader).toContain('sampleInteriorRoom');
+    expect(instancedPatched.fragmentShader).toContain('revealAO');
+    expect(instancedPatched.fragmentShader).toContain('parapetAO');
+    expect(instancedPatched.fragmentShader).toContain('masonryNoiseBump');
     expect(instancedPatched.fragmentShader).toContain('metalnessFactor = mix(uFrameMetalness, uGlassMetalness, imIsWindow);');
     expect(instancedPatched.fragmentShader).toContain('roughnessFactor = mix(uFrameRoughness, 0.055, imIsWindow);');
     expect(instancedPatched.fragmentShader).toContain('totalEmissiveRadiance += imRoomLight');

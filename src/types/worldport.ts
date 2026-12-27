@@ -1,6 +1,6 @@
 export type QualityPreset = 'ULTRA' | 'BALANCED' | 'LITE';
 
-export type TimeOfDay = 'golden_hour' | 'daylight' | 'twilight';
+export type TimeOfDay = 'golden_hour' | 'daylight' | 'blue_hour' | 'twilight';
 
 export type WorldExperienceState =
   | 'loading'

@@ -3,6 +3,7 @@ import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
+import { updateFoliageSSSAtmosphere } from '../rendering/FoliageSubsurface';
 
 const SKY_VERTEX_SHADER = `
   varying vec3 vWorldPos;
@@ -114,14 +115,23 @@ export function ProceduralSkyEnv() {
   }, []);
 
   useLayoutEffect(() => {
+    const isNight = settings.timeOfDay === 'twilight';
+    const isBlueHour = settings.timeOfDay === 'blue_hour';
     skyMaterial.uniforms.uZenithColor.value.set(theme.skyZenith);
     skyMaterial.uniforms.uMidColor.value.set(theme.skyMid);
     skyMaterial.uniforms.uHorizonColor.value.set(theme.skyHorizon);
     skyMaterial.uniforms.uSunDir.value.set(...theme.sunPosition).normalize();
     skyMaterial.uniforms.uSunColor.value.set(theme.sunColor);
-    skyMaterial.uniforms.uCloudOpacity.value = settings.timeOfDay === 'twilight' ? 0.22 : 0.52;
-    skyMaterial.uniforms.uCloudBrightness.value = settings.timeOfDay === 'twilight' ? 0.32 : 0.98;
-  }, [settings.timeOfDay, skyMaterial, theme]);
+    skyMaterial.uniforms.uCloudOpacity.value = isNight ? 0.22 : isBlueHour ? 0.36 : 0.52;
+    skyMaterial.uniforms.uCloudBrightness.value = isNight ? 0.32 : isBlueHour ? 0.62 : 0.98;
+
+    updateFoliageSSSAtmosphere(
+      theme.sunPosition,
+      theme.sunColor,
+      theme.sunIntensity,
+      quality.enableSubsurfaceScattering
+    );
+  }, [quality.enableSubsurfaceScattering, settings.timeOfDay, skyMaterial, theme]);
 
   useEffect(() => {
     return () => {
@@ -136,10 +146,12 @@ export function ProceduralSkyEnv() {
   );
   const envBoost =
     settings.timeOfDay === 'twilight'
-      ? 0.46
-      : settings.timeOfDay === 'golden_hour'
-        ? 0.72
-        : 1.0;
+      ? 0.44
+      : settings.timeOfDay === 'blue_hour'
+        ? 0.68
+        : settings.timeOfDay === 'golden_hour'
+          ? 0.84
+          : 1.0;
 
   return (
     <group name="Zone_E_Atmosphere">
@@ -175,8 +187,13 @@ export function ProceduralSkyEnv() {
         intensity={theme.fillLightIntensity}
       />
 
-      {/* Permanent ULTRA HDR Environment updating in-place (zero unmount flash or stale cubemap race) */}
-      <Environment resolution={quality.envMapResolution} frames={1}>
+      {/* Time-of-day & quality-matched HDR Environment */}
+      <Environment
+        key={`env_${settings.timeOfDay}_${quality.envMapResolution}`}
+        resolution={quality.envMapResolution}
+        frames={1}
+        environmentIntensity={theme.envMapIntensity}
+      >
         <color attach="background" args={[theme.skyMid]} />
         <mesh material={skyMaterial} scale={40}>
           <sphereGeometry args={[1, 24, 16]} />
@@ -245,8 +262,10 @@ function SkyUniformSync({
     material.uniforms.uHorizonColor.value.set(theme.skyHorizon);
     material.uniforms.uSunDir.value.set(...theme.sunPosition).normalize();
     material.uniforms.uSunColor.value.set(theme.sunColor);
-    material.uniforms.uCloudOpacity.value = timeOfDay === 'twilight' ? 0.34 : 0.52;
-    material.uniforms.uCloudBrightness.value = timeOfDay === 'twilight' ? 0.62 : 0.98;
+    material.uniforms.uCloudOpacity.value =
+      timeOfDay === 'twilight' ? 0.34 : timeOfDay === 'blue_hour' ? 0.42 : 0.52;
+    material.uniforms.uCloudBrightness.value =
+      timeOfDay === 'twilight' ? 0.58 : timeOfDay === 'blue_hour' ? 0.74 : 0.98;
   }, [material, theme, timeOfDay]);
   return null;
 }

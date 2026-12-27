@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import {
+  buildNormalAndAOMapsFromHeightCanvas,
+  getQualityTextureParams,
+} from '../three/rendering/PbrTexturePipeline';
+import type { QualityPreset } from '../types/worldport';
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -21,22 +26,32 @@ function finalizePbr(
   canvas: HTMLCanvasElement,
   repeatX: number,
   repeatY: number,
-  srgb: boolean
+  srgb: boolean,
+  anisotropy = 8
 ): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(canvas);
   t.wrapS = THREE.RepeatWrapping;
   t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repeatX, repeatY);
-  t.anisotropy = 8;
+  t.anisotropy = anisotropy;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.needsUpdate = true;
   return t;
+}
+
+function resizeCanvas(src: HTMLCanvasElement, size: number): HTMLCanvasElement {
+  if (src.width === size && src.height === size) return src;
+  const [c, ctx] = makeCanvas(size, size);
+  ctx.drawImage(src, 0, 0, size, size);
+  return c;
 }
 
 export interface ArchvizPBRSet {
   map: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
+  normalMap: THREE.DataTexture;
+  aoMap: THREE.DataTexture;
   dispose: () => void;
 }
 
@@ -44,11 +59,16 @@ export interface ArchvizPBRSet {
  * Honed warm Italian travertine slab flooring with subtle vein mineral drift,
  * hairline architectural grout lines, and physically balanced satin roughness.
  */
-export function createTravertineFloorPBR(repeatX = 4, repeatY = 4): ArchvizPBRSet {
-  const size = 512;
-  const [cCan, cCtx] = makeCanvas(size, size);
-  const [rCan, rCtx] = makeCanvas(size, size);
-  const [bCan, bCtx] = makeCanvas(size, size);
+export function createTravertineFloorPBR(
+  repeatX = 4,
+  repeatY = 4,
+  quality: QualityPreset = 'ULTRA'
+): ArchvizPBRSet {
+  const q = getQualityTextureParams(quality);
+  const size = Math.max(128, Math.round(512 * q.resolutionScale));
+  const [cCan, cCtx] = makeCanvas(512, 512);
+  const [rCan, rCtx] = makeCanvas(512, 512);
+  const [bCan, bCtx] = makeCanvas(512, 512);
   const rng = makeRng(7101);
 
   cCtx.fillStyle = '#d4cdc2';
@@ -109,26 +129,46 @@ export function createTravertineFloorPBR(repeatX = 4, repeatY = 4): ArchvizPBRSe
     }
   }
 
-  const map = finalizePbr(cCan, repeatX, repeatY, true);
-  const roughnessMap = finalizePbr(rCan, repeatX, repeatY, false);
-  const bumpMap = finalizePbr(bCan, repeatX, repeatY, false);
+  const cScaled = resizeCanvas(cCan, size);
+  const rScaled = resizeCanvas(rCan, size);
+  const bScaled = resizeCanvas(bCan, size);
+  const map = finalizePbr(cScaled, repeatX, repeatY, true, q.anisotropy);
+  const roughnessMap = finalizePbr(rScaled, repeatX, repeatY, false, q.anisotropy);
+  const bumpMap = finalizePbr(bScaled, repeatX, repeatY, false, q.anisotropy);
+  const { normalMap, aoMap, dispose: disposeNA } = buildNormalAndAOMapsFromHeightCanvas(bScaled, {
+    normalStrength: 1.85,
+    aoStrength: 1.45,
+    aoMin: 0.62,
+    repeatX,
+    repeatY,
+    anisotropy: q.anisotropy,
+  });
   return {
     map,
     roughnessMap,
     bumpMap,
+    normalMap,
+    aoMap,
     dispose: () => {
       map.dispose();
       roughnessMap.dispose();
       bumpMap.dispose();
+      disposeNA();
     },
   };
 }
 
 /**
  * European warm oak plank flooring with organic wood grain, slight plank tone shifts,
- * beveled seams, and matched satin roughness + bump relief.
+ * beveled seams, and matched satin roughness + normal/AO relief.
  */
-export function createWarmOakPlankPBR(repeatX = 3, repeatY = 3): ArchvizPBRSet {
+export function createWarmOakPlankPBR(
+  repeatX = 3,
+  repeatY = 3,
+  quality: QualityPreset = 'ULTRA'
+): ArchvizPBRSet {
+  const q = getQualityTextureParams(quality);
+  const outSize = Math.max(128, Math.round(512 * q.resolutionScale));
   const size = 512;
   const [cCan, cCtx] = makeCanvas(size, size);
   const [rCan, rCtx] = makeCanvas(size, size);
@@ -177,17 +217,31 @@ export function createWarmOakPlankPBR(repeatX = 3, repeatY = 3): ArchvizPBRSet {
     }
   }
 
-  const map = finalizePbr(cCan, repeatX, repeatY, true);
-  const roughnessMap = finalizePbr(rCan, repeatX, repeatY, false);
-  const bumpMap = finalizePbr(bCan, repeatX, repeatY, false);
+  const cScaled = resizeCanvas(cCan, outSize);
+  const rScaled = resizeCanvas(rCan, outSize);
+  const bScaled = resizeCanvas(bCan, outSize);
+  const map = finalizePbr(cScaled, repeatX, repeatY, true, q.anisotropy);
+  const roughnessMap = finalizePbr(rScaled, repeatX, repeatY, false, q.anisotropy);
+  const bumpMap = finalizePbr(bScaled, repeatX, repeatY, false, q.anisotropy);
+  const { normalMap, aoMap, dispose: disposeNA } = buildNormalAndAOMapsFromHeightCanvas(bScaled, {
+    normalStrength: 1.75,
+    aoStrength: 1.4,
+    aoMin: 0.6,
+    repeatX,
+    repeatY,
+    anisotropy: q.anisotropy,
+  });
   return {
     map,
     roughnessMap,
     bumpMap,
+    normalMap,
+    aoMap,
     dispose: () => {
       map.dispose();
       roughnessMap.dispose();
       bumpMap.dispose();
+      disposeNA();
     },
   };
 }
@@ -196,7 +250,13 @@ export function createWarmOakPlankPBR(repeatX = 3, repeatY = 3): ArchvizPBRSet {
  * Architectural vertical walnut acoustic slat wall over dark matte acoustic felt —
  * a signature finish in modern museums, flagship studios, and high-end penthouses.
  */
-export function createAcousticSlatWallPBR(repeatX = 6, repeatY = 1): ArchvizPBRSet {
+export function createAcousticSlatWallPBR(
+  repeatX = 6,
+  repeatY = 1,
+  quality: QualityPreset = 'ULTRA'
+): ArchvizPBRSet {
+  const q = getQualityTextureParams(quality);
+  const outSize = Math.max(128, Math.round(256 * q.resolutionScale));
   const w = 256;
   const h = 256;
   const [cCan, cCtx] = makeCanvas(w, h);
@@ -229,17 +289,31 @@ export function createAcousticSlatWallPBR(repeatX = 6, repeatY = 1): ArchvizPBRS
     bCtx.fillRect(x + 1, 0, slatW - 2, h);
   }
 
-  const map = finalizePbr(cCan, repeatX, repeatY, true);
-  const roughnessMap = finalizePbr(rCan, repeatX, repeatY, false);
-  const bumpMap = finalizePbr(bCan, repeatX, repeatY, false);
+  const cScaled = resizeCanvas(cCan, outSize);
+  const rScaled = resizeCanvas(rCan, outSize);
+  const bScaled = resizeCanvas(bCan, outSize);
+  const map = finalizePbr(cScaled, repeatX, repeatY, true, q.anisotropy);
+  const roughnessMap = finalizePbr(rScaled, repeatX, repeatY, false, q.anisotropy);
+  const bumpMap = finalizePbr(bScaled, repeatX, repeatY, false, q.anisotropy);
+  const { normalMap, aoMap, dispose: disposeNA } = buildNormalAndAOMapsFromHeightCanvas(bScaled, {
+    normalStrength: 2.35,
+    aoStrength: 1.75,
+    aoMin: 0.45,
+    repeatX,
+    repeatY,
+    anisotropy: q.anisotropy,
+  });
   return {
     map,
     roughnessMap,
     bumpMap,
+    normalMap,
+    aoMap,
     dispose: () => {
       map.dispose();
       roughnessMap.dispose();
       bumpMap.dispose();
+      disposeNA();
     },
   };
 }

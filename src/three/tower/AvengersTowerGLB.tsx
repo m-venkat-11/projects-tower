@@ -8,8 +8,8 @@ import { ExplodedViewEngine } from '../../engines/ExplodedViewEngine';
 import { animationManager } from '../../engines/AnimationManager';
 import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore, worldRuntime } from '../../store/useWorldStore';
-import { createBrushedMetalBumpTexture } from '../../utils/proceduralTextures';
 import { createTowerGlassPaneMaps } from '../../utils/realWorldTextures';
+import { createBrushedMetalMaps } from '../rendering/PbrTexturePipeline';
 
 const towerExplodeEngine = new ExplodedViewEngine();
 
@@ -35,15 +35,21 @@ export function AvengersTowerGLB() {
   const beaconGlowMaterialsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const meshEmissiveOriginalsRef = useRef<Map<THREE.Material, THREE.Color>>(new Map());
 
-  const glassMaps = useMemo(() => createTowerGlassPaneMaps(), []);
-  const metalBumpTex = useMemo(() => createBrushedMetalBumpTexture(), []);
+  const glassMaps = useMemo(
+    () => createTowerGlassPaneMaps(settings.qualityPreset),
+    [settings.qualityPreset]
+  );
+  const metalMaps = useMemo(
+    () => createBrushedMetalMaps(3, 6, quality.anisotropy),
+    [quality.anisotropy]
+  );
 
   useEffect(() => {
     return () => {
       glassMaps.dispose();
-      metalBumpTex.dispose();
+      metalMaps.dispose();
     };
-  }, [glassMaps, metalBumpTex]);
+  }, [glassMaps, metalMaps]);
 
   // Load Meshopt-compressed /models/avengers-tower.glb and upgrade named material channels
   useEffect(() => {
@@ -65,15 +71,17 @@ export function AvengersTowerGLB() {
         const beaconMats: THREE.MeshStandardMaterial[] = [];
         const origEmissive = new Map<THREE.Material, THREE.Color>();
 
-        // Clean architectural low-iron reflective glass (zero painted fake window moiré)
+        // Clean architectural low-iron reflective glass (with Sobel tangent normals, roughness & gasket AO)
         const cobaltGlassMat = new THREE.MeshPhysicalMaterial({
           name: 'Mat_CobaltGlass_PBR',
           color: new THREE.Color('#133759'),
           roughnessMap: glassMaps.roughnessMap,
-          bumpMap: glassMaps.bumpMap,
-          bumpScale: 0.03,
-          metalness: 0.32,
-          roughness: 0.05,
+          normalMap: quality.enableNormalMaps ? glassMaps.normalMap : null,
+          normalScale: new THREE.Vector2(0.28, 0.28),
+          aoMap: quality.enableAO ? glassMaps.aoMap : null,
+          aoMapIntensity: 0.48,
+          metalness: 0.34,
+          roughness: 0.055,
           ior: 1.52,
           clearcoat: quality.enableGlassClearcoat ? 1.0 : 0,
           clearcoatRoughness: 0.02,
@@ -89,10 +97,12 @@ export function AvengersTowerGLB() {
           name: 'Mat_CantileverGlass_PBR',
           color: new THREE.Color('#1b4970'),
           roughnessMap: glassMaps.roughnessMap,
-          bumpMap: glassMaps.bumpMap,
-          bumpScale: 0.02,
-          metalness: 0.24,
-          roughness: 0.04,
+          normalMap: quality.enableNormalMaps ? glassMaps.normalMap : null,
+          normalScale: new THREE.Vector2(0.22, 0.22),
+          aoMap: quality.enableAO ? glassMaps.aoMap : null,
+          aoMapIntensity: 0.4,
+          metalness: 0.26,
+          roughness: 0.045,
           ior: 1.52,
           clearcoat: quality.enableGlassClearcoat ? 1.0 : 0,
           clearcoatRoughness: 0.02,
@@ -107,29 +117,38 @@ export function AvengersTowerGLB() {
         const titaniumMat = new THREE.MeshStandardMaterial({
           name: 'Mat_TitaniumBrushed_PBR',
           color: new THREE.Color('#8e99a8'),
-          bumpMap: metalBumpTex,
-          bumpScale: 0.025,
-          metalness: 0.86,
-          roughness: 0.28,
-          envMapIntensity: 1.35,
+          roughnessMap: metalMaps.roughnessMap,
+          normalMap: quality.enableNormalMaps ? metalMaps.normalMap : null,
+          normalScale: new THREE.Vector2(0.32, 0.32),
+          aoMap: quality.enableAO ? metalMaps.aoMap : null,
+          aoMapIntensity: 0.65,
+          metalness: 0.88,
+          roughness: 0.34,
+          envMapIntensity: 1.38,
         });
 
         const darkSteelMat = new THREE.MeshStandardMaterial({
           name: 'Mat_DarkSteel_PBR',
           color: new THREE.Color('#3a4454'),
-          bumpMap: metalBumpTex,
-          bumpScale: 0.02,
-          metalness: 0.78,
-          roughness: 0.36,
+          roughnessMap: metalMaps.roughnessMap,
+          normalMap: quality.enableNormalMaps ? metalMaps.normalMap : null,
+          normalScale: new THREE.Vector2(0.26, 0.26),
+          aoMap: quality.enableAO ? metalMaps.aoMap : null,
+          aoMapIntensity: 0.72,
+          metalness: 0.8,
+          roughness: 0.38,
           envMapIntensity: 1.25,
         });
 
         const mullionMat = new THREE.MeshStandardMaterial({
           name: 'Mat_MullionFrame_PBR',
           color: new THREE.Color('#2c3544'),
+          roughnessMap: metalMaps.roughnessMap,
+          normalMap: quality.enableNormalMaps ? metalMaps.normalMap : null,
+          normalScale: new THREE.Vector2(0.2, 0.2),
           metalness: 0.84,
           roughness: 0.32,
-          envMapIntensity: 1.15,
+          envMapIntensity: 1.18,
         });
 
         const warmMat = new THREE.MeshStandardMaterial({
@@ -263,29 +282,37 @@ export function AvengersTowerGLB() {
     return () => {
       cancelled = true;
     };
-  }, [glassMaps, metalBumpTex, quality.enableGlassClearcoat, setAssetProgress]);
+  }, [
+    glassMaps,
+    metalMaps,
+    quality.enableAO,
+    quality.enableGlassClearcoat,
+    quality.enableNormalMaps,
+    setAssetProgress,
+  ]);
 
   // Synchronize time-of-day interior glow, Stark beacon luminescence, envMap reflections & clearcoat
   useEffect(() => {
     const isNight = settings.timeOfDay === 'twilight';
+    const isBlueHour = settings.timeOfDay === 'blue_hour';
     const isSunset = settings.timeOfDay === 'golden_hour';
     for (const mat of glassMaterialsRef.current) {
       mat.clearcoat = quality.enableGlassClearcoat ? 1.0 : 0;
-      mat.envMapIntensity = isNight ? 1.28 : isSunset ? 1.85 : 2.35;
+      mat.envMapIntensity = isNight ? 1.28 : isBlueHour ? 1.68 : isSunset ? 1.92 : 2.35;
       mat.needsUpdate = true;
     }
     for (const mat of titaniumMaterialsRef.current) {
-      mat.envMapIntensity = isNight ? 1.15 : isSunset ? 1.05 : 1.35;
+      mat.envMapIntensity = isNight ? 1.15 : isBlueHour ? 1.28 : isSunset ? 1.12 : 1.38;
     }
     for (const mat of warmGlowMaterialsRef.current) {
       const orig = meshEmissiveOriginalsRef.current.get(mat);
       if (orig) mat.emissive.copy(orig);
-      mat.emissiveIntensity = isNight ? 1.75 : isSunset ? 0.72 : 0.25;
+      mat.emissiveIntensity = isNight ? 1.75 : isBlueHour ? 1.25 : isSunset ? 0.72 : 0.25;
     }
     for (const mat of beaconGlowMaterialsRef.current) {
       const orig = meshEmissiveOriginalsRef.current.get(mat);
       if (orig) mat.emissive.copy(orig);
-      mat.emissiveIntensity = isNight ? 1.95 : isSunset ? 0.88 : 0.42;
+      mat.emissiveIntensity = isNight ? 1.95 : isBlueHour ? 1.45 : isSunset ? 0.88 : 0.42;
     }
   }, [quality.enableGlassClearcoat, settings.timeOfDay, theme.towerWindowGlow, towerScene]);
 
@@ -505,6 +532,7 @@ export function AvengersTowerGLB() {
   };
 
   const isNight = settings.timeOfDay === 'twilight';
+  const isBlueHour = settings.timeOfDay === 'blue_hour';
   const isSunset = settings.timeOfDay === 'golden_hour';
 
   if (!towerScene) return null;
@@ -518,19 +546,19 @@ export function AvengersTowerGLB() {
     >
       <primitive object={towerScene} />
 
-      {/* Persistent Architectural Lights (varying intensity prevents shader recompilation hitches on Morning/Sunset/Night switch) */}
+      {/* Persistent Architectural Lights (varying intensity prevents shader recompilation hitches) */}
       <group name="Tower_Architectural_Lights">
         <pointLight
           position={[8, 16, 28]}
           color="#ffe4be"
-          intensity={isNight ? 88 : isSunset ? 22 : 0}
+          intensity={isNight ? 88 : isBlueHour ? 54 : isSunset ? 22 : 0}
           distance={88}
           decay={1.45}
         />
         <pointLight
           position={[-6, 82, 34]}
           color="#cfeaff"
-          intensity={isNight ? 92 : isSunset ? 18 : 0}
+          intensity={isNight ? 92 : isBlueHour ? 58 : isSunset ? 18 : 0}
           distance={96}
           decay={1.45}
         />

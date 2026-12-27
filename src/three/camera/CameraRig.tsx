@@ -5,6 +5,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { animationManager } from '../../engines/AnimationManager';
 import { useWorldStore, worldRuntime } from '../../store/useWorldStore';
+import { cameraFocusRuntime } from './cameraFocusRuntime';
 
 export function CameraRig() {
   const { camera, size } = useThree();
@@ -134,6 +135,7 @@ export function CameraRig() {
     const workTgt = new THREE.Vector3();
 
     isTransitioningRef.current = true;
+    cameraFocusRuntime.isTransitioning = true;
     setIsTransitioning(true);
     controls.minDistance = 0.5;
     controls.maxDistance = 420;
@@ -160,6 +162,7 @@ export function CameraRig() {
       },
       onComplete: () => {
         isTransitioningRef.current = false;
+        cameraFocusRuntime.isTransitioning = false;
         setIsTransitioning(false);
         controls.enableDamping = true;
         controls.update();
@@ -178,6 +181,11 @@ export function CameraRig() {
     if (!controls) return;
 
     const clampedDelta = Math.min(delta, 0.05);
+
+    // Sync live focus target & camera distance for camera-gated Depth of Field
+    cameraFocusRuntime.target.copy(controls.target);
+    cameraFocusRuntime.distanceToTarget = camera.position.distanceTo(controls.target);
+    cameraFocusRuntime.isTransitioning = isTransitioningRef.current;
 
     // Cinematic opening aerial orbit revealing full 145m tower & Manhattan skyline
     if (experienceState === 'intro') {
@@ -291,6 +299,7 @@ export function CameraRig() {
         if (isTransitioningRef.current) {
           animationManager.killChannel('camera-move');
           isTransitioningRef.current = false;
+          cameraFocusRuntime.isTransitioning = false;
           setIsTransitioning(false);
           if (controlsRef.current) {
             controlsRef.current.enableDamping = true;

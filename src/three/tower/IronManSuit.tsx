@@ -346,7 +346,7 @@ export function IronManSuit() {
     };
   }, [bayAssets]);
 
-  const isNight = settings.timeOfDay === 'twilight';
+  const isNight = settings.timeOfDay === 'twilight' || settings.timeOfDay === 'blue_hour';
   useEffect(() => {
     for (const mat of armorMetalsRef.current) {
       if (mat.name === 'IM_Armor_Gunmetal') {

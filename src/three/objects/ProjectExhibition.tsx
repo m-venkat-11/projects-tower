@@ -103,15 +103,15 @@ function InteractiveProjectStructure({
                 cloned.roughness = 0.08;
                 cloned.transparent = true;
                 cloned.opacity = 0.64;
-                cloned.envMapIntensity = 1.8;
+                cloned.envMapIntensity = 1.85;
                 cloned.side = THREE.DoubleSide;
               } else {
-                cloned.envMapIntensity = hasVColors ? 1.12 : 1.38;
+                cloned.envMapIntensity = hasVColors ? 1.18 : 1.42;
                 if (hasVColors) {
-                  cloned.roughness = Math.max(0.34, Math.min(0.68, cloned.roughness));
+                  cloned.roughness = Math.max(0.32, Math.min(0.68, cloned.roughness));
                 }
                 if (cloned.emissive.getHex() !== 0) {
-                  cloned.emissiveIntensity = Math.max(cloned.emissiveIntensity, 1.05);
+                  cloned.emissiveIntensity = Math.min(Math.max(cloned.emissiveIntensity, 0.85), 1.15);
                 }
               }
               obj.material = cloned;
@@ -207,26 +207,26 @@ function InteractiveProjectStructure({
           const origCol = originalColorRef.current.get(child.material)!;
           const origEm = originalEmissiveRef.current.get(child.material);
           if (isActiveComp) {
-            child.material.color.copy(origCol).multiplyScalar(1.12);
-            child.material.emissive.set('#38bdf8');
-            child.material.emissiveIntensity = 0.72;
-          } else if (isWholeFocus && hoveredCompId !== null) {
             child.material.color.copy(origCol).multiplyScalar(1.08);
             child.material.emissive.set('#38bdf8');
-            child.material.emissiveIntensity = 0.36;
-          } else if (isSelectedProject && projectExplodedState !== 'expanded') {
-            child.material.color.copy(origCol).multiplyScalar(1.04);
+            child.material.emissiveIntensity = 0.42;
+          } else if (isWholeFocus && hoveredCompId !== null) {
+            child.material.color.copy(origCol).multiplyScalar(1.05);
             child.material.emissive.set('#38bdf8');
-            child.material.emissiveIntensity = 0.18;
+            child.material.emissiveIntensity = 0.22;
+          } else if (isSelectedProject && projectExplodedState !== 'expanded') {
+            child.material.color.copy(origCol).multiplyScalar(1.02);
+            child.material.emissive.set('#38bdf8');
+            child.material.emissiveIntensity = 0.12;
           } else if (shouldDim) {
-            child.material.color.copy(origCol).multiplyScalar(0.7);
+            child.material.color.copy(origCol).multiplyScalar(0.76);
             if (origEm) child.material.emissive.copy(origEm);
-            child.material.emissiveIntensity = origEm && origEm.getHex() !== 0 ? 0.25 : 0;
+            child.material.emissiveIntensity = origEm && origEm.getHex() !== 0 ? 0.22 : 0;
           } else {
             child.material.color.copy(origCol);
             if (origEm) {
               child.material.emissive.copy(origEm);
-              child.material.emissiveIntensity = origEm.getHex() === 0 ? 0 : 0.85;
+              child.material.emissiveIntensity = origEm.getHex() === 0 ? 0 : 0.78;
             }
           }
         }
