@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Water } from 'three/examples/jsm/objects/Water.js';
 import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
+import { isMobileViewportOrTouch } from '../../utils/mobileViewport';
 import { createWaterNormalsTexture } from '../../utils/proceduralTextures';
 
 export function RiverWater() {
@@ -11,6 +12,7 @@ export function RiverWater() {
   const experienceState = useWorldStore((s) => s.experienceState);
   const theme = LIGHTING_THEMES[settings.timeOfDay];
   const quality = QUALITY_CONFIGS[settings.qualityPreset];
+  const isMobile = isMobileViewportOrTouch();
 
   const normalsTex = useMemo(() => createWaterNormalsTexture(), []);
   useEffect(() => () => normalsTex.dispose(), [normalsTex]);
@@ -54,9 +56,10 @@ export function RiverWater() {
     };
   }, [waterObj]);
 
-  // Skip duplicate full-scene planar mirror render while zoomed tightly inside a project bay
+  // Skip duplicate full-scene planar mirror render on mobile GPUs or during close interior object inspection
   const usePlanarMirror =
     Boolean(waterObj) &&
+    !isMobile &&
     experienceState !== 'project_inspect' &&
     experienceState !== 'fallback_2d';
 

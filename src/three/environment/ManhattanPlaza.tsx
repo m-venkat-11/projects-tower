@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
+import { isMobileViewportOrTouch } from '../../utils/mobileViewport';
 import { createPlazaGraniteTextures } from '../../utils/realWorldTextures';
 import { MANHATTAN_GRID } from '../../utils/cityGenerator';
 import { GlbProp } from '../components/GlbProp';
@@ -21,6 +22,7 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
     experienceState === 'city' ||
     experienceState === 'tower_approach' ||
     experienceState === 'intro';
+  const disablePlanarOnMobile = isMobileViewportOrTouch();
 
   const plazaTex = useMemo(
     () => createPlazaGraniteTextures(16, 12, qualityPreset),
@@ -195,7 +197,7 @@ export function ManhattanPlaza({ parkCenters }: { parkCenters: Array<[number, nu
             blur={[140, 40]}
             depthScale={0}
             envMapIntensity={1.65}
-            forceFallback={!isOutdoorPlazaVisible}
+            forceFallback={!isOutdoorPlazaVisible || disablePlanarOnMobile}
           />
         </mesh>
       )}

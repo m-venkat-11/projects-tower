@@ -51,15 +51,15 @@ export function CompassMinimap() {
   return (
     <aside
       aria-label="Camera controls and minimap"
-      className="pointer-events-auto fixed bottom-2 right-2 sm:bottom-3 sm:right-3 z-20 flex items-center gap-1.5 sm:gap-2"
+      className="pointer-events-auto fixed bottom-2 right-2 sm:bottom-3 sm:right-3 z-20 flex max-w-[calc(100vw-5.6rem)] sm:max-w-none items-center gap-1.5 sm:gap-2"
     >
       {/* Compact Camera & Structure Actions */}
-      <div className="wp-glass-panel flex h-8 sm:h-auto items-center gap-0.5 sm:gap-1 rounded-xl p-1 text-[11px]">
+      <div className="wp-glass-panel flex h-8 sm:h-auto items-center gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar sm:overflow-visible rounded-xl p-1 text-[11px]">
         <button
           type="button"
           onClick={enterTower}
           aria-label="Enter Tower"
-          className="flex items-center gap-1 rounded-lg bg-sky-500/20 px-2 py-1 font-medium text-sky-200 ring-1 ring-sky-400/35 transition hover:bg-sky-500/30"
+          className="flex shrink-0 items-center gap-1 rounded-lg bg-sky-500/20 px-2 py-1 font-medium text-sky-200 ring-1 ring-sky-400/35 transition hover:bg-sky-500/30"
           title="Enter Main Tower Entrance"
         >
           <Building className="h-3.5 w-3.5" />
@@ -73,7 +73,7 @@ export function CompassMinimap() {
             requestCameraTransition(ARMOR_BAY_INSPECT_POSE, 'focus_object');
           }}
           aria-label="View Rooftop Armor Bay"
-          className="flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-1 font-medium text-amber-200 ring-1 ring-amber-400/40 transition hover:bg-rose-500/30"
+          className="flex shrink-0 items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-1 font-medium text-amber-200 ring-1 ring-amber-400/40 transition hover:bg-rose-500/30"
           title="Fly to Rooftop Stark Armor Bay (Iron Man Suit)"
         >
           <Shield className="h-3.5 w-3.5 text-amber-300" />
@@ -87,7 +87,7 @@ export function CompassMinimap() {
             requestCameraTransition(IRON_SPIDER_INSPECT_POSE, 'focus_object');
           }}
           aria-label="View Iron Spider Glass Showcase"
-          className="flex items-center gap-1 rounded-lg bg-sky-500/15 px-2 py-1 font-medium text-rose-200 ring-1 ring-rose-400/40 transition hover:bg-rose-500/25"
+          className="flex shrink-0 items-center gap-1 rounded-lg bg-sky-500/15 px-2 py-1 font-medium text-rose-200 ring-1 ring-rose-400/40 transition hover:bg-rose-500/25"
           title="Inspect Ground Floor Iron Spider Glass Cupboard"
         >
           <Sparkles className="h-3.5 w-3.5 text-rose-300" />
@@ -99,7 +99,7 @@ export function CompassMinimap() {
           onClick={toggleExplodeTower}
           disabled={towerExplodedState === 'expanding' || towerExplodedState === 'collapsing'}
           aria-label={towerExplodedState === 'idle' ? 'Explode Tower' : 'Assemble Tower'}
-          className={`flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition ${
+          className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 font-medium transition ${
             towerExplodedState !== 'idle'
               ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-400/40'
               : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
@@ -114,7 +114,7 @@ export function CompassMinimap() {
           type="button"
           onClick={toggleExploreMode}
           aria-label="Toggle Street Walk Mode"
-          className={`flex items-center gap-1 rounded-lg px-1.5 sm:px-2 py-1 font-medium transition ${
+          className={`flex shrink-0 items-center gap-1 rounded-lg px-1.5 sm:px-2 py-1 font-medium transition ${
             cameraMode === 'first_person'
               ? 'bg-sky-400/25 text-sky-200 ring-1 ring-sky-400/40'
               : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
@@ -132,7 +132,7 @@ export function CompassMinimap() {
           type="button"
           onClick={resetCamera}
           aria-label="Reset Camera View"
-          className="flex items-center gap-1 rounded-lg px-1.5 py-1 text-slate-300 transition hover:bg-slate-800/80 hover:text-white"
+          className="flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-slate-300 transition hover:bg-slate-800/80 hover:text-white"
           title="Reset Camera to Skyline Overview (R)"
         >
           <RotateCcw className="h-3.5 w-3.5" />

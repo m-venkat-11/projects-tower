@@ -18,6 +18,7 @@ import {
   createSidewalkConcreteTextures,
 } from '../../utils/realWorldTextures';
 import { applyFoliageSubsurfaceScattering } from '../rendering/FoliageSubsurface';
+import { isMobileViewportOrTouch } from '../../utils/mobileViewport';
 import { CityTraffic } from './CityTraffic';
 import { createInteriorMappedBuildingMaterial } from './InteriorMappedMaterial';
 import { GlbProp } from '../components/GlbProp';
@@ -33,9 +34,11 @@ import { RiverWater } from './RiverWater';
 function InteriorMappedBatch({
   buildings,
   material,
+  castShadow = true,
 }: {
   buildings: Array<{ position: [number, number, number]; scale: [number, number, number]; rotationY: number; tintHex: string }>;
   material: THREE.MeshStandardMaterial;
+  castShadow?: boolean;
 }) {
   const meshRef = useRef<THREE.InstancedMesh>(null!);
 
@@ -66,7 +69,7 @@ function InteriorMappedBatch({
       ref={meshRef}
       args={[undefined, undefined, buildings.length]}
       material={material}
-      castShadow
+      castShadow={castShadow}
       receiveShadow
     >
       <boxGeometry args={[1, 1, 1]} />
@@ -164,6 +167,7 @@ export function ManhattanCity() {
   const settings = useWorldStore((s) => s.settings);
   const theme = LIGHTING_THEMES[settings.timeOfDay];
   const quality = QUALITY_CONFIGS[settings.qualityPreset];
+  const batchCastShadow = quality.shadows && !isMobileViewportOrTouch();
 
   const layout = useMemo(
     () => generateManhattanLayout(settings.qualityPreset),
@@ -767,23 +771,26 @@ export function ManhattanCity() {
       <WaterfrontExpressway xPos={-218} name="Zone_C_WestSideHighway" />
 
       {/* Real-World Dual-Material Interior-Mapped Buildings (Main Shafts + Setbacks + Art Deco Crowns) */}
-      <InteriorMappedBatch buildings={byStyle.limestone_artdeco} material={materials.instanced.limestone_artdeco} />
-      <InteriorMappedBatch buildings={byStyle.silver_curtain} material={materials.instanced.silver_curtain} />
-      <InteriorMappedBatch buildings={byStyle.bronze_corporate} material={materials.instanced.bronze_corporate} />
-      <InteriorMappedBatch buildings={byStyle.brick_midrise} material={materials.instanced.brick_midrise} />
+      <InteriorMappedBatch buildings={byStyle.limestone_artdeco} material={materials.instanced.limestone_artdeco} castShadow={batchCastShadow} />
+      <InteriorMappedBatch buildings={byStyle.silver_curtain} material={materials.instanced.silver_curtain} castShadow={batchCastShadow} />
+      <InteriorMappedBatch buildings={byStyle.bronze_corporate} material={materials.instanced.bronze_corporate} castShadow={batchCastShadow} />
+      <InteriorMappedBatch buildings={byStyle.brick_midrise} material={materials.instanced.brick_midrise} castShadow={batchCastShadow} />
       <InteriorMappedBatch
         buildings={setbackCrowns.filter((c) => c.style === 'limestone_artdeco')}
         material={materials.crowns.limestone}
+        castShadow={batchCastShadow}
       />
       <InteriorMappedBatch
         buildings={setbackCrowns.filter((c) => c.style === 'brick_midrise')}
         material={materials.crowns.brick}
+        castShadow={batchCastShadow}
       />
       <InteriorMappedBatch
         buildings={setbackCrowns.filter((c) => c.style === 'silver_curtain' || c.style === 'bronze_corporate')}
         material={materials.crowns.silver}
+        castShadow={batchCastShadow}
       />
-      <InteriorMappedBatch buildings={upperTiers} material={materials.crowns.limestone} />
+      <InteriorMappedBatch buildings={upperTiers} material={materials.crowns.limestone} castShadow={batchCastShadow} />
 
       {/* Rooftop HVAC Mechanical Units */}
       {layout.hvacUnits.length > 0 && (

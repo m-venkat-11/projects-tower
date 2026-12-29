@@ -94,7 +94,7 @@ export function MobileTouchPad() {
   return (
     <div className="pointer-events-auto fixed bottom-2 left-2 z-20 flex items-end gap-2 md:hidden">
       {padOpen ? (
-        <div className="wp-glass-panel mb-[3.5rem] flex flex-col items-center gap-1.5 rounded-2xl p-2 shadow-2xl">
+        <div className="wp-glass-panel fixed bottom-[5.65rem] left-2 z-35 flex flex-col items-center gap-1.5 rounded-2xl p-2 shadow-2xl">
           <div
             role="application"
             aria-label="Virtual movement joystick"
@@ -102,10 +102,10 @@ export function MobileTouchPad() {
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             onTouchCancel={handleTouchEnd}
-            className="relative flex h-20 w-20 touch-none items-center justify-center rounded-full border border-sky-400/35 bg-slate-900/80"
+            className="relative flex h-24 w-24 touch-none items-center justify-center rounded-full border border-sky-400/35 bg-slate-900/85"
           >
             <div
-              className="h-7 w-7 rounded-full bg-sky-400/45 ring-1 ring-sky-300 shadow"
+              className="h-8 w-8 rounded-full bg-sky-400/50 ring-1 ring-sky-300 shadow"
               style={{ transform: `translate(${thumbOffset.x}px, ${thumbOffset.y}px)` }}
             />
           </div>
@@ -113,14 +113,14 @@ export function MobileTouchPad() {
             <button
               type="button"
               onClick={resetCamera}
-              className="rounded bg-slate-800 px-2 py-0.5 text-slate-200"
+              className="rounded-md bg-slate-800 px-2.5 py-1 text-slate-200"
             >
               Reset
             </button>
             <button
               type="button"
               onClick={() => setPadOpen(false)}
-              className="rounded bg-slate-800 px-2 py-0.5 text-slate-400"
+              className="rounded-md bg-slate-800 px-2.5 py-1 text-slate-400"
             >
               Close
             </button>

@@ -109,11 +109,15 @@ export function CameraRig() {
     const endPos = new THREE.Vector3(cameraPose.position[0], cameraPose.position[1], cameraPose.position[2]);
     const startTgt = new THREE.Vector3(controls.target.x, controls.target.y, controls.target.z);
 
-    // Give portrait mobile viewports a bit more breathing room along the camera look ray so bays/objects don't clip edges
-    if (size.width < 640 && size.height > size.width) {
+    // Give portrait mobile viewports slightly wider pullback and center objects higher above the bottom action dock
+    if (size.width < 768 && size.height > size.width) {
       const ray = new THREE.Vector3().subVectors(endPos, endTgt);
-      const pullFactor = cameraMode === 'focus_object' ? 1.24 : 1.12;
-      endPos.copy(endTgt).addScaledVector(ray, pullFactor);
+      if (cameraMode === 'focus_object') {
+        endPos.copy(endTgt).addScaledVector(ray, 1.08);
+        endTgt.y -= 0.16;
+      } else {
+        endPos.copy(endTgt).addScaledVector(ray, 1.12);
+      }
     }
 
     const travelDist = startPos.distanceTo(endPos);
@@ -277,13 +281,14 @@ export function CameraRig() {
     cameraMode === 'floor_inspection' ||
     cameraMode === 'focus_object';
   const isObjectFocus = cameraMode === 'focus_object';
+  const isCompactMobile = size.width < 768;
 
   return (
     <OrbitControls
       ref={controlsRef}
       makeDefault
       enableDamping
-      dampingFactor={0.075}
+      dampingFactor={0.08}
       enablePan
       screenSpacePanning={isInside}
       enableRotate={experienceState !== 'intro'}
@@ -293,17 +298,19 @@ export function CameraRig() {
       maxDistance={isTransitioning ? 460 : isObjectFocus ? 32 : isInside ? 72 : 340}
       maxPolarAngle={isTransitioning ? Math.PI * 0.96 : isObjectFocus ? Math.PI * 0.54 : Math.PI * 0.495}
       minPolarAngle={isTransitioning ? 0.02 : 0.08}
-      rotateSpeed={cameraMode === 'first_person' ? 0.55 : 0.78}
-      zoomSpeed={0.95}
+      rotateSpeed={isCompactMobile ? 0.62 : cameraMode === 'first_person' ? 0.55 : 0.78}
+      zoomSpeed={isCompactMobile ? 0.84 : 0.95}
       onStart={() => {
         if (isTransitioningRef.current) {
           animationManager.killChannel('camera-move');
           isTransitioningRef.current = false;
           cameraFocusRuntime.isTransitioning = false;
-          setIsTransitioning(false);
           if (controlsRef.current) {
+            controlsRef.current.minDistance = isObjectFocus || isInside ? 2.2 : 12;
+            controlsRef.current.maxDistance = isObjectFocus ? 32 : isInside ? 72 : 340;
             controlsRef.current.enableDamping = true;
           }
+          setIsTransitioning(false);
         }
       }}
     />

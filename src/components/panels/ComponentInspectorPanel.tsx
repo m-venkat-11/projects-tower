@@ -4,7 +4,9 @@ import { TOWER_FLOORS, computeProjectInspectCameraPose } from '../../data/defaul
 import { useWorldStore } from '../../store/useWorldStore';
 
 export function ComponentInspectorPanel() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 768
+  );
   const experienceState = useWorldStore((s) => s.experienceState);
   const selectedFloorIndex = useWorldStore((s) => s.selectedFloorIndex);
   const projects = useWorldStore((s) => s.projects);
@@ -45,9 +47,9 @@ export function ComponentInspectorPanel() {
   return (
     <aside
       aria-label="Project details panel"
-      className={`pointer-events-auto wp-scroll fixed bottom-[5.65rem] inset-x-2 md:inset-x-auto md:bottom-auto md:right-3 md:top-20 z-25 md:w-[282px] ${
-        collapsed ? 'max-h-24' : 'max-h-[40dvh] md:max-h-[calc(100vh-12rem)] overflow-y-auto'
-      } wp-glass-panel rounded-2xl p-3 sm:p-4 shadow-2xl transition-all`}
+      className={`pointer-events-auto wp-scroll fixed bottom-[5.5rem] inset-x-2 md:inset-x-auto md:bottom-auto md:right-3 md:top-20 z-25 md:w-[282px] ${
+        collapsed ? 'max-h-32' : 'max-h-[42dvh] md:max-h-[calc(100vh-12rem)] overflow-y-auto'
+      } wp-glass-panel rounded-2xl p-2.5 sm:p-4 shadow-2xl transition-all`}
     >
       {/* Header & Navigation Breadcrumbs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -93,18 +95,73 @@ export function ComponentInspectorPanel() {
       </div>
 
       {collapsed ? (
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-white">{project.name}</h2>
+        <div className="mt-2 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="min-w-0 truncate text-sm font-semibold text-white">{project.name}</h2>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => inspectProject(prevProject.id)}
+                aria-label="Prev Project"
+                className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-sky-400/40 hover:text-white"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => inspectProject(nextProject.id)}
+                aria-label="Next Project"
+                className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-sky-400/40 hover:text-white"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => launchExternalUrl(project.primaryUrl)}
-            className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white"
-          >
-            Open Link
-            <ExternalLink className="h-3 w-3" />
-          </button>
+
+          <div className="flex items-center gap-1.5">
+            {projectExplodedState === 'idle' ? (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setProjectExplodedState('expanding')}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-sky-100 transition hover:bg-sky-500/25 disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Deconstruct
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => {
+                  selectComponent(null);
+                  setProjectExplodedState('collapsing');
+                  requestCameraTransition(
+                    computeProjectInspectCameraPose(
+                      project.anchorPosition,
+                      [0, 0, 0],
+                      false,
+                      project.floorIndex,
+                      project.anchorRotationY ?? Math.PI / 2
+                    ),
+                    'focus_object'
+                  );
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-400/20 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-400/40 transition hover:bg-amber-400/30 disabled:opacity-50"
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+                Assemble
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => launchExternalUrl(project.primaryUrl)}
+              className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-3 py-1.5 text-[11px] font-semibold text-white"
+            >
+              Open Link
+              <ExternalLink className="h-3 w-3" />
+            </button>
+          </div>
         </div>
       ) : (
         <>

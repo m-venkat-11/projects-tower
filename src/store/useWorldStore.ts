@@ -18,6 +18,7 @@ import {
   loadPersistedProjects,
   savePersistedProjects,
 } from '../utils/projectStorage';
+import { getInitialQualityPreset } from '../utils/mobileViewport';
 import { createWorldportRuntime, type WorldportRuntime } from '../engines';
 import type { CameraPose } from '../engines/CameraController';
 import type { InteractionTarget } from '../engines/ObjectInteractionEngine';
@@ -127,7 +128,10 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
   cameraMode: 'cinematic_transition',
   cameraPose: worldRuntime.camera.getPose(),
   cameraRevision: 0,
-  settings: DEFAULT_WORLD_SETTINGS,
+  settings: {
+    ...DEFAULT_WORLD_SETTINGS,
+    qualityPreset: getInitialQualityPreset(DEFAULT_WORLD_SETTINGS.qualityPreset),
+  },
   profile: DEFAULT_OWNER_PROFILE,
   projects: loadPersistedProjects(),
   selectedFloorIndex: null,

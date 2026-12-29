@@ -92,7 +92,7 @@ export function ElevatorPanel() {
       {/* Mobile Compact Horizontal Floor Strip (cleanly stacked directly above bottom action dock) */}
       <nav
         aria-label="Mobile floor selector"
-        className="pointer-events-auto fixed bottom-[3.15rem] inset-x-2 z-20 flex sm:hidden items-center justify-between gap-1 wp-glass-panel rounded-xl px-1.5 py-1"
+        className="pointer-events-auto fixed bottom-[2.9rem] inset-x-2 z-20 flex sm:hidden items-center justify-between gap-1 wp-glass-panel rounded-xl px-1.5 py-1"
       >
         <div className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar">
           {TOWER_FLOORS.map((floor) => {

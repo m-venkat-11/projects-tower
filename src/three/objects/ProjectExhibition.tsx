@@ -9,6 +9,7 @@ import { ExplodedViewEngine } from '../../engines/ExplodedViewEngine';
 import { useWorldStore } from '../../store/useWorldStore';
 import type { PortfolioProject, ProjectComponentItem } from '../../types/worldport';
 import { CUSTOM_MONOLITH_URL, GALLERY_FLOOR_INDICES, getProjectsOnFloorPage } from '../../utils/projectLayout';
+import { getTapDeltaThreshold } from '../../utils/mobileViewport';
 
 function ArchitecturalMonolithPlaceholder({ label }: { label: string }) {
   return (
@@ -386,7 +387,8 @@ function InteractiveProjectStructure({
   });
 
   const handleComponentClick = (e: ThreeEvent<MouseEvent>, comp: ProjectComponentItem) => {
-    if (!isInsideTower || e.delta > 5) return;
+    const maxDelta = getTapDeltaThreshold(e.nativeEvent);
+    if (!isInsideTower || e.delta > maxDelta) return;
     e.stopPropagation();
     if (!isSelectedProject) {
       inspectProject(project.id);
@@ -421,7 +423,8 @@ function InteractiveProjectStructure({
         scale={PROJECT_OBJECT_SCALE}
         name={`Project_${project.id}`}
         onClick={(e) => {
-          if (!isInsideTower || e.delta > 5) return;
+          const maxDelta = getTapDeltaThreshold(e.nativeEvent);
+          if (!isInsideTower || e.delta > maxDelta) return;
           e.stopPropagation();
           inspectProject(project.id);
         }}

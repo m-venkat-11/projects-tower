@@ -89,7 +89,7 @@ export function SpatialMarkers() {
                           e.stopPropagation();
                           inspectProject(proj.id);
                         }}
-                        className="max-w-[108px] sm:max-w-none truncate rounded-full border border-sky-300/40 bg-[#0b111c]/88 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium text-white shadow backdrop-blur-sm transition hover:border-sky-300 hover:bg-sky-500/35 whitespace-nowrap cursor-pointer"
+                        className="max-w-[104px] sm:max-w-none truncate rounded-full border border-sky-300/40 bg-[#0b111c]/92 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium text-white shadow transition hover:border-sky-300 hover:bg-sky-500/35 whitespace-nowrap cursor-pointer"
                       >
                         <span className="mr-1 font-mono text-sky-300">
                           {String(bayIndex).padStart(2, '0')}

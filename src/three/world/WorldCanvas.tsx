@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore } from '../../store/useWorldStore';
+import { isMobileViewportOrTouch } from '../../utils/mobileViewport';
 import { CameraRig } from '../camera/CameraRig';
 import { SpatialMarkers } from '../components/SpatialMarkers';
 import { ManhattanCity } from '../environment/ManhattanCity';
@@ -54,17 +55,22 @@ export function WorldCanvas() {
   const finishLoading = useWorldStore((s) => s.finishLoading);
   const quality = QUALITY_CONFIGS[settings.qualityPreset];
   const theme = LIGHTING_THEMES[settings.timeOfDay];
+  const isMobile = isMobileViewportOrTouch();
+  const canvasDpr: [number, number] = isMobile
+    ? [1, Math.min(quality.dpr[1], 1.25)]
+    : quality.dpr;
 
   return (
     <CanvasErrorBoundary>
       <div className="fixed inset-0 z-0 touch-none">
         <Canvas
           shadows={quality.shadows}
-          dpr={quality.dpr}
+          dpr={canvasDpr}
           camera={{ position: [136, 74, 178], fov: 42, near: 2.0, far: 3600 }}
           gl={{
             antialias: settings.qualityPreset === 'LITE',
             powerPreference: 'high-performance',
+            stencil: false,
             toneMapping: THREE.NoToneMapping,
             toneMappingExposure: theme.exposure,
           }}

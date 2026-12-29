@@ -8,7 +8,7 @@ import { getFloorPagesInfo } from '../../utils/projectLayout';
 
 export function FloorInspectorPanel() {
   const [collapsed, setCollapsed] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 640
+    () => typeof window !== 'undefined' && window.innerWidth < 768
   );
   const experienceState = useWorldStore((s) => s.experienceState);
   const selectedFloorIndex = useWorldStore((s) => s.selectedFloorIndex);
@@ -46,7 +46,7 @@ export function FloorInspectorPanel() {
   return (
     <aside
       aria-label={`${floor.title} Floor Information`}
-      className={`pointer-events-auto wp-scroll fixed bottom-[5.65rem] inset-x-2 md:inset-x-auto md:bottom-auto md:right-3 md:top-20 z-25 md:w-[274px] ${
+      className={`pointer-events-auto wp-scroll fixed bottom-[5.5rem] inset-x-2 md:inset-x-auto md:bottom-auto md:right-3 md:top-20 z-25 md:w-[274px] ${
         collapsed ? 'max-h-20' : 'max-h-[40dvh] md:max-h-[calc(100vh-12rem)] overflow-y-auto'
       } wp-glass-panel rounded-2xl p-2.5 sm:p-3.5 shadow-2xl transition-all`}
     >

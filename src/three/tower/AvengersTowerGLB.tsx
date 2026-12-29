@@ -9,6 +9,7 @@ import { animationManager } from '../../engines/AnimationManager';
 import { LIGHTING_THEMES, QUALITY_CONFIGS } from '../../themes/tokens';
 import { useWorldStore, worldRuntime } from '../../store/useWorldStore';
 import { createTowerGlassPaneMaps } from '../../utils/realWorldTextures';
+import { getTapDeltaThreshold } from '../../utils/mobileViewport';
 import { createBrushedMetalMaps } from '../rendering/PbrTexturePipeline';
 
 const towerExplodeEngine = new ExplodedViewEngine();
@@ -541,8 +542,9 @@ export function AvengersTowerGLB() {
   };
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    // Ignore orbit drag releases & never swallow clicks intended for interior project objects
-    if (selectedFloorIndex !== null || towerCutaway || e.delta > 5) return;
+    // Ignore orbit drag releases (wider allowance for mobile touch taps) & never swallow clicks inside cutaway
+    const maxDelta = getTapDeltaThreshold(e.nativeEvent);
+    if (selectedFloorIndex !== null || towerCutaway || e.delta > maxDelta) return;
     e.stopPropagation();
     const part = resolveEventPart(e);
     if (!part) return;

@@ -7,6 +7,7 @@ import {
   getQualityTextureParams,
   synthesizeNormalAndAOBuffers,
 } from '../three/rendering/PbrTexturePipeline';
+import { getInitialQualityPreset } from '../utils/mobileViewport';
 import type { QualityPreset, TimeOfDay } from '../types/worldport';
 
 describe('WORLDPORT Ultra-Realistic Rendering Pipeline', () => {
@@ -175,5 +176,25 @@ describe('WORLDPORT Ultra-Realistic Rendering Pipeline', () => {
 
     foliageMat.dispose();
     concreteMat.dispose();
+  });
+
+  it('auto-selects mobile-optimized BALANCED or LITE defaults on compact touch viewports while keeping ULTRA on desktop', () => {
+    const origWidth = window.innerWidth;
+    const origCores = navigator.hardwareConcurrency;
+
+    try {
+      Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+      expect(getInitialQualityPreset('ULTRA')).toBe('ULTRA');
+
+      Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+      Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8, configurable: true });
+      expect(getInitialQualityPreset('ULTRA')).toBe('BALANCED');
+
+      Object.defineProperty(navigator, 'hardwareConcurrency', { value: 4, configurable: true });
+      expect(getInitialQualityPreset('ULTRA')).toBe('LITE');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: origWidth, configurable: true });
+      Object.defineProperty(navigator, 'hardwareConcurrency', { value: origCores, configurable: true });
+    }
   });
 });
