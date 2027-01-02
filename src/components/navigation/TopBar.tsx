@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Accessibility,
   Building2,
-  Compass,
   Moon,
   Plus,
   SlidersHorizontal,
@@ -26,6 +25,10 @@ export function TopBar() {
   const openProjectManager = useWorldStore((s) => s.openProjectManager);
   const launchExternalUrl = useWorldStore((s) => s.launchExternalUrl);
   const resetCamera = useWorldStore((s) => s.resetCamera);
+
+  if (experienceState === 'fallback_2d') {
+    return null;
+  }
 
   const timeOptions: { id: TimeOfDay; label: string; icon: typeof Sun }[] = [
     { id: 'daylight', label: 'Daylight', icon: Sun },
@@ -187,31 +190,15 @@ export function TopBar() {
             setMobileMenuOpen(false);
             toggle2DFallback();
           }}
-          aria-label={experienceState === 'fallback_2d' ? '3D World' : '2D View'}
-          className={`flex items-center gap-1 rounded-lg px-2 sm:px-2.5 py-1 sm:py-1.5 font-medium transition ${
-            experienceState === 'fallback_2d'
-              ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-400/40'
-              : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
-          }`}
-          title="Switch between 3D World and 2D Accessible Portfolio"
+          aria-label="2D View"
+          className="flex items-center gap-1 rounded-lg px-2 sm:px-2.5 py-1 sm:py-1.5 font-medium text-slate-300 transition hover:bg-slate-800/70 hover:text-white"
+          title="Open 2D Apple Dashboard Portfolio"
         >
-          {experienceState === 'fallback_2d' ? (
-            <>
-              <Compass className="h-3.5 w-3.5" />
-              <span>
-                3D{' '}
-                <span className="hidden md:inline">World</span>
-              </span>
-            </>
-          ) : (
-            <>
-              <Accessibility className="h-3.5 w-3.5" />
-              <span>
-                2D{' '}
-                <span className="hidden md:inline">View</span>
-              </span>
-            </>
-          )}
+          <Accessibility className="h-3.5 w-3.5" />
+          <span>
+            2D{' '}
+            <span className="hidden md:inline">View</span>
+          </span>
         </button>
 
         {/* Mobile Quick Navigation Drawer Toggle */}

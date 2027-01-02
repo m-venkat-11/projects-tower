@@ -106,10 +106,33 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /^golden$/i }));
     expect(useWorldStore.getState().settings.timeOfDay).toBe('golden_hour');
 
-    // 6. Switch to Accessible 2D Fallback and verify portfolio parity
+    // 6. Switch to Accessible 2D Apple Dashboard and verify About Me + Projects + Quick Look + clean exit
     fireEvent.click(screen.getByRole('button', { name: /2d view/i }));
     expect(useWorldStore.getState().experienceState).toBe('fallback_2d');
     expect(screen.getByText(/accessible portfolio index/i)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'M.Venkat' })).toBeTruthy();
+    expect(screen.getAllByText('mvenkatm366@gmail.com').length).toBeGreaterThan(0);
+
+    // Domain filtering narrows cleanly across the 14 real projects
+    fireEvent.click(screen.getByRole('tab', { name: /ai & commerce/i }));
+    expect(screen.getByText('MERIDIAN BRIEF')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /WORLDPORT — View details/i })).toBeNull();
+
+    // Clicking a card opens Apple Quick Look sheet with Visit Project CTA
+    fireEvent.click(screen.getByRole('button', { name: /MERIDIAN BRIEF — View details/i }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /visit project/i }));
+    expect(openSpy).toHaveBeenCalledWith(
+      'https://civix-liart.vercel.app/topic/geopolitics',
+      '_blank',
+      'noopener,noreferrer'
+    );
+    fireEvent.click(screen.getByRole('button', { name: /close project details/i }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Return smoothly from 2D Dashboard back to 3D World
+    fireEvent.click(screen.getByRole('button', { name: /3d world/i }));
+    expect(useWorldStore.getState().experienceState).toBe('city');
 
     openSpy.mockRestore();
   });

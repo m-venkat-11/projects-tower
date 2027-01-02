@@ -52,18 +52,21 @@ class CanvasErrorBoundary extends Component<{ children: ReactNode }, CanvasError
 
 export function WorldCanvas() {
   const settings = useWorldStore((s) => s.settings);
+  const experienceState = useWorldStore((s) => s.experienceState);
   const finishLoading = useWorldStore((s) => s.finishLoading);
   const quality = QUALITY_CONFIGS[settings.qualityPreset];
   const theme = LIGHTING_THEMES[settings.timeOfDay];
   const isMobile = isMobileViewportOrTouch();
+  const is2DFallback = experienceState === 'fallback_2d';
   const canvasDpr: [number, number] = isMobile
     ? [1, Math.min(quality.dpr[1], 1.25)]
     : quality.dpr;
 
   return (
     <CanvasErrorBoundary>
-      <div className="fixed inset-0 z-0 touch-none">
+      <div className="fixed inset-0 z-0 touch-none" aria-hidden={is2DFallback}>
         <Canvas
+          frameloop={is2DFallback ? 'never' : 'always'}
           shadows={quality.shadows}
           dpr={canvasDpr}
           camera={{ position: [136, 74, 178], fov: 42, near: 2.0, far: 3600 }}
