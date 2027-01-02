@@ -1068,7 +1068,7 @@ export function TowerInteriors() {
         />
         <ElevatorVestibuleFrame />
 
-        {displayTextures.achievements.map((tex, idx) => {
+        {displayTextures.achievements.slice(0, 2).map((tex, idx) => {
           const x = -2.2 + idx * 3.8;
           const z = -5.1;
           return (

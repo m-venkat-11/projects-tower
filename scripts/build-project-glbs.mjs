@@ -225,6 +225,30 @@ function buildDashboardScreenPng(accent, variant) {
       c.roundRect(144, 38 + b * 26, 92, 18, 4, b === 1 ? [accent[0], accent[1], accent[2], 220] : [45, 65, 98, 255]);
       if (b < 3) c.line(190, 56 + b * 26, 190, 64 + b * 26, 2, [250, 204, 21, 255]);
     }
+  } else if (variant === 'javadesk') {
+    // Multi-file .java tabs + OpenJDK 25 code editor + terminal test judge
+    c.roundRect(10, 26, 56, 12, 4, [249, 115, 22, 235]);
+    c.roundRect(70, 26, 54, 12, 4, [42, 34, 52, 255]);
+    c.roundRect(190, 26, 54, 12, 5, [16, 185, 129, 235]);
+    c.roundRect(10, 42, 126, 108, 6, [20, 17, 29, 255]);
+    const jCols = [
+      [251, 146, 60],
+      [232, 121, 249],
+      [250, 204, 21],
+      [52, 211, 153],
+      [244, 114, 182],
+    ];
+    for (let r = 0; r < 8; r++) {
+      const indent = (r % 3) * 10;
+      const w = 42 + ((r * 31) % 58);
+      c.roundRect(18 + indent, 52 + r * 12, w, 6, 2, [...jCols[r % jCols.length], 255]);
+    }
+    c.roundRect(142, 42, 104, 108, 6, [16, 22, 28, 255]);
+    for (let t = 0; t < 4; t++) {
+      const okCol = t < 3 ? [16, 185, 129, 230] : [251, 191, 36, 230];
+      c.roundRect(150, 52 + t * 23, 24, 15, 3, okCol);
+      c.roundRect(180, 55 + t * 23, 56, 8, 2, [148, 163, 184, 210]);
+    }
   } else if (variant === 'ecg') {
     c.roundRect(12, 28, 138, 80, 6, [10, 24, 36, 255]);
     const pts = [68, 68, 68, 62, 68, 72, 38, 92, 54, 68, 68, 60, 68, 68];
@@ -915,6 +939,85 @@ const BUILDERS = {
         addTorus(doc, buf, m, 0.23, 0.011, P.emeraldGlow, [0.02, BASE_H + 1.04, 0.04], [0.45, 0.3, 0]);
         addCyl(doc, buf, m, 0.11, 0.11, 0.024, P.gold, [-0.36, BASE_H + 0.78, 0.04], [0, 0, 0], 20);
         addCyl(doc, buf, m, 0.11, 0.11, 0.024, P.gold, [0.4, BASE_H + 0.84, 0.04], [0, 0, 0], 20);
+      },
+    },
+  },
+
+  'javadesk-ide.glb': {
+    accent: 'amberGlow',
+    groups: {
+      Comp_IdeWorkstation: (doc, buf, m, P) => {
+        const ideMat = makeScreenMaterial(
+          doc,
+          'JavaDeskIdeUI',
+          buildDashboardScreenPng([249, 115, 22], 'javadesk'),
+          0.8
+        );
+        addRoundedSlab(doc, buf, m, 1.14, 0.9, 0.07, 0.07, P.darkAlloy, [0, BASE_H, 0.02]);
+        // Sculpted mechanical keydeck rows front
+        addBox(doc, buf, m, 0.72, 0.035, 0.28, P.titanium, [-0.08, BASE_H + 0.088, 0.24]);
+        for (let r = 0; r < 3; r++) {
+          for (let cIdx = 0; cIdx < 8; cIdx++) {
+            addBox(
+              doc,
+              buf,
+              m,
+              0.068,
+              0.022,
+              0.065,
+              r === 0 && cIdx > 5 ? P.copper : P.matteSlate,
+              [-0.36 + cIdx * 0.08, BASE_H + 0.115, 0.15 + r * 0.085]
+            );
+          }
+        }
+        // Anodized IDE curved display chassis + OpenJDK screen
+        addStandStrut(doc, buf, m, P, -0.06, -0.22, BASE_H + 0.07, BASE_H + 0.36);
+        addBox(doc, buf, m, 0.84, 0.56, 0.045, P.titanium, [-0.06, BASE_H + 0.62, -0.18], [-0.08, 0, 0]);
+        addScreenPlane(doc, buf, m, 0.76, 0.48, ideMat, [-0.06, BASE_H + 0.62, -0.152], [-0.08, 0, 0]);
+      },
+      Comp_ArenaBoard: (doc, buf, m, P) => {
+        // Left Judge & Sample/Hidden Test Verification Slates
+        addStandStrut(doc, buf, m, P, -0.44, 0.06, BASE_H + 0.07, BASE_H + 0.26);
+        addBox(doc, buf, m, 0.28, 0.52, 0.05, P.glassDark, [-0.44, BASE_H + 0.52, 0.06], [0, 0.28, 0]);
+        for (const [ri, mat] of [
+          [0, P.emeraldGlow],
+          [1, P.emeraldGlow],
+          [2, P.amberGlow],
+          [3, P.coralGlow],
+        ]) {
+          addBox(
+            doc,
+            buf,
+            m,
+            0.2,
+            0.055,
+            0.025,
+            mat,
+            [-0.435, BASE_H + 0.68 - ri * 0.1, 0.085],
+            [0, 0.28, 0]
+          );
+        }
+      },
+      Comp_JvmMug: (doc, buf, m, P) => {
+        // Copper & brushed chrome Java runtime core cup with curved steam ribbons
+        addCyl(doc, buf, m, 0.16, 0.16, 0.032, P.gold, [0.42, BASE_H + 0.086, 0.12], [0, 0, 0], 24);
+        addCyl(doc, buf, m, 0.13, 0.105, 0.25, P.copper, [0.42, BASE_H + 0.225, 0.12], [0, 0, 0], 28);
+        addCyl(doc, buf, m, 0.12, 0.12, 0.015, P.amberGlow, [0.42, BASE_H + 0.35, 0.12], [0, 0, 0], 24);
+        addTorus(doc, buf, m, 0.075, 0.016, P.chrome, [0.54, BASE_H + 0.23, 0.12], [0, 0, 0]);
+        for (const sx of [-0.04, 0.04]) {
+          const steam = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.42 + sx, BASE_H + 0.38, 0.12),
+            new THREE.Vector3(0.42 + sx * 1.4, BASE_H + 0.48, 0.09),
+            new THREE.Vector3(0.42 + sx * 0.6, BASE_H + 0.58, 0.14),
+          ]);
+          addGeo(doc, buf, m, new THREE.TubeGeometry(steam, 16, 0.012, 8, false), P.amberGlow);
+        }
+      },
+      Comp_CompilerRing: (doc, buf, m, P) => {
+        addTorus(doc, buf, m, 0.42, 0.018, P.gold, [0, BASE_H + 1.04, -0.02], [Math.PI / 2 - 0.18, 0.16, 0]);
+        addGeo(doc, buf, m, new THREE.OctahedronGeometry(0.11, 0), P.violetGlow, {
+          pos: [0, BASE_H + 1.08, 0.02],
+        });
       },
     },
   },

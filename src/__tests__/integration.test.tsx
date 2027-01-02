@@ -41,16 +41,17 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(screen.queryByRole('button', { name: /view project in 3d/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /open project link/i })).toBeNull();
 
-    // 2. Navigate to Floor 1 (Projects) via TopBar -> all 14 portfolio projects accessible inside tower
+    // 2. Navigate to Floor 1 (Projects) via TopBar -> all 15 portfolio projects accessible inside tower
     fireEvent.click(screen.getByRole('button', { name: /^projects$/i }));
     expect(useWorldStore.getState().selectedFloorIndex).toBe(1);
     expect(useWorldStore.getState().towerCutaway).toBe(true);
     expect(screen.getByText('SWASTHYA CONNECT')).toBeTruthy();
+    expect(screen.getByText('JAVADESK')).toBeTruthy();
     expect(screen.getByText('CURRENCY CONVERTER')).toBeTruthy();
 
     // 3. Inspect first 3D Project on F1 (GylphPad) via Project Directory -> focus_object on F1 + description & external link
     const inspectButtons = screen.getAllByRole('button', { name: /view project in 3d/i });
-    expect(inspectButtons).toHaveLength(14);
+    expect(inspectButtons).toHaveLength(15);
     fireEvent.click(inspectButtons[0]);
     expect(useWorldStore.getState().selectedProjectId).toBe('proj-gylphpad');
     expect(useWorldStore.getState().selectedFloorIndex).toBe(1);
@@ -113,7 +114,11 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     expect(screen.getByRole('heading', { name: 'M.Venkat' })).toBeTruthy();
     expect(screen.getAllByText('mvenkatm366@gmail.com').length).toBeGreaterThan(0);
 
-    // Domain filtering narrows cleanly across the 14 real projects
+    // Domain filtering narrows cleanly across the 15 real projects (including JavaDesk in Dev Labs)
+    fireEvent.click(screen.getByRole('tab', { name: /dev labs/i }));
+    expect(screen.getByText('JAVADESK')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /WORLDPORT — View details/i })).toBeNull();
+
     fireEvent.click(screen.getByRole('tab', { name: /ai & commerce/i }));
     expect(screen.getByText('MERIDIAN BRIEF')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /WORLDPORT — View details/i })).toBeNull();

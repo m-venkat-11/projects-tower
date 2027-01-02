@@ -26,6 +26,7 @@ export const AVAILABLE_PROJECT_MODELS: ModelCatalogOption[] = [
   { id: 'commerce-hub', label: 'Retail Store & Analytics Robot', modelUrl: '/models/projects/commerce-hub.glb', categoryHint: 'AI / E-Commerce', compNames: ['Comp_FulfillmentHub', 'Comp_CatalogDome', 'Comp_StorefrontPavilion', 'Comp_CheckoutAtrium'] },
   { id: 'ad-evidence', label: 'Billboard & Forensic Lab', modelUrl: '/models/projects/ad-evidence.glb', categoryHint: 'AI / Verification', compNames: ['Comp_VerifyBase', 'Comp_SourcePillars', 'Comp_ClaimPrism', 'Comp_AuditLens'] },
   { id: 'v-vision-engine', label: 'AI Vision Studio & Server', modelUrl: '/models/projects/v-vision-engine.glb', categoryHint: 'Dev Tools / AI', compNames: ['Comp_TerminalBase', 'Comp_MemoryStack', 'Comp_PointerGraph', 'Comp_ExecutionHalo'] },
+  { id: 'javadesk-ide', label: 'Java IDE & Coding Arena', modelUrl: '/models/projects/javadesk-ide.glb', categoryHint: 'Java / Dev Labs', compNames: ['Comp_IdeWorkstation', 'Comp_ArenaBoard', 'Comp_JvmMug', 'Comp_CompilerRing'] },
   { id: 'pathwise-gps', label: 'Vehicle, Compass & GPS Mast', modelUrl: '/models/projects/pathwise-gps.glb', categoryHint: 'Navigation / GPS', compNames: ['Comp_TerrainMap', 'Comp_RoutePath', 'Comp_LandmarkPins', 'Comp_GpsTracker'] },
   { id: 'finance-vault', label: 'ATM, Gold & Currency Scale', modelUrl: '/models/projects/finance-vault.glb', categoryHint: 'FinTech / APIs', compNames: ['Comp_TreasuryBase', 'Comp_VaultCore', 'Comp_TradingFloor', 'Comp_ClearingTower'] },
   { id: 'custom-monolith', label: 'Architectural Glass Monolith', modelUrl: CUSTOM_MONOLITH_URL, categoryHint: 'Universal Showcase', compNames: ['Comp_MonolithBase', 'Comp_MonolithCore', 'Comp_MonolithHalo'] },
@@ -37,7 +38,7 @@ const FLOOR_ARC_SPECS: Record<
 > = {
   1: { surfaceY: 17.78, centerX: 2.2, baseZSpan: 4.8, backX: 0.4, frontX: 3.3 },
   2: { surfaceY: 33.74, centerX: 0.0, baseZSpan: 4.5, backX: -2.0, frontX: 1.0 },
-  3: { surfaceY: 48.74, centerX: -2.8, baseZSpan: 2.7, backX: -3.2, frontX: -2.4 },
+  3: { surfaceY: 48.74, centerX: -2.6, baseZSpan: 2.7, backX: -2.9, frontX: 0.35 },
   4: { surfaceY: 63.74, centerX: 0.4, baseZSpan: 4.1, backX: -1.4, frontX: 1.6 },
 };
 

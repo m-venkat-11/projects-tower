@@ -515,7 +515,7 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
       floorPageByIndex: { 1: 0, 2: 0, 3: 0, 4: 0 },
       selectedProjectId: null,
       selectedComponentId: null,
-      urlToast: { ok: true, url: null, message: 'Restored original 14 portfolio projects.' },
+      urlToast: { ok: true, url: null, message: 'Restored original 15 portfolio projects.' },
     });
   },
 

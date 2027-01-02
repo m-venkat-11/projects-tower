@@ -3,7 +3,8 @@ import { URLManager } from '../engines/URLManager';
 import type { PortfolioProject, ProjectCategory } from '../types/worldport';
 import { CUSTOM_MONOLITH_URL, GALLERY_FLOOR_INDICES, relayoutProjectsOnFloor } from './projectLayout';
 
-const STORAGE_KEY = 'worldport.projects.v2';
+const STORAGE_KEY = 'worldport.projects.v3';
+const LEGACY_STORAGE_KEY = 'worldport.projects.v2';
 
 const VALID_CATEGORIES = new Set<ProjectCategory>([
   '3d',
@@ -72,17 +73,41 @@ export function loadPersistedProjects(): PortfolioProject[] {
     return DEFAULT_PROJECTS;
   }
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PROJECTS;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_PROJECTS;
-    const clean = parsed.map(sanitizeProject).filter((p): p is PortfolioProject => p !== null);
-    if (clean.length === 0) return DEFAULT_PROJECTS;
-    let out = clean;
-    for (const fi of GALLERY_FLOOR_INDICES) {
-      out = relayoutProjectsOnFloor(out, fi);
+    const rawV3 = window.localStorage.getItem(STORAGE_KEY);
+    if (rawV3) {
+      const parsed = JSON.parse(rawV3);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const clean = parsed.map(sanitizeProject).filter((p): p is PortfolioProject => p !== null);
+        if (clean.length > 0) {
+          let out = clean;
+          for (const fi of GALLERY_FLOOR_INDICES) {
+            out = relayoutProjectsOnFloor(out, fi);
+          }
+          return out;
+        }
+      }
     }
-    return out;
+
+    // One-time seamless migration from v2: preserve any user-added custom projects alongside updated DEFAULT_PROJECTS
+    const rawLegacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (rawLegacy) {
+      const parsedLegacy = JSON.parse(rawLegacy);
+      if (Array.isArray(parsedLegacy)) {
+        const defaultIds = new Set(DEFAULT_PROJECTS.map((p) => p.id));
+        const customEntries = parsedLegacy
+          .map(sanitizeProject)
+          .filter((p): p is PortfolioProject => p !== null && !defaultIds.has(p.id));
+        if (customEntries.length > 0) {
+          let merged = [...DEFAULT_PROJECTS, ...customEntries];
+          for (const fi of GALLERY_FLOOR_INDICES) {
+            merged = relayoutProjectsOnFloor(merged, fi);
+          }
+          return merged;
+        }
+      }
+    }
+
+    return DEFAULT_PROJECTS;
   } catch {
     return DEFAULT_PROJECTS;
   }
