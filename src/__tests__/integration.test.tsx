@@ -130,6 +130,11 @@ describe('WORLDPORT Interactive User Journey & UI Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /close project details/i }));
     expect(screen.queryByRole('dialog')).toBeNull();
 
+    // Segmented top bar isolates About Me cleanly
+    fireEvent.click(screen.getByRole('button', { name: /^about me$/i }));
+    expect(screen.getByText(/vision & direction/i)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /^projects/i })).toBeNull();
+
     // Return smoothly from 2D Dashboard back to 3D World
     fireEvent.click(screen.getByRole('button', { name: /3d world/i }));
     expect(useWorldStore.getState().experienceState).toBe('city');
